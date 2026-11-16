@@ -4,19 +4,33 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/lens_header_actions.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/profile/profile_scaffold.dart';
+import 'package:lens/features/shell/app_shell.dart';
 
-void openWallet(BuildContext context, HomeData home) {
+void openWallet(BuildContext context, HomeData home, {VoidCallback? onOpenMenu}) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => WalletPage(home: home)),
+    MaterialPageRoute<void>(
+      builder: (_) => WalletPage(
+        home: home,
+        onOpenMenu: onOpenMenu ?? AppShell.openSideMenu,
+      ),
+    ),
   );
 }
 
 class WalletPage extends StatefulWidget {
-  const WalletPage({super.key, required this.home});
+  const WalletPage({
+    super.key,
+    required this.home,
+    this.embedded = false,
+    this.onOpenMenu,
+  });
 
   final HomeData home;
+  final bool embedded;
+  final VoidCallback? onOpenMenu;
 
   @override
   State<WalletPage> createState() => _WalletPageState();
@@ -25,14 +39,20 @@ class WalletPage extends StatefulWidget {
 class _WalletPageState extends State<WalletPage> {
   final _api = ApiClient();
   var _loading = true;
+  var _submitting = false;
   String? _error;
   String _currency = 'EGP';
   String _role = 'client';
+  String? _defaultDestinationPhone;
   _WalletBalances _balances = const _WalletBalances();
   List<_WalletTx> _transactions = const [];
+  List<_WithdrawalItem> _withdrawals = const [];
 
   bool get _signedIn => SessionStore.instance.account != null;
   bool get _live => LensConfig.useNetwork && _signedIn;
+  bool get _canRequestWithdraw =>
+      _balances.available >= 1 &&
+      !_withdrawals.any((item) => item.status == 'pending');
 
   @override
   void initState() {
@@ -53,6 +73,7 @@ class _WalletPageState extends State<WalletPage> {
         _loading = false;
         _currency = 'EGP';
         _role = SessionStore.instance.isVendor ? 'vendor' : 'client';
+        _defaultDestinationPhone = SessionStore.instance.account?.phone;
         _balances = SessionStore.instance.isVendor
             ? const _WalletBalances(
                 available: 4200,
@@ -66,11 +87,21 @@ class _WalletPageState extends State<WalletPage> {
             : const _WalletBalances(
                 available: 350,
                 pending: 0,
-                couponCredit: 200,
-                spendable: 550,
+                couponCredit: 0,
+                spendable: 350,
                 lifetimePaid: 4800,
                 lifetimeRefunded: 0,
               );
+        _withdrawals = const [
+          _WithdrawalItem(
+            id: 1,
+            amount: 500,
+            status: 'pending',
+            statusLabel: 'Pending',
+            destinationPhone: '01000000000',
+            createdLabel: '13 Nov 2026 · 2:10 PM',
+          ),
+        ];
         _transactions = [
           _WalletTx(
             id: 1,
@@ -80,14 +111,15 @@ class _WalletPageState extends State<WalletPage> {
             bookingReference: 'LN-2041',
             type: SessionStore.instance.isVendor ? 'earning_release' : 'payment',
           ),
-          _WalletTx(
-            id: 2,
-            label: SessionStore.instance.isVendor ? 'Earnings held' : 'Coupon credit',
-            signedAmount: SessionStore.instance.isVendor ? 1440 : 200,
-            createdLabel: '28 Oct 2026 · 11:05 AM',
-            bookingReference: 'LN-2033',
-            type: SessionStore.instance.isVendor ? 'earning_hold' : 'coupon',
-          ),
+          if (SessionStore.instance.isVendor)
+            const _WalletTx(
+              id: 2,
+              label: 'Earnings held',
+              signedAmount: 1440,
+              createdLabel: '28 Oct 2026 · 11:05 AM',
+              bookingReference: 'LN-2033',
+              type: 'earning_hold',
+            ),
         ];
       });
       return;
@@ -106,7 +138,13 @@ class _WalletPageState extends State<WalletPage> {
       setState(() {
         _currency = payload['currency']?.toString() ?? 'EGP';
         _role = payload['role']?.toString() ?? _role;
+        _defaultDestinationPhone = payload['default_destination_phone']?.toString() ??
+            SessionStore.instance.account?.phone;
         _balances = _WalletBalances.fromJson(wallet);
+        _withdrawals = (payload['withdrawals'] as List<dynamic>? ?? const [])
+            .whereType<Map>()
+            .map((item) => _WithdrawalItem.fromJson(Map<String, dynamic>.from(item)))
+            .toList();
         _transactions = (payload['transactions'] as List<dynamic>? ?? const [])
             .whereType<Map>()
             .map((item) => _WalletTx.fromJson(Map<String, dynamic>.from(item)))
@@ -126,9 +164,27 @@ class _WalletPageState extends State<WalletPage> {
 
   @override
   Widget build(BuildContext context) {
+    final headerActions = LensHeaderActions(
+      home: widget.home,
+      onOpenMenu: widget.onOpenMenu,
+      before: _signedIn
+          ? [
+              LensHeaderIcon(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Refresh',
+                onPressed: _loading ? null : _load,
+              ),
+            ]
+          : null,
+    );
+
     if (!_signedIn) {
       return ProfileScaffold(
         title: 'Wallet',
+        showBrand: true,
+        embedded: widget.embedded,
+        navIndex: AppShell.vendorMode ? AppShell.walletIndex : AppShell.profileIndex,
+        action: headerActions,
         child: LoginView(
           bootstrap: widget.home.registerCatalog,
           onSuccess: () {
@@ -143,11 +199,10 @@ class _WalletPageState extends State<WalletPage> {
 
     return ProfileScaffold(
       title: 'Wallet',
-      action: IconButton(
-        tooltip: 'Refresh',
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh_rounded, color: LensColors.cream),
-      ),
+      showBrand: true,
+      embedded: widget.embedded,
+      navIndex: AppShell.vendorMode ? AppShell.walletIndex : AppShell.profileIndex,
+      action: headerActions,
       child: _loading
           ? const Center(child: CircularProgressIndicator(color: LensColors.primary))
           : RefreshIndicator(
@@ -167,12 +222,49 @@ class _WalletPageState extends State<WalletPage> {
                     balances: _balances,
                     vendor: _role == 'vendor',
                   ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: !_canRequestWithdraw || _submitting ? null : _openWithdrawSheet,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LensColors.primary,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: const Color(0xFF2A2B30),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.north_east_rounded, size: 18),
+                      label: Text(
+                        _withdrawals.any((item) => item.status == 'pending')
+                            ? 'Withdrawal pending review'
+                            : 'Request withdrawal',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _StatGrid(
                     currency: _currency,
                     balances: _balances,
                     vendor: _role == 'vendor',
                   ),
+                  if (_withdrawals.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    const Text(
+                      'Withdrawal requests',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final item in _withdrawals) ...[
+                      _WithdrawalTile(item: item, currency: _currency),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
                   const SizedBox(height: 22),
                   const Text(
                     'Activity',
@@ -195,6 +287,204 @@ class _WalletPageState extends State<WalletPage> {
             ),
     );
   }
+
+  Future<void> _openWithdrawSheet() async {
+    final result = await showModalBottomSheet<({double amount, String phone})>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF191A1F),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => _WithdrawRequestSheet(
+        currency: _currency,
+        available: _balances.available,
+        initialPhone: _defaultDestinationPhone ?? '',
+      ),
+    );
+
+    if (result == null || !mounted) {
+      return;
+    }
+    final amount = result.amount;
+    final phone = result.phone;
+    if (amount < 1) {
+      _toast('Enter an amount of at least 1 $_currency.');
+      return;
+    }
+    if (phone.isEmpty) {
+      _toast('Enter a mobile wallet number.');
+      return;
+    }
+    if (!_live) {
+      setState(() {
+        _withdrawals = [
+          _WithdrawalItem(
+            id: DateTime.now().millisecondsSinceEpoch,
+            amount: amount,
+            status: 'pending',
+            statusLabel: 'Pending',
+            destinationPhone: phone,
+            createdLabel: 'Just now',
+          ),
+          ..._withdrawals,
+        ];
+        _balances = _WalletBalances(
+          available: (_balances.available - amount).clamp(0, double.infinity),
+          pending: _balances.pending + amount,
+          couponCredit: _balances.couponCredit,
+          spendable: (_balances.spendable - amount).clamp(0, double.infinity),
+          lifetimeEarned: _balances.lifetimeEarned,
+          lifetimeWithdrawn: _balances.lifetimeWithdrawn,
+          lifetimeCommission: _balances.lifetimeCommission,
+          lifetimePaid: _balances.lifetimePaid,
+          lifetimeRefunded: _balances.lifetimeRefunded,
+          openWithdrawalTotal: amount,
+        );
+      });
+      _toast('Demo withdrawal reserved for admin review.');
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      await _api.postJson('/app/account/wallet/withdraw', {
+        'amount': amount,
+        'destination_phone': phone,
+      });
+      if (!mounted) {
+        return;
+      }
+      _toast('Withdrawal requested. Waiting for admin approval.');
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        _toast(error.toString().replaceFirst('ApiException: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  void _toast(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) {
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _WithdrawRequestSheet extends StatefulWidget {
+  const _WithdrawRequestSheet({
+    required this.currency,
+    required this.available,
+    required this.initialPhone,
+  });
+
+  final String currency;
+  final double available;
+  final String initialPhone;
+
+  @override
+  State<_WithdrawRequestSheet> createState() => _WithdrawRequestSheetState();
+}
+
+class _WithdrawRequestSheetState extends State<_WithdrawRequestSheet> {
+  late final TextEditingController _amountCtrl;
+  late final TextEditingController _phoneCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountCtrl = TextEditingController();
+    _phoneCtrl = TextEditingController(text: widget.initialPhone);
+  }
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _fieldDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: Color(0xFF8E8B84)),
+      filled: true,
+      fillColor: const Color(0xFF141518),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFF2E2F35)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: LensColors.primary),
+      ),
+    );
+  }
+
+  void _submit() {
+    final amount = double.tryParse(_amountCtrl.text.trim()) ?? 0;
+    final phone = _phoneCtrl.text.trim();
+    Navigator.pop(context, (amount: amount, phone: phone));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 18,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Request withdrawal',
+            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Available ${widget.currency} ${_money(widget.available)}. Funds are held until admin approval.',
+            style: const TextStyle(color: Color(0xFF8E8B84), height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _amountCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(color: Colors.white),
+            decoration: _fieldDecoration('Amount (${widget.currency})'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            style: const TextStyle(color: Colors.white),
+            decoration: _fieldDecoration('Mobile wallet number'),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _submit,
+            style: FilledButton.styleFrom(
+              backgroundColor: LensColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            child: const Text('Submit request', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _WalletBalances {
@@ -208,6 +498,7 @@ class _WalletBalances {
     this.lifetimeCommission = 0,
     this.lifetimePaid = 0,
     this.lifetimeRefunded = 0,
+    this.openWithdrawalTotal = 0,
   });
 
   factory _WalletBalances.fromJson(Map<String, dynamic> json) {
@@ -222,6 +513,7 @@ class _WalletBalances {
       lifetimeCommission: n(json['lifetime_commission']),
       lifetimePaid: n(json['lifetime_paid']),
       lifetimeRefunded: n(json['lifetime_refunded']),
+      openWithdrawalTotal: n(json['open_withdrawal_total']),
     );
   }
 
@@ -234,6 +526,103 @@ class _WalletBalances {
   final double lifetimeCommission;
   final double lifetimePaid;
   final double lifetimeRefunded;
+  final double openWithdrawalTotal;
+}
+
+class _WithdrawalItem {
+  const _WithdrawalItem({
+    required this.id,
+    required this.amount,
+    required this.status,
+    required this.statusLabel,
+    required this.destinationPhone,
+    required this.createdLabel,
+    this.adminNotes,
+  });
+
+  factory _WithdrawalItem.fromJson(Map<String, dynamic> json) {
+    return _WithdrawalItem(
+      id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      amount: json['amount'] is num
+          ? (json['amount'] as num).toDouble()
+          : double.tryParse('${json['amount']}') ?? 0,
+      status: json['status']?.toString() ?? '',
+      statusLabel: json['status_label']?.toString() ?? json['status']?.toString() ?? '',
+      destinationPhone: json['destination_phone']?.toString() ?? '',
+      createdLabel: json['created_label']?.toString() ?? '',
+      adminNotes: json['admin_notes']?.toString(),
+    );
+  }
+
+  final int id;
+  final double amount;
+  final String status;
+  final String statusLabel;
+  final String destinationPhone;
+  final String createdLabel;
+  final String? adminNotes;
+}
+
+class _WithdrawalTile extends StatelessWidget {
+  const _WithdrawalTile({required this.item, required this.currency});
+
+  final _WithdrawalItem item;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (item.status) {
+      'paid' => const Color(0xFF3D8B5F),
+      'rejected' => const Color(0xFFFF4D4F),
+      _ => LensColors.primary,
+    };
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141518),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF2E2F35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.north_east_rounded, color: color, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$currency ${_money(item.amount)} · ${item.statusLabel}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${item.destinationPhone}${item.createdLabel.isEmpty ? '' : ' · ${item.createdLabel}'}',
+                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+                ),
+                if ((item.adminNotes ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.adminNotes!,
+                    style: const TextStyle(color: Color(0xFFC8C3BA), fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _WalletTx {
@@ -280,8 +669,8 @@ class _BalanceHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final headline = vendor ? balances.available : balances.spendable;
-    final caption = vendor ? 'Available to withdraw' : 'Ready to spend';
+    final headline = balances.available;
+    final caption = 'Available to withdraw';
 
     return Container(
       key: const Key('wallet-balance-hero'),

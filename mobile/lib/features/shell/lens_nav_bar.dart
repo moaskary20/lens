@@ -12,7 +12,11 @@ class LensNavBar {
     required ValueChanged<int> onSelect,
     required VoidCallback onCreate,
     bool withFab = true,
+    bool vendorMode = false,
   }) {
+    final secondaryIndex = bookingsOn ? 2 : 1;
+    final profileIndex = bookingsOn ? 3 : 2;
+
     return BottomAppBar(
       color: LensColors.charcoal,
       surfaceTintColor: Colors.transparent,
@@ -23,13 +27,22 @@ class LensNavBar {
         height: 72,
         child: Row(
           children: [
-            _item(
-              selectedIcon: Icons.home_rounded,
-              icon: Icons.home_outlined,
-              label: 'Home',
-              selected: index == 0,
-              onTap: () => onSelect(0),
-            ),
+            if (vendorMode)
+              _item(
+                selectedIcon: Icons.chat_bubble_rounded,
+                icon: Icons.chat_bubble_outline_rounded,
+                label: 'Messages',
+                selected: index == 0,
+                onTap: () => onSelect(0),
+              )
+            else
+              _item(
+                selectedIcon: Icons.home_rounded,
+                icon: Icons.home_outlined,
+                label: 'Home',
+                selected: index == 0,
+                onTap: () => onSelect(0),
+              ),
             if (bookingsOn)
               _item(
                 selectedIcon: Icons.calendar_today_rounded,
@@ -39,19 +52,28 @@ class LensNavBar {
                 onTap: () => onSelect(1),
               ),
             if (withFab) _createItem(onTap: onCreate),
-            _item(
-              selectedIcon: Icons.search_rounded,
-              icon: Icons.search_rounded,
-              label: 'Search',
-              selected: index == (bookingsOn ? 2 : 1),
-              onTap: () => onSelect(bookingsOn ? 2 : 1),
-            ),
+            if (vendorMode)
+              _item(
+                selectedIcon: Icons.account_balance_wallet_rounded,
+                icon: Icons.account_balance_wallet_outlined,
+                label: 'Wallet',
+                selected: index == secondaryIndex,
+                onTap: () => onSelect(secondaryIndex),
+              )
+            else
+              _item(
+                selectedIcon: Icons.search_rounded,
+                icon: Icons.search_rounded,
+                label: 'Search',
+                selected: index == secondaryIndex,
+                onTap: () => onSelect(secondaryIndex),
+              ),
             _item(
               selectedIcon: Icons.person_rounded,
               icon: Icons.person_outline_rounded,
               label: 'Profile',
-              selected: index == (bookingsOn ? 3 : 2),
-              onTap: () => onSelect(bookingsOn ? 3 : 2),
+              selected: index == profileIndex,
+              onTap: () => onSelect(profileIndex),
             ),
           ],
         ),

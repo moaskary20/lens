@@ -29,6 +29,8 @@ class LensNotifier
 
     public const BOOKING_CANCELLED = 'booking_cancelled';
 
+    public const BOOKING_REMINDER = 'booking_reminder';
+
     public const REVIEW = 'review';
 
     public const OFFER = 'offer';
@@ -58,6 +60,7 @@ class LensNotifier
         self::MESSAGE => ['label' => 'New message', 'description' => 'The other party is told when chat is posted', 'default' => true],
         self::BOOKING_STATUS => ['label' => 'Booking status', 'description' => 'Client and vendor are told when the session status changes', 'default' => true],
         self::BOOKING_CANCELLED => ['label' => 'Booking cancelled', 'description' => 'Both parties are told when a session is cancelled', 'default' => true],
+        self::BOOKING_REMINDER => ['label' => 'Booking reminder', 'description' => 'Client and vendor are reminded before a session starts', 'default' => true],
         self::REVIEW => ['label' => 'Rating', 'description' => 'Vendor is told when a client leaves stars', 'default' => true],
         self::OFFER => ['label' => 'Offers', 'description' => 'Clients (and the vendor if targeted) are told about coupons and offers', 'default' => true],
         self::COMMISSION => ['label' => 'Commissions', 'description' => 'Vendor is told when platform commission is posted', 'default' => true],
@@ -146,6 +149,37 @@ class LensNotifier
     }
 
     /**
+     * Deep-link payload so the mobile app can open the related screen.
+     *
+     * @return array<string, string>
+     */
+    public static function bookingLink(Booking $booking, string $screen = 'bookings'): array
+    {
+        return array_filter([
+            'screen' => $screen,
+            'booking_id' => (string) $booking->id,
+            'reference' => (string) $booking->reference,
+        ], fn ($value) => filled($value));
+    }
+
+    /**
+     * @param  array<string, scalar|null>  $extra
+     * @return array<string, string>
+     */
+    public static function screenLink(string $screen, array $extra = []): array
+    {
+        $payload = ['screen' => $screen];
+        foreach ($extra as $key => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $payload[$key] = is_string($value) ? $value : (string) $value;
+        }
+
+        return $payload;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public static function toUser(?User $user, string $event, string $title, string $body, array $data = []): void
@@ -180,8 +214,9 @@ class LensNotifier
         $amount = number_format((float) $booking->total_paid, 2).' '.Finance::currency();
         $body = $booking->reference.' · '.$amount.' held in escrow.';
 
-        self::toUser($booking->client, self::PAYMENT, 'Payment received', 'Your payment for '.$body);
-        self::vendor($booking->vendor, self::PAYMENT, 'Payment received', 'Client paid '.$body);
+        $link = self::bookingLink($booking);
+        self::toUser($booking->client, self::PAYMENT, 'Payment received', 'Your payment for '.$body, $link);
+        self::vendor($booking->vendor, self::PAYMENT, 'Payment received', 'Client paid '.$body, $link);
     }
 
     public static function announceOffer(Coupon $coupon): void

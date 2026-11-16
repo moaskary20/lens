@@ -53,7 +53,8 @@ class PortfolioResource extends Resource
         return $schema->components([
             Select::make('vendor_id')->label('Vendor')->relationship('vendor', 'display_name')->searchable()->preload()->required(),
             Select::make('type')->label('Type')->options(['image' => 'Photo', 'video' => 'Video', 'link' => 'Social / external link'])->default('image')->live(),
-            FileUpload::make('path')->label('File')->directory('portfolios')
+            \App\Support\VendorProfile::publicMediaUpload('path')->label('File')
+                ->directory('portfolios')
                 ->visible(fn (Get $get): bool => in_array($get('type'), ['image', 'video'], true))
                 ->maxSize(fn (Get $get): int => \App\Support\StorageQuota::portfolioMaxSizeKb(
                     \App\Models\Vendor::query()->with('vendorType')->find($get('vendor_id'))?->vendorType?->slug
@@ -74,6 +75,7 @@ class PortfolioResource extends Resource
             ->columns([
                 ImageColumn::make('path')->label('Preview'),
                 TextColumn::make('vendor.display_name')->label('Vendor')->searchable(),
+                TextColumn::make('vendor.user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('title')->label('Title'),
                 TextColumn::make('type')->label('Type')->badge(),
                 IconColumn::make('is_featured')->label('Featured')->boolean(),

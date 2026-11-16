@@ -190,6 +190,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Report an issue'), findsOneWidget);
+    expect(find.text('My tickets'), findsOneWidget);
+    expect(find.text('New report'), findsOneWidget);
     expect(find.text('Lens support'), findsOneWidget);
     expect(find.text('Send report'), findsOneWidget);
     await tester.tap(find.text('Payment'));

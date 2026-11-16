@@ -112,6 +112,9 @@ class DisputeResource extends Resource
                 TextColumn::make('booking.reference')->label('Booking')->searchable(),
                 TextColumn::make('kind')->label('Type')->badge(),
                 TextColumn::make('opener.name')->label('Opened by'),
+                TextColumn::make('opener.phone')->label('Opener phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('booking.client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('booking.vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')->label('Status')->badge()->color(fn (string $state): string => match ($state) {
                     'resolved' => 'success',
                     'closed' => 'gray',

@@ -90,6 +90,10 @@ class AppBootstrapTest extends TestCase
         $this->assertNotEmpty($register['photographer']['pricing_models']);
         $this->assertContains('Studio Type', collect($register['studio']['fields'])->pluck('label')->all());
         $this->assertContains('Features & equipment', collect($register['studio']['fields'])->pluck('label')->all());
+        $modelGender = collect($register['model']['fields'])->firstWhere('key', 'filter.model_identity');
+        $this->assertSame('choice', $modelGender['type'] ?? null);
+        $modelAge = collect($register['model']['fields'])->firstWhere('key', 'filter.model_age');
+        $this->assertSame('choice', $modelAge['type'] ?? null);
 
         $popular = collect($payload->json('popular'))->keyBy('slug');
         $this->assertTrue($popular->has('studio'));
@@ -113,18 +117,20 @@ class AppBootstrapTest extends TestCase
         $this->assertTrue($catalog->has('model_category'));
         $this->assertTrue($catalog->has('model_age'));
         $this->assertTrue($catalog->has('model_height'));
-        $this->assertTrue($catalog->has('model_tops'));
-        $this->assertTrue($catalog->has('model_pants'));
+        $this->assertFalse($catalog->has('model_tops'));
+        $this->assertFalse($catalog->has('model_pants'));
         $this->assertTrue($catalog->has('model_shoes'));
         $this->assertTrue($catalog->has('search_cities'));
         $this->assertSame(['Men', 'Women', 'Kids'], collect($catalog['model_identity']['options'])->pluck('label')->all());
         $this->assertContains('Fashion', collect($catalog['model_category']['options'])->pluck('label')->all());
         $this->assertContains('Acting', collect($catalog['model_category']['options'])->pluck('label')->all());
         $this->assertContains('Social Media', collect($catalog['model_category']['options'])->pluck('label')->all());
+        $this->assertContains('1 year', collect($catalog['model_age']['options'])->pluck('label')->all());
+        $this->assertContains('6 years', collect($catalog['model_age']['options'])->pluck('label')->all());
         $this->assertContains('9 - 17', collect($catalog['model_age']['options'])->pluck('label')->all());
+        $this->assertContains('70 - 90', collect($catalog['model_height']['options'])->pluck('label')->all());
+        $this->assertContains('110 - 130', collect($catalog['model_height']['options'])->pluck('label')->all());
         $this->assertContains('200+', collect($catalog['model_height']['options'])->pluck('label')->all());
-        $this->assertSame(['XS', 'S', 'M', 'L', 'XL', 'XXL'], collect($catalog['model_tops']['options'])->pluck('label')->all());
-        $this->assertContains('32', collect($catalog['model_pants']['options'])->pluck('label')->all());
         $this->assertContains('9', collect($catalog['model_shoes']['options'])->pluck('label')->all());
         $this->assertContains('45+', collect($catalog['model_shoes']['options'])->pluck('label')->all());
         $this->assertContains('Cairo', collect($catalog['search_cities']['options'])->pluck('label')->all());

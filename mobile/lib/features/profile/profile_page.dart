@@ -5,12 +5,13 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/lens_header_actions.dart';
+import 'package:lens/features/auth/auth_nav.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/auth/role_choice_page.dart';
 import 'package:lens/features/auth/user_register_page.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
 import 'package:lens/features/home/inbox.dart';
-import 'package:lens/features/onboarding/onboarding_page.dart';
 import 'package:lens/features/profile/addresses_page.dart';
 import 'package:lens/features/profile/app_settings_page.dart';
 import 'package:lens/features/profile/edit_profile_page.dart';
@@ -21,17 +22,36 @@ import 'package:lens/features/profile/report_issue_page.dart';
 import 'package:lens/features/profile/wallet_page.dart';
 import 'package:lens/features/shell/placeholder_page.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({
     super.key,
     required this.data,
     required this.bootstrap,
     this.onOpenBookings,
+    this.onOpenMenu,
   });
 
   final HomeData data;
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onOpenBookings;
+  final VoidCallback? onOpenMenu;
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  @override
+  void initState() {
+    super.initState();
+    // Refresh Active / Inactive from GET /app/account/profile (is_active).
+    SessionStore.instance.refreshProfile();
+  }
+
+  HomeData get data => widget.data;
+  Map<String, dynamic> get bootstrap => widget.bootstrap;
+  VoidCallback? get onOpenBookings => widget.onOpenBookings;
+  VoidCallback? get onOpenMenu => widget.onOpenMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +88,7 @@ class ProfilePage extends StatelessWidget {
                   'Wallet',
                   onTap: () => _guard(context, () => openWallet(context, data)),
                 ),
-              if (data.on('favorites'))
+              if (data.on('favorites') && !SessionStore.instance.isVendor)
                 _row(context, Icons.favorite_border_rounded, 'Saved Vendors', onTap: () => openFavorites(context, data)),
               _row(context, Icons.credit_card_outlined, 'Payment Methods', onTap: () => _guard(context, () => _openPage(context, PaymentMethodsPage(home: data)))),
               _row(context, Icons.location_on_outlined, 'Addresses', onTap: () => _guard(context, () => _openPage(context, const AddressesPage()))),
@@ -100,15 +120,7 @@ class ProfilePage extends StatelessWidget {
     return Row(
       children: [
         const Expanded(child: BrandHeader()),
-        IconButton(
-          onPressed: () => _openPage(context, AppSettingsPage(home: data)),
-          icon: const Icon(Icons.settings_outlined, color: LensColors.cream),
-        ),
-        if (data.on('notifications'))
-          IconButton(
-            onPressed: () => _guard(context, () => openNotifications(context, data)),
-            icon: const Icon(Icons.notifications_none_rounded, color: LensColors.cream),
-          ),
+        LensHeaderActions(home: data, onOpenMenu: onOpenMenu),
       ],
     );
   }
@@ -162,12 +174,14 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _statusChip(SessionAccount? account) {
+    // Driven by API `is_active` on login / register / GET /app/account/profile.
     final label = account == null ? 'Not signed in' : (account.isActive ? 'Active' : 'Inactive');
     final color = account == null
         ? const Color(0xFFF79646)
         : (account.isActive ? LensColors.success : const Color(0xFFFF4D4F));
 
     return Container(
+      key: Key(account == null ? 'profile-status-guest' : (account.isActive ? 'profile-status-active' : 'profile-status-inactive')),
       padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
@@ -311,9 +325,10 @@ class ProfilePage extends StatelessWidget {
 
   void _logOut(BuildContext context) {
     SessionStore.instance.signOut();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => OnboardingPage(bootstrap: bootstrap)),
-      (route) => false,
+    AuthNav.openLogin(
+      context,
+      bootstrap: bootstrap,
+      clearStack: true,
     );
   }
 }
@@ -550,3 +565,4 @@ class _Divider extends StatelessWidget {
     return Container(width: 1, height: 36, color: const Color(0xFF2A2A2E));
   }
 }
+

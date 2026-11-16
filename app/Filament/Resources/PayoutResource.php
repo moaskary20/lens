@@ -83,6 +83,7 @@ class PayoutResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('vendor.user.name')->label('Vendor')->searchable()->wrap(),
+                TextColumn::make('vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('booking.reference')->label('Booking'),
                 TextColumn::make('amount')->label('Amount')->money(Finance::currency()),
                 TextColumn::make('status')->label('Status')->badge()->color(fn (string $state): string => match ($state) {

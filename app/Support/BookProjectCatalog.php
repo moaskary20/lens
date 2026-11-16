@@ -41,10 +41,7 @@ class BookProjectCatalog
     public static function extraFields(string $vendorType): array
     {
         return match ($vendorType) {
-            'photographer' => [
-                ['key' => 'style', 'label' => 'Visual style', 'options' => ['Natural light', 'Studio strobes', 'Lifestyle', 'Editorial dark'], 'required' => true],
-                ['key' => 'deliverables', 'label' => 'Deliverables', 'options' => ['25 edited photos', '50 edited photos', 'Full gallery', 'Same-day preview'], 'required' => true],
-            ],
+            'photographer' => [],
             'videographer' => [
                 ['key' => 'runtime', 'label' => 'Runtime', 'options' => ['30–60 seconds', '1–3 minutes', '3–8 minutes', 'Full recap'], 'required' => true],
                 ['key' => 'delivery_format', 'label' => 'Delivery format', 'options' => ['4K horizontal', 'Vertical 9:16', 'ProRes', 'Social cutdowns'], 'required' => true],

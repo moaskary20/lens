@@ -12,9 +12,13 @@
     $stats = $stats ?? [];
     $user = $authUser ?? null;
     $starting = collect($packages)->min('price');
-    $followers = collect($vendor['social'] ?? [])
-        ->filter(fn ($row) => ! empty($row['followers']))
-        ->values();
+    $showFollowers = ! empty($vendor['show_followers'])
+        || \App\Support\VendorProfile::isFollowersOnlyType($vendor['vendor_type'] ?? $vendor['vendor_type_slug'] ?? null);
+    $followers = $showFollowers
+        ? collect($vendor['social'] ?? [])
+            ->filter(fn ($row) => ! empty($row['followers']))
+            ->values()
+        : collect();
     $coverUrl = $vendor['cover_url'] ?? null;
     $avatarUrl = $vendor['profile_photo_url'] ?? null;
     $formatFollowers = function (int $count): string {
@@ -285,7 +289,7 @@
             @if(! empty($vendor['contact_unlocked']))
                 <div class="vp-contact">
                     @if($phone)
-                        <a class="vp-contact-btn dark" href="tel:{{ $phone }}">Call</a>
+                        <a class="vp-contact-btn dark" href="tel:{{ $phone }}" onclick="return confirm('Call {{ $phone }}?');">Call</a>
                     @endif
                     @if($whatsapp)
                         <a class="vp-contact-btn wa" href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>

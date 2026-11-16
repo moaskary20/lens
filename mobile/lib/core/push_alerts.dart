@@ -45,6 +45,8 @@ class PushAlerts {
   Timer? _poll;
   String? _deviceToken;
   VoidCallback? _onOpenInbox;
+  void Function(AppNotice notice)? _onOpenNotice;
+  AppNotice? _pendingNotice;
   bool _openInboxPending = false;
   bool _messageOpenedBound = false;
 
@@ -58,9 +60,17 @@ class PushAlerts {
     await ensureReady();
   }
 
-  Future<void> start({VoidCallback? onOpenInbox}) async {
+  Future<void> start({
+    VoidCallback? onOpenInbox,
+    void Function(AppNotice notice)? onOpenNotice,
+  }) async {
     _onOpenInbox = onOpenInbox;
-    if (_openInboxPending) {
+    _onOpenNotice = onOpenNotice;
+    if (_pendingNotice != null) {
+      final notice = _pendingNotice!;
+      _pendingNotice = null;
+      scheduleMicrotask(() => _openNotice(notice));
+    } else if (_openInboxPending) {
       _openInboxPending = false;
       // Defer one frame so navigation context is ready.
       scheduleMicrotask(_openInbox);
@@ -253,6 +263,8 @@ class PushAlerts {
     _firebaseReady = false;
     _deviceToken = null;
     _onOpenInbox = null;
+    _onOpenNotice = null;
+    _pendingNotice = null;
     _openInboxPending = false;
     _messageOpenedBound = false;
   }
@@ -301,8 +313,14 @@ class PushAlerts {
     if (!_messageOpenedBound) {
       _messageOpenedBound = true;
       FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        _ingestRemoteMessage(message);
-        _openInbox();
+        final notice = _noticeFromRemote(message);
+        NotificationsStore.instance.ingestPush(
+          title: notice.title,
+          body: notice.body,
+          id: notice.id,
+          event: notice.event,
+        );
+        _openNotice(notice);
       });
     }
   }
@@ -316,19 +334,50 @@ class PushAlerts {
       if (initial == null) {
         return;
       }
-      _ingestRemoteMessage(initial);
-      _openInbox();
+      final notice = _noticeFromRemote(initial);
+      NotificationsStore.instance.ingestPush(
+        title: notice.title,
+        body: notice.body,
+        id: notice.id,
+        event: notice.event,
+      );
+      _openNotice(notice);
     } catch (error) {
       debugPrint('FCM getInitialMessage failed: $error');
     }
   }
 
-  void _ingestRemoteMessage(RemoteMessage message) {
-    final title = message.notification?.title ?? message.data['title']?.toString() ?? 'Lens';
-    final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
-    final event = message.data['event']?.toString() ?? 'app_notice';
-    final id = message.messageId ?? message.data['notification_id']?.toString();
-    NotificationsStore.instance.ingestPush(title: title, body: body, id: id, event: event);
+  AppNotice _noticeFromRemote(RemoteMessage message) {
+    final data = message.data;
+    int? asInt(Object? value) {
+      if (value is int) {
+        return value;
+      }
+      return int.tryParse('$value');
+    }
+
+    return AppNotice(
+      id: message.messageId ?? data['notification_id']?.toString() ?? '',
+      title: message.notification?.title ?? data['title']?.toString() ?? 'Lens',
+      body: message.notification?.body ?? data['body']?.toString() ?? '',
+      event: data['event']?.toString() ?? 'app_notice',
+      read: false,
+      screen: data['screen']?.toString(),
+      bookingId: asInt(data['booking_id']),
+      conversationId: asInt(data['conversation_id']),
+      reference: data['reference']?.toString(),
+      issueId: asInt(data['issue_id']),
+      withdrawalRequestId: asInt(data['withdrawal_request_id']),
+    );
+  }
+
+  void _openNotice(AppNotice notice) {
+    final openNotice = _onOpenNotice;
+    if (openNotice != null && notice.targetScreen != 'inbox') {
+      openNotice(notice);
+      return;
+    }
+    _openInbox();
   }
 
   void _openInbox() {

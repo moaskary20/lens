@@ -890,19 +890,14 @@ document.addEventListener('alpine:init', () => {
             }
             for (const project of filled) {
                 const title = String(project.title || '').trim();
-                if (project.type === 'link' && !String(project.external_url || '').trim()) {
-                    return `Add a link for project “${title}”.`;
-                }
-                if (project.type !== 'link') {
-                    const hasExisting = Array.isArray(project.existing) && project.existing.length > 0;
-                    const hasIds = Array.isArray(project.ids) && project.ids.length > 0;
-                    // New uploads are only in the file input; check matching card input.
-                    const index = projects.indexOf(project);
-                    const input = this.$el.querySelector(`[name="projects[${index}][files][]"]`);
-                    const hasFiles = Boolean(input?.files?.length);
-                    if (!hasExisting && !hasIds && !hasFiles) {
-                        return `Upload media for project “${title}”.`;
-                    }
+                const hasExisting = Array.isArray(project.existing) && project.existing.length > 0;
+                const hasIds = Array.isArray(project.ids) && project.ids.length > 0;
+                // New uploads are only in the file input; check matching card input.
+                const index = projects.indexOf(project);
+                const input = this.$el.querySelector(`[name="projects[${index}][files][]"]`);
+                const hasFiles = Boolean(input?.files?.length);
+                if (!hasExisting && !hasIds && !hasFiles) {
+                    return `Upload media for project “${title}”.`;
                 }
             }
             return null;
@@ -979,7 +974,7 @@ document.addEventListener('alpine:init', () => {
                 }];
             }
             return incoming.map((project) => ({
-                type: project.type || 'image',
+                type: project.type === 'video' ? 'video' : 'image',
                 title: project.title || '',
                 completed_on: project.completed_on || '',
                 external_url: project.external_url || '',
@@ -1037,9 +1032,6 @@ document.addEventListener('alpine:init', () => {
         acceptFor(type) {
             if (type === 'video') {
                 return 'video/*';
-            }
-            if (type === 'link') {
-                return '';
             }
             return 'image/*';
         },

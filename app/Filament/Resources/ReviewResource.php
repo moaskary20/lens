@@ -102,7 +102,9 @@ class ReviewResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('vendor.user.name')->label('Vendor')->searchable()->sortable()->wrap(),
+                TextColumn::make('vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('client.name')->label('Client')->searchable(),
+                TextColumn::make('client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('booking.reference')->label('Session')->searchable(),
                 TextColumn::make('booking.status')->label('Session status')->badge(),
                 TextColumn::make('rating')->label('Stars')

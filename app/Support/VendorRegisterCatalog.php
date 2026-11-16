@@ -2,11 +2,14 @@
 
 namespace App\Support;
 
+use App\Models\City;
+use App\Models\FilterGroup;
+use App\Models\FilterTag;
 use App\Models\PricingModel;
 use App\Models\VendorType;
 use App\Support\Finance;
-use App\Support\Roles;
 use App\Support\VendorProfile;
+use Illuminate\Support\Str;
 
 class VendorRegisterCatalog
 {
@@ -15,9 +18,9 @@ class VendorRegisterCatalog
      */
     public static function types(): array
     {
+        // Full active marketplace list (same source as bootstrap vendor_types), not feature-gated only.
         return VendorType::query()
-            ->where('is_active', true)
-            ->whereIn('slug', Roles::enabledVendorTypeSlugs())
+            ->marketplace()
             ->with(['pricingModel.fields' => fn ($query) => $query->orderBy('sort_order')])
             ->orderBy('sort_order')
             ->get()
@@ -41,16 +44,66 @@ class VendorRegisterCatalog
      */
     public static function fieldsFor(string $slug): array
     {
+        if (VendorProfile::isFollowersOnlyType($slug)) {
+            return [];
+        }
+
         $fields = [];
         foreach (VendorProfile::filterProfileGroups($slug) as $group) {
-            $fields[] = self::multi(
-                'filter.'.$group->slug,
-                $group->name,
-                $group->options->mapWithKeys(fn ($option) => [$option->slug => $option->name_en])->all(),
-            );
+            $options = self::optionsForGroup($group);
+            // Single-pick dropdowns (not multi-select checklists).
+            $singleChoice = $group->input_type === 'segment'
+                || in_array($group->slug, ['model_identity', 'model_age', 'ugc_gender'], true);
+            $fields[] = $singleChoice
+                ? self::choice('filter.'.$group->slug, $group->name, $options)
+                : self::multi('filter.'.$group->slug, $group->name, $options);
         }
 
         return array_merge($fields, self::extraFieldsFor($slug));
+    }
+
+    /**
+     * Egyptian Cities / UGC City filters use every active governorate from cities.
+     *
+     * @return array<string, string>
+     */
+    protected static function optionsForGroup(FilterGroup $group): array
+    {
+        if (in_array($group->slug, ['food_cities', 'ugc_cities'], true)) {
+            return self::governorateFilterOptions($group);
+        }
+
+        return $group->options
+            ->mapWithKeys(fn (FilterTag $option): array => [$option->slug => $option->name_en])
+            ->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected static function governorateFilterOptions(FilterGroup $group): array
+    {
+        $prefix = $group->slug === 'ugc_cities' ? 'ugc-city-' : 'food-city-';
+        $options = [];
+        $sort = 0;
+
+        foreach (City::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name_en')->get() as $city) {
+            $slug = $prefix.Str::slug($city->name_en);
+            FilterTag::query()->updateOrCreate(
+                ['slug' => $slug],
+                [
+                    'filter_group_id' => $group->id,
+                    'name_en' => $city->name_en,
+                    'name_ar' => filled($city->name_ar) ? $city->name_ar : $city->name_en,
+                    'group_key' => $group->slug,
+                    'is_active' => true,
+                    'sort_order' => $sort++,
+                ],
+            );
+            $options[$slug] = $city->name_en;
+        }
+
+        return $options;
     }
 
     /**
@@ -154,6 +207,7 @@ class VendorRegisterCatalog
             'model' => 'Model profile',
             'ugc' => 'UGC Creator profile',
             'food_stylist' => 'Food Stylist profile',
+            'bloggers', 'blogger', 'instructor', 'instructors', 'influencer', 'influencers' => 'Social reach profile',
             default => 'Type profile',
         };
     }
@@ -161,13 +215,14 @@ class VendorRegisterCatalog
     public static function profileDescription(string $slug): string
     {
         return match ($slug) {
-            'photographer' => 'Write your camera, lenses, lighting, and photo extras freely — shown on your public vendor profile.',
-            'videographer' => 'Write video quality, gear, and delivery formats freely — shown on your public vendor profile.',
+            'photographer' => 'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.',
+            'videographer' => 'Write camera type, lights, and lenses freely — shown on your public vendor profile.',
             'reels' => 'Write reel quality, gear, and setup freely, then add sample links.',
             'studio' => 'Write features, sets, amenities, and equipment freely. Studio type and area stay as search tags.',
-            'model' => 'Write sizes and experience freely. Gender, category, age, and height stay as search tags.',
+            'model' => 'Write tops/waist and experience freely. Gender, category, age, height, and shoe size stay as search tags.',
             'ugc' => 'Write content capabilities and production notes freely. Niche and city stay as search tags.',
             'food_stylist' => 'Write expertise, content type, and add-ons freely. Cuisine and city stay as search tags.',
+            'bloggers', 'blogger', 'instructor', 'instructors', 'influencer', 'influencers' => 'Enter Instagram, TikTok, and Facebook links with follower counts on Identity. No gear fields for this type.',
             default => 'Write your gear and capabilities freely — shown on your public vendor profile.',
         };
     }
@@ -181,6 +236,23 @@ class VendorRegisterCatalog
         return [
             'key' => $key,
             'type' => 'multi',
+            'label' => $label,
+            'options' => collect($options)
+                ->map(fn (string $label, string $id): array => ['id' => $id, 'label' => $label])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $options
+     * @return array<string, mixed>
+     */
+    protected static function choice(string $key, string $label, array $options): array
+    {
+        return [
+            'key' => $key,
+            'type' => 'choice',
             'label' => $label,
             'options' => collect($options)
                 ->map(fn (string $label, string $id): array => ['id' => $id, 'label' => $label])

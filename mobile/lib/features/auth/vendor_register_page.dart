@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -39,10 +40,48 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   static const _subtitles = [
     'Account, vendor type, and identity fields from Create Vendor.',
     'Choosing a vendor type loads the matching profile fields.',
-    'Past jobs already delivered — photos, reels, UGC clips, or social links.',
+    'Past jobs already delivered — photos, galleries, or videos.',
     'Admin-defined price fields for the selected vendor type.',
-    'Open and blocked slots — same calendar availability as admin and the vendor panel.',
+    'Weekly working hours — open each day and set the available time window.',
     'The same payout options as Create Vendor in admin.',
+  ];
+
+  static const _timeChoices = [
+    CatalogOption(id: '06:00', label: '06:00'),
+    CatalogOption(id: '06:30', label: '06:30'),
+    CatalogOption(id: '07:00', label: '07:00'),
+    CatalogOption(id: '07:30', label: '07:30'),
+    CatalogOption(id: '08:00', label: '08:00'),
+    CatalogOption(id: '08:30', label: '08:30'),
+    CatalogOption(id: '09:00', label: '09:00'),
+    CatalogOption(id: '09:30', label: '09:30'),
+    CatalogOption(id: '10:00', label: '10:00'),
+    CatalogOption(id: '10:30', label: '10:30'),
+    CatalogOption(id: '11:00', label: '11:00'),
+    CatalogOption(id: '11:30', label: '11:30'),
+    CatalogOption(id: '12:00', label: '12:00'),
+    CatalogOption(id: '12:30', label: '12:30'),
+    CatalogOption(id: '13:00', label: '13:00'),
+    CatalogOption(id: '13:30', label: '13:30'),
+    CatalogOption(id: '14:00', label: '14:00'),
+    CatalogOption(id: '14:30', label: '14:30'),
+    CatalogOption(id: '15:00', label: '15:00'),
+    CatalogOption(id: '15:30', label: '15:30'),
+    CatalogOption(id: '16:00', label: '16:00'),
+    CatalogOption(id: '16:30', label: '16:30'),
+    CatalogOption(id: '17:00', label: '17:00'),
+    CatalogOption(id: '17:30', label: '17:30'),
+    CatalogOption(id: '18:00', label: '18:00'),
+    CatalogOption(id: '18:30', label: '18:30'),
+    CatalogOption(id: '19:00', label: '19:00'),
+    CatalogOption(id: '19:30', label: '19:30'),
+    CatalogOption(id: '20:00', label: '20:00'),
+    CatalogOption(id: '20:30', label: '20:30'),
+    CatalogOption(id: '21:00', label: '21:00'),
+    CatalogOption(id: '21:30', label: '21:30'),
+    CatalogOption(id: '22:00', label: '22:00'),
+    CatalogOption(id: '22:30', label: '22:30'),
+    CatalogOption(id: '23:00', label: '23:00'),
   ];
 
   final _name = TextEditingController();
@@ -50,10 +89,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   final _password = TextEditingController();
   final _phone = TextEditingController();
   final _displayName = TextEditingController();
-  final _profession = TextEditingController();
   final _yearsExperience = TextEditingController();
   final _bio = TextEditingController();
-  final _contactEmail = TextEditingController();
   final _whatsapp = TextEditingController();
   final _instagram = TextEditingController();
   final _instagramFollowers = TextEditingController();
@@ -76,6 +113,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   final Map<String, List<String>> _lists = {};
   final List<_ProjectDraft> _projects = [];
   final List<_SlotDraft> _slots = [];
+  late final List<_WeekDayDraft> _weekDays;
+  static const _weeksAhead = 4;
   late final RegisterCatalog _catalog;
   final _api = ApiClient();
   int _step = 0;
@@ -117,10 +156,41 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   bool get _editing => widget.editing;
 
+  bool get _followersOnlyType => RegisterCatalog.isFollowersOnlyType(_vendorType);
+
+  /// Bloggers / instructors skip Type profile (social lives on Identity).
+  int get _wizardTotal => _followersOnlyType ? 5 : 6;
+
+  int get _wizardStep {
+    if (!_followersOnlyType) {
+      return _step;
+    }
+    if (_step <= 0) {
+      return 0;
+    }
+    // Internal steps: 0, 2, 3, 4, 5 → display 0..4
+    return (_step - 1).clamp(0, 4);
+  }
+
+  String get _wizardTitle {
+    if (_step == 1 && !_followersOnlyType) {
+      return _spec.profileTitle;
+    }
+    return _titles[_step.clamp(0, _titles.length - 1)];
+  }
+
+  String get _wizardSubtitle {
+    if (_step == 1 && !_followersOnlyType) {
+      return _spec.profileDescription;
+    }
+    return _subtitles[_step.clamp(0, _subtitles.length - 1)];
+  }
+
   @override
   void initState() {
     super.initState();
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
+    _weekDays = _WeekDayDraft.defaults();
     _step = widget.initialStep.clamp(0, _titles.length - 1);
     if (_editing) {
       _hydrateFromSession();
@@ -131,7 +201,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   @override
   void dispose() {
     for (final controller in [
-      _name, _email, _password, _phone, _displayName, _profession, _yearsExperience, _bio, _contactEmail, _whatsapp,
+      _name, _email, _password, _phone, _displayName, _yearsExperience, _bio, _whatsapp,
       _instagram, _instagramFollowers, _tiktok, _tiktokFollowers, _facebook, _facebookFollowers,
       _address, _holder, _accountNumber, _iban, _swift, _branch, _branchCode, _walletPhone,
       _paypalEmail, _paypalName, _transferNotes,
@@ -192,11 +262,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   void _hydrateDemoVendor() {
     _vendorType = 'photographer';
     _displayName.text = SessionStore.instance.account?.vendorName ?? 'Fahad Studio Light';
-    _profession.text = 'Wedding & product photographer';
     _yearsExperience.text = '8';
     _bio.text = 'Product and wedding photography with portrait lenses and strobe lighting.';
     _whatsapp.text = _phone.text;
-    _contactEmail.text = _email.text;
     _instagram.text = 'https://instagram.com/fahadstudiolight';
     _instagramFollowers.text = '128000';
     _tiktok.text = 'https://tiktok.com/@fahadstudiolight';
@@ -239,10 +307,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     _vendorType = vendor['vendor_type']?.toString() ?? _vendorType;
     _displayName.text = vendor['display_name']?.toString() ?? _displayName.text;
-    _profession.text = vendor['profession']?.toString() ?? '';
     _yearsExperience.text = vendor['years_experience']?.toString() ?? '';
     _bio.text = vendor['bio']?.toString() ?? '';
-    _contactEmail.text = vendor['contact_email']?.toString() ?? _email.text;
     _whatsapp.text = vendor['whatsapp']?.toString() ?? '';
     _instagram.text = vendor['instagram']?.toString() ?? '';
     _instagramFollowers.text = vendor['instagram_followers']?.toString() ?? '';
@@ -314,13 +380,18 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     for (final slot in _slots) {
       slot.dispose();
     }
+    final availabilityMaps = (vendor['availabilities'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
     _slots
       ..clear()
       ..addAll(
-        (vendor['availabilities'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map((item) => _SlotDraft.fromJson(Map<String, dynamic>.from(item))),
+        availabilityMaps
+            .map(_SlotDraft.fromJson)
+            .where((slot) => slot.locked),
       );
+    _hydrateWeekDaysFromAvailabilities(availabilityMaps);
     final models = _spec.resolvedModels;
     if (_pricingModelId == null && models.length == 1) {
       _pricingModelId = models.first.id;
@@ -333,7 +404,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         continue;
       }
       final allowed = field.options.map((item) => item.id).toSet();
-      _lists[field.key] = tags.where(allowed.contains).toList();
+      final matched = tags.where(allowed.contains).toList();
+      // Gender (and other segment fields) accept exactly one option.
+      _lists[field.key] = field.type == 'choice' && matched.isNotEmpty
+          ? [matched.first]
+          : matched;
     }
   }
 
@@ -376,9 +451,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_dob == null) {
       return 'Enter your date of birth / age.';
     }
-    if (_profession.text.trim().isEmpty) {
-      return 'Enter your profession / job title.';
-    }
     final years = int.tryParse(_yearsExperience.text.trim());
     if (years == null || years < 0) {
       return 'Enter your years of experience.';
@@ -386,20 +458,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_bio.text.trim().isEmpty) {
       return 'Write a short About section.';
     }
-    if (_contactEmail.text.trim().isEmpty) {
-      return 'Enter your contact email.';
-    }
     if (!EgyptPhone.isValid(_whatsapp.text, required: true)) {
       return 'Enter a valid WhatsApp number.';
     }
-    if (_instagram.text.trim().isEmpty || _instagramFollowers.text.trim().isEmpty) {
-      return 'Enter your Instagram link and followers count.';
-    }
-    if (_tiktok.text.trim().isEmpty || _tiktokFollowers.text.trim().isEmpty) {
-      return 'Enter your TikTok link and followers count.';
-    }
-    if (_facebook.text.trim().isEmpty || _facebookFollowers.text.trim().isEmpty) {
-      return 'Enter your Facebook link and followers count.';
+    if (_followersOnlyType) {
+      if (_instagram.text.trim().isEmpty || _instagramFollowers.text.trim().isEmpty) {
+        return 'Enter your Instagram link and followers count.';
+      }
+      if (_tiktok.text.trim().isEmpty || _tiktokFollowers.text.trim().isEmpty) {
+        return 'Enter your TikTok link and followers count.';
+      }
+      if (_facebook.text.trim().isEmpty || _facebookFollowers.text.trim().isEmpty) {
+        return 'Enter your Facebook link and followers count.';
+      }
     }
     if (_cityId == null || _cityId!.isEmpty) {
       return 'Choose your home governorate.';
@@ -416,6 +487,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   String? _typeProfileError() {
     if ((_vendorType ?? '').isEmpty) {
       return 'Choose a vendor type on Identity first.';
+    }
+    if (_followersOnlyType) {
+      return null;
     }
     const optionalGear = {
       'extras.camera_type',
@@ -459,10 +533,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return 'Add at least one previous project.';
     }
     for (final project in filled) {
-      if (project.type == 'link' && project.url.text.trim().isEmpty) {
-        return 'Add a link for project “${project.title.text.trim()}”.';
-      }
-      if (project.type != 'link' && project.files.isEmpty && project.ids.isEmpty && project.existing.isEmpty) {
+      if (project.files.isEmpty && project.ids.isEmpty && project.existing.isEmpty) {
         return 'Upload media for project “${project.title.text.trim()}”.';
       }
     }
@@ -470,22 +541,101 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   String? _calendarError() {
-    for (var index = 0; index < _slots.length; index++) {
-      final slot = _slots[index];
-      if (slot.locked) {
+    for (final day in _weekDays) {
+      if (!day.open) {
         continue;
       }
-      if (slot.startsAt == null || slot.endsAt == null) {
-        return 'Slot ${index + 1}: choose start and end times.';
-      }
-      if (!slot.endsAt!.isAfter(slot.startsAt!)) {
-        return 'Slot ${index + 1}: end must be after start.';
-      }
-      if (slot.status != 'open' && slot.status != 'blocked') {
-        return 'Slot ${index + 1}: status must be open or blocked.';
+      if (_minutes(day.end) <= _minutes(day.start)) {
+        return '${day.full}: end time must be after start time.';
       }
     }
     return null;
+  }
+
+  int _minutes(String value) {
+    final parts = value.split(':');
+    final hour = int.tryParse(parts.first) ?? 0;
+    final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+    return hour * 60 + minute;
+  }
+
+  void _hydrateWeekDaysFromAvailabilities(List<Map<String, dynamic>> rows) {
+    for (final day in _weekDays) {
+      day.open = false;
+      day.start = '10:00';
+      day.end = '18:00';
+    }
+    final openRows = rows.where((row) {
+      final status = row['status']?.toString();
+      return status != 'blocked' && status != 'booked' && row['locked'] != true;
+    });
+    for (final row in openRows) {
+      final start = DateTime.tryParse(row['starts_at']?.toString() ?? '')?.toLocal();
+      final end = DateTime.tryParse(row['ends_at']?.toString() ?? '')?.toLocal();
+      if (start == null || end == null) {
+        continue;
+      }
+      final jsWeekday = start.weekday % 7; // Dart Mon=1..Sun=7 → JS Sun=0..Sat=6
+      for (final day in _weekDays) {
+        if (day.jsWeekday != jsWeekday) {
+          continue;
+        }
+        day.open = true;
+        day.start =
+            '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+        day.end = '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _availabilityPayload() {
+    final out = <Map<String, dynamic>>[];
+    for (final slot in _slots) {
+      if (!slot.locked || slot.startsAt == null || slot.endsAt == null) {
+        continue;
+      }
+      out.add({
+        if (slot.id != null) 'id': slot.id,
+        'starts_at': slot.startsAt!.toIso8601String(),
+        'ends_at': slot.endsAt!.toIso8601String(),
+        'status': slot.status,
+        if (slot.notes.text.trim().isNotEmpty) 'notes': slot.notes.text.trim(),
+      });
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    for (var week = 0; week < _weeksAhead; week++) {
+      for (final day in _weekDays) {
+        if (!day.open || _minutes(day.end) <= _minutes(day.start)) {
+          continue;
+        }
+        final startParts = day.start.split(':');
+        final endParts = day.end.split(':');
+        final dartWeekday = day.jsWeekday == 0 ? DateTime.sunday : day.jsWeekday;
+        final delta = (dartWeekday - today.weekday + 7) % 7;
+        final date = today.add(Duration(days: delta + (week * 7)));
+        final startsAt = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          int.tryParse(startParts.first) ?? 10,
+          startParts.length > 1 ? int.tryParse(startParts[1]) ?? 0 : 0,
+        );
+        final endsAt = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          int.tryParse(endParts.first) ?? 18,
+          endParts.length > 1 ? int.tryParse(endParts[1]) ?? 0 : 0,
+        );
+        out.add({
+          'starts_at': startsAt.toIso8601String(),
+          'ends_at': endsAt.toIso8601String(),
+          'status': 'open',
+        });
+      }
+    }
+    return out;
   }
 
   String? _pricingError() {
@@ -550,10 +700,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         setState(() => _error = error);
         return;
       }
-      setState(() => _step = 1);
+      // Bloggers / instructors: skip Type profile — social links live on Identity.
+      setState(() => _step = _followersOnlyType ? 2 : 1);
       return;
     }
     if (_step == 1) {
+      if (_followersOnlyType) {
+        setState(() => _step = 2);
+        return;
+      }
       final error = _typeProfileError();
       if (error != null) {
         setState(() => _error = error);
@@ -675,6 +830,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         final vendor = payload['vendor'] is Map ? Map<String, dynamic>.from(payload['vendor'] as Map) : null;
         final avatar = payload['avatar']?.toString();
         final vendorPhoto = vendor?['profile_photo']?.toString();
+        final vendorNid = vendor?['national_id_image']?.toString();
+        final vendorCover = vendor?['cover_image']?.toString();
         SessionStore.instance.applyAccount(SessionAccount.fromJson(payload).copyWith(
           vendorId: next.vendorId,
           vendorName: payload['vendor_name']?.toString() ?? next.vendorName,
@@ -685,6 +842,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         if (vendorPhoto != null && vendorPhoto.isNotEmpty) {
           _profilePhotoUrl = vendorPhoto;
           _profilePhoto = null;
+        }
+        if (vendorNid != null && vendorNid.isNotEmpty) {
+          _nationalIdUrl = vendorNid;
+          _nationalId = null;
+        }
+        if (vendorCover != null && vendorCover.isNotEmpty) {
+          _coverImageUrl = vendorCover;
+          _coverImage = null;
         }
       } else {
         SessionStore.instance.applyAccount(next.copyWith(
@@ -718,18 +883,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       'vendor_type': _vendorType,
       'display_name': _displayName.text.trim(),
       'date_of_birth': _dob?.toIso8601String().split('T').first,
-      'profession': _profession.text.trim(),
       'years_experience': int.tryParse(_yearsExperience.text.trim()) ?? 0,
       'bio': _bio.text.trim(),
       'contact_phone': EgyptPhone.digits(_phone.text),
-      'contact_email': (_contactEmail.text.trim().isEmpty ? _email.text : _contactEmail.text).trim(),
+      'contact_email': _email.text.trim(),
       'whatsapp': EgyptPhone.digits(_whatsapp.text),
-      'instagram': _instagram.text.trim(),
-      'instagram_followers': _followers(_instagramFollowers),
-      'tiktok_url': _tiktok.text.trim(),
-      'tiktok_followers': _followers(_tiktokFollowers),
-      'facebook_url': _facebook.text.trim(),
-      'facebook_followers': _followers(_facebookFollowers),
+      if (_followersOnlyType) ...{
+        'instagram': _instagram.text.trim(),
+        'instagram_followers': _followers(_instagramFollowers),
+        'tiktok_url': _tiktok.text.trim(),
+        'tiktok_followers': _followers(_tiktokFollowers),
+        'facebook_url': _facebook.text.trim(),
+        'facebook_followers': _followers(_facebookFollowers),
+      },
       'address': _address.text.trim(),
       if (_latitude != null) 'latitude': _latitude,
       if (_longitude != null) 'longitude': _longitude,
@@ -755,25 +921,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           if (project.title.text.trim().isNotEmpty)
             {
               'ids': project.ids,
-              'type': project.type,
+              'type': project.type == 'video' ? 'video' : 'image',
               'title': project.title.text.trim(),
-              'completed_on': project.completedOn.text.trim(),
-              'external_url': project.url.text.trim(),
-              'description': project.description.text.trim(),
+              'completed_on': '',
+              'external_url': project.type == 'video' ? project.url.text.trim() : '',
+              'description': '',
               'is_featured': project.featured,
             },
       ],
-      'availabilities': [
-        for (final slot in _slots)
-          if (slot.startsAt != null && slot.endsAt != null)
-            {
-              if (slot.id != null) 'id': slot.id,
-              'starts_at': slot.startsAt!.toIso8601String(),
-              'ends_at': slot.endsAt!.toIso8601String(),
-              'status': slot.status,
-              if (slot.notes.text.trim().isNotEmpty) 'notes': slot.notes.text.trim(),
-            },
-      ],
+      'availabilities': _availabilityPayload(),
     };
 
     final filterTags = <String>[];
@@ -854,8 +1010,27 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   @override
   Widget build(BuildContext context) {
     if (_editing) {
+      final editTitles = _followersOnlyType
+          ? const ['Identity', 'Previous projects', 'Pricing', 'Calendar', 'Bank & payouts']
+          : _titles;
+      final editViews = _followersOnlyType
+          ? [
+              _scroll(_identity()),
+              _scroll(_projectsStep()),
+              _scroll(_pricing()),
+              _scroll(_calendarStep()),
+              _scroll(_payout()),
+            ]
+          : [
+              _scroll(_identity()),
+              _scroll(_typeProfile()),
+              _scroll(_projectsStep()),
+              _scroll(_pricing()),
+              _scroll(_calendarStep()),
+              _scroll(_payout()),
+            ];
       return DefaultTabController(
-        length: _titles.length,
+        length: editTitles.length,
         child: ProfileScaffold(
           title: 'Edit Profile',
           action: TextButton(
@@ -864,11 +1039,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           ),
           child: Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
-                  'Same Identity, Type profile, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page.',
-                  style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
+                  _followersOnlyType
+                      ? 'Same Identity, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page. Social links live on Identity.'
+                      : 'Same Identity, Type profile, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page.',
+                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
                 ),
               ),
               TabBar(
@@ -878,20 +1055,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 unselectedLabelColor: const Color(0xFF8E8B84),
                 indicatorColor: LensColors.primary,
                 dividerColor: const Color(0xFF2A2A2E),
-                tabs: [for (final title in _titles) Tab(text: title)],
+                tabs: [for (final title in editTitles) Tab(text: title)],
               ),
               if (_loading) const LinearProgressIndicator(color: LensColors.primary, minHeight: 2),
               Expanded(
-                child: TabBarView(
-                  children: [
-                    _scroll(_identity()),
-                    _scroll(_typeProfile()),
-                    _scroll(_projectsStep()),
-                    _scroll(_pricing()),
-                    _scroll(_calendarStep()),
-                    _scroll(_payout()),
-                  ],
-                ),
+                child: TabBarView(children: editViews),
               ),
               if (_error != null)
                 Padding(
@@ -924,15 +1092,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       );
     }
     return RegisterScaffold(
-      title: _step == 1 ? _spec.profileTitle : _titles[_step],
-      subtitle: _step == 1 ? _spec.profileDescription : _subtitles[_step],
-      step: _step,
-      total: 6,
+      title: _wizardTitle,
+      subtitle: _wizardSubtitle,
+      step: _wizardStep,
+      total: _wizardTotal,
       busy: _busy,
       error: _error,
       onBack: () {
         if (_step == 0) {
           Navigator.of(context).maybePop();
+          return;
+        }
+        if (_step == 2 && _followersOnlyType) {
+          setState(() => _step = 0);
           return;
         }
         setState(() => _step -= 1);
@@ -980,7 +1152,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         const SizedBox(height: 8),
         RegisterField(
           controller: followers,
-          hint: 'Followers',
+          hint: 'Followers *',
           icon: Icons.groups_outlined,
           keyboard: TextInputType.number,
           digitsOnly: true,
@@ -996,12 +1168,23 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       children: [
         RegisterField(controller: _name, hint: 'Full name *', icon: Icons.person_outline_rounded),
         const SizedBox(height: 12),
+        RegisterField(controller: _displayName, hint: 'Nickname *', icon: Icons.badge_outlined),
+        const SizedBox(height: 12),
         RegisterField(controller: _email, hint: 'Email *', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress),
         const SizedBox(height: 12),
         RegisterField(
           controller: _phone,
           hint: 'Phone 010 / 011 / 012 / 015 *',
           icon: Icons.phone_outlined,
+          keyboard: TextInputType.phone,
+          digitsOnly: true,
+          maxLength: 11,
+        ),
+        const SizedBox(height: 12),
+        RegisterField(
+          controller: _whatsapp,
+          hint: 'WhatsApp 010 / 011 / 012 / 015 *',
+          icon: Icons.chat_outlined,
           keyboard: TextInputType.phone,
           digitsOnly: true,
           maxLength: 11,
@@ -1027,17 +1210,52 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
         ),
         const SizedBox(height: 8),
-        RegisterChoiceChips(
+        RegisterDropdown(
+          value: _vendorType,
           options: _catalog.typeChoices,
-          selected: _vendorType,
-          onSelect: (value) => setState(() {
+          hint: 'Select vendor type *',
+          onChanged: (value) => setState(() {
             _vendorType = value;
             final models = _catalog.specFor(value).resolvedModels;
             _pricingModelId = models.length == 1 ? models.first.id : null;
           }),
         ),
-        const SizedBox(height: 14),
-        RegisterField(controller: _displayName, hint: 'Display name *', icon: Icons.badge_outlined),
+        if (_followersOnlyType) ...[
+          const SizedBox(height: 18),
+          const Text(
+            'Social reach *',
+            style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Add Instagram, TikTok, and Facebook links with follower counts.',
+            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          _socialAccount(
+            title: 'Instagram *',
+            link: _instagram,
+            followers: _instagramFollowers,
+            icon: Icons.camera_alt_outlined,
+            linkHint: 'Instagram link *',
+          ),
+          const SizedBox(height: 14),
+          _socialAccount(
+            title: 'TikTok *',
+            link: _tiktok,
+            followers: _tiktokFollowers,
+            icon: Icons.music_note_outlined,
+            linkHint: 'TikTok link *',
+          ),
+          const SizedBox(height: 14),
+          _socialAccount(
+            title: 'Facebook *',
+            link: _facebook,
+            followers: _facebookFollowers,
+            icon: Icons.facebook_outlined,
+            linkHint: 'Facebook link *',
+          ),
+        ],
         const SizedBox(height: 14),
         _imageField(
           label: 'Personal photo *',
@@ -1059,13 +1277,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           onPick: (file) => setState(() => _nationalId = file),
         ),
         const SizedBox(height: 12),
+        _imageField(
+          label: 'Cover image *',
+          hint: 'Required. Marketplace cover used on the admin Identity tab.',
+          icon: Icons.photo_outlined,
+          file: _coverImage,
+          url: _coverImageUrl,
+          height: 170,
+          onPick: (file) => setState(() => _coverImage = file),
+        ),
+        const SizedBox(height: 12),
         _dateField(),
         if (_dob != null) ...[
           const SizedBox(height: 8),
           Text('Age ${_ageYears()} years', style: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600)),
         ],
-        const SizedBox(height: 12),
-        RegisterField(controller: _profession, hint: 'Profession / job title *', icon: Icons.work_outline_rounded),
         const SizedBox(height: 12),
         RegisterField(
           controller: _yearsExperience,
@@ -1078,41 +1304,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         const SizedBox(height: 12),
         RegisterField(controller: _bio, hint: 'About *', maxLines: 4),
         const SizedBox(height: 12),
-        RegisterField(controller: _contactEmail, hint: 'Contact email *', icon: Icons.alternate_email_rounded, keyboard: TextInputType.emailAddress),
-        const SizedBox(height: 12),
-        RegisterField(
-          controller: _whatsapp,
-          hint: 'WhatsApp 010 / 011 / 012 / 015 *',
-          icon: Icons.chat_outlined,
-          keyboard: TextInputType.phone,
-          digitsOnly: true,
-          maxLength: 11,
-        ),
-        const SizedBox(height: 18),
-        _socialAccount(
-          title: 'Instagram *',
-          link: _instagram,
-          followers: _instagramFollowers,
-          icon: Icons.camera_alt_outlined,
-          linkHint: 'Instagram link *',
-        ),
-        const SizedBox(height: 14),
-        _socialAccount(
-          title: 'TikTok *',
-          link: _tiktok,
-          followers: _tiktokFollowers,
-          icon: Icons.music_note_outlined,
-          linkHint: 'TikTok link *',
-        ),
-        const SizedBox(height: 14),
-        _socialAccount(
-          title: 'Facebook *',
-          link: _facebook,
-          followers: _facebookFollowers,
-          icon: Icons.facebook_outlined,
-          linkHint: 'Facebook link *',
-        ),
-        const SizedBox(height: 12),
         RegisterDropdown(
           value: _cityId,
           options: _catalog.cityChoices,
@@ -1121,16 +1312,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         ),
         const SizedBox(height: 12),
         _mapAddressTile(),
-        const SizedBox(height: 12),
-        _imageField(
-          label: 'Cover image *',
-          hint: 'Required. Marketplace cover used on the admin Identity tab.',
-          icon: Icons.photo_outlined,
-          file: _coverImage,
-          url: _coverImageUrl,
-          height: 170,
-          onPick: (file) => setState(() => _coverImage = file),
-        ),
       ],
     );
   }
@@ -1140,6 +1321,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return const Text(
         'Choose a vendor type on Identity. Matching portfolio, gear, and specialty fields will appear here.',
         style: TextStyle(color: Color(0xFFB0ABA3), height: 1.4),
+      );
+    }
+    if (_followersOnlyType) {
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Social reach',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
+          ),
+          SizedBox(height: 10),
+          Text(
+            'For Bloggers & Instructors, enter Instagram, TikTok, and Facebook links with follower counts on the Identity tab. No gear or equipment fields are required here.',
+            style: TextStyle(color: Color(0xFFB0ABA3), height: 1.4),
+          ),
+        ],
       );
     }
     return Column(
@@ -1218,28 +1415,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             options: const [
               CatalogOption(id: 'image', label: 'Photo'),
               CatalogOption(id: 'video', label: 'Video'),
-              CatalogOption(id: 'link', label: 'Social / external link'),
             ],
             selected: project.type,
-            onSelect: (value) => setState(() {
-              project.type = value;
-              if (value == 'link') {
-                project.files.clear();
-              }
-            }),
+            hint: 'Item type',
+            onSelect: (value) => setState(() => project.type = value),
           ),
           const SizedBox(height: 12),
           RegisterField(controller: project.title, hint: 'Project title'),
-          const SizedBox(height: 12),
-          RegisterField(controller: project.completedOn, hint: 'Completed on'),
-          if (project.type == 'image') ...[
-            const SizedBox(height: 12),
-            _mediaButton(
-              label: project.files.isEmpty ? 'Add photos / gallery' : 'Add more photos',
-              icon: Icons.photo_library_outlined,
-              onTap: () => _pickImages(project),
-            ),
-          ] else if (project.type == 'video') ...[
+          if (project.type == 'video') ...[
             const SizedBox(height: 12),
             _mediaButton(
               label: project.files.isEmpty ? 'Add videos' : 'Add more videos',
@@ -1250,7 +1433,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             RegisterField(controller: project.url, hint: 'Sample URL (optional)', keyboard: TextInputType.url),
           ] else ...[
             const SizedBox(height: 12),
-            RegisterField(controller: project.url, hint: 'Sample URL', keyboard: TextInputType.url),
+            _mediaButton(
+              label: project.files.isEmpty ? 'Add photos / gallery' : 'Add more photos',
+              icon: Icons.photo_library_outlined,
+              onTap: () => _pickImages(project),
+            ),
           ],
           if (project.existing.isNotEmpty || project.files.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -1265,8 +1452,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               ],
             ),
           ],
-          const SizedBox(height: 12),
-          RegisterField(controller: project.description, hint: 'What was delivered', maxLines: 3),
           const SizedBox(height: 8),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
@@ -1296,6 +1481,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         RegisterChoiceChips(
           options: [for (final model in _pricingModels) CatalogOption(id: model.id, label: model.name)],
           selected: selected?.id,
+          hint: 'Pricing model',
           onSelect: (value) => setState(() => _pricingModelId = value),
         ),
         const SizedBox(height: 16),
@@ -1406,11 +1592,41 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     setState(() => project.files.add(picked));
   }
 
+  List<CatalogOption> _optionsFor(RegisterFieldSpec field) {
+    // Egyptian Cities / UGC cities: always use full governorates from API bootstrap.
+    if (field.key == 'filter.food_cities' || field.key == 'filter.ugc_cities') {
+      final cities = _catalog.cityChoices;
+      if (cities.isNotEmpty) {
+        final prefix = field.key == 'filter.ugc_cities' ? 'ugc-city-' : 'food-city-';
+        return [
+          for (final city in cities)
+            CatalogOption(id: '$prefix${_optionSlug(city.label)}', label: city.label),
+        ];
+      }
+    }
+    return field.options;
+  }
+
+  String _optionSlug(String label) {
+    return label
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+  }
+
   Widget _dynamicField(RegisterFieldSpec field) {
     return switch (field.type) {
+      'choice' => RegisterChoiceChips(
+          options: _optionsFor(field),
+          selected: _list(field.key).isEmpty ? null : _list(field.key).first,
+          hint: field.label,
+          onSelect: (value) => setState(() => _lists[field.key] = [value]),
+        ),
       'multi' => RegisterMultiChips(
-          options: field.options,
+          options: _optionsFor(field),
           selected: _list(field.key),
+          hint: field.label,
           onChanged: (value) => setState(() => _lists[field.key] = value),
         ),
       'tags' => RegisterTagField(
@@ -1430,44 +1646,43 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   Widget _calendarStep() {
+    final openCount = _weekDays.where((day) => day.open).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Add open slots clients can book, or block times you are unavailable. Booked slots stay locked.',
+          'Open each weekday and set the available time. Clients can book inside these windows for the next 4 weeks.',
           style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
         ),
-        const SizedBox(height: 14),
-        for (var index = 0; index < _slots.length; index++) ...[
-          _slotCard(index),
-          const SizedBox(height: 12),
-        ],
-        OutlinedButton.icon(
-          onPressed: () => setState(() => _slots.add(_SlotDraft())),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Add calendar slot'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFF2E2A26)),
-            backgroundColor: const Color(0xFF141210),
-            shape: const StadiumBorder(),
-            minimumSize: const Size.fromHeight(48),
-          ),
+        const SizedBox(height: 10),
+        Text(
+          '$openCount open day${openCount == 1 ? '' : 's'} · publishes $_weeksAhead weeks ahead',
+          style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700, fontSize: 13),
         ),
+        const SizedBox(height: 14),
+        for (final day in _weekDays) ...[
+          _weekDayCard(day),
+          const SizedBox(height: 10),
+        ],
+        if (_slots.any((slot) => slot.locked)) ...[
+          const SizedBox(height: 8),
+          const Text(
+            'Booked slots stay locked and are kept with your weekly hours.',
+            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _slotCard(int index) {
-    final slot = _slots[index];
-    final locked = slot.locked;
+  Widget _weekDayCard(_WeekDayDraft day) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: const Color(0xFF141416),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF2A2A2E)),
+        border: Border.all(color: day.open ? LensColors.primary.withValues(alpha: 0.55) : const Color(0xFF2A2A2E)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1475,122 +1690,73 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  locked ? 'Booked slot (locked)' : 'Slot ${index + 1}',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(day.full, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(
+                      day.open ? 'Open for booking' : 'Closed',
+                      style: TextStyle(
+                        color: day.open ? const Color(0xFF7DCE9A) : const Color(0xFF8E8B84),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (!locked)
-                IconButton(
-                  tooltip: 'Remove',
-                  onPressed: () => setState(() {
-                    _slots.removeAt(index).dispose();
-                  }),
-                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF6B6B)),
+              FilledButton(
+                onPressed: () => setState(() {
+                  day.open = !day.open;
+                  if (day.open && _minutes(day.end) <= _minutes(day.start)) {
+                    day.start = '10:00';
+                    day.end = '18:00';
+                  }
+                }),
+                style: FilledButton.styleFrom(
+                  backgroundColor: day.open ? const Color(0xFF1A120C) : LensColors.primary,
+                  foregroundColor: day.open ? LensColors.primary : Colors.white,
+                  side: day.open ? const BorderSide(color: LensColors.primary) : BorderSide.none,
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
+                child: Text(day.open ? 'Close day' : 'Open day', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
-          _slotWhenField(
-            label: slot.startsAt == null ? 'Starts *' : _formatSlot(slot.startsAt!),
-            enabled: !locked,
-            onTap: () => _pickSlotMoment(slot, start: true),
-          ),
-          const SizedBox(height: 10),
-          _slotWhenField(
-            label: slot.endsAt == null ? 'Ends *' : _formatSlot(slot.endsAt!),
-            enabled: !locked,
-            onTap: () => _pickSlotMoment(slot, start: false),
-          ),
-          if (!locked) ...[
+          if (day.open) ...[
             const SizedBox(height: 12),
-            const Text('Status', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+            const Text('Available time', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            RegisterChoiceChips(
-              options: const [
-                CatalogOption(id: 'open', label: 'Open for booking'),
-                CatalogOption(id: 'blocked', label: 'Blocked'),
+            Row(
+              children: [
+                Expanded(
+                  child: RegisterDropdown(
+                    value: day.start,
+                    options: _timeChoices,
+                    hint: 'From',
+                    onChanged: (value) => setState(() => day.start = value ?? day.start),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('→', style: TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w700)),
+                ),
+                Expanded(
+                  child: RegisterDropdown(
+                    value: day.end,
+                    options: _timeChoices,
+                    hint: 'To',
+                    onChanged: (value) => setState(() => day.end = value ?? day.end),
+                  ),
+                ),
               ],
-              selected: slot.status == 'blocked' ? 'blocked' : 'open',
-              onSelect: (value) => setState(() => slot.status = value),
             ),
-            const SizedBox(height: 12),
-            RegisterField(controller: slot.notes, hint: 'Notes (optional)'),
           ],
         ],
       ),
     );
-  }
-
-  Widget _slotWhenField({required String label, required bool enabled, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: const Color(0xE6121214),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF2A2A2E)),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.event_available_rounded, color: enabled ? const Color(0xFF8E8B84) : const Color(0xFF555555)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: label.contains('*') ? const Color(0xFF8E8B84) : Colors.white,
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatSlot(DateTime value) {
-    final local = value.toLocal();
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '${local.day}/${local.month}/${local.year} • $hour:$minute';
-  }
-
-  Future<void> _pickSlotMoment(_SlotDraft slot, {required bool start}) async {
-    final initial = (start ? slot.startsAt : slot.endsAt) ??
-        (start ? slot.endsAt : slot.startsAt)?.add(Duration(hours: start ? -2 : 2)) ??
-        DateTime.now().add(const Duration(days: 1));
-    final date = await showDatePicker(
-      context: context,
-      firstDate: DateTime.now().subtract(const Duration(days: 1)),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-      initialDate: DateTime(initial.year, initial.month, initial.day),
-    );
-    if (date == null || !mounted) {
-      return;
-    }
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null || !mounted) {
-      return;
-    }
-    final picked = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    setState(() {
-      if (start) {
-        slot.startsAt = picked;
-        if (slot.endsAt == null || !slot.endsAt!.isAfter(picked)) {
-          slot.endsAt = picked.add(const Duration(hours: 2));
-        }
-      } else {
-        slot.endsAt = picked;
-      }
-    });
   }
 
   Widget _payout() {
@@ -1606,6 +1772,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             CatalogOption(id: 'paypal', label: 'PayPal'),
           ],
           selected: _payoutMethod,
+          hint: 'Payout method',
           onSelect: (value) => setState(() => _payoutMethod = value),
         ),
         const SizedBox(height: 16),
@@ -1650,6 +1817,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               CatalogOption(id: 'bank', label: 'Bank'),
             ],
             selected: _walletNetwork,
+            hint: 'Wallet issued by',
             onSelect: (value) => setState(() => _walletNetwork = value),
           ),
           const SizedBox(height: 12),
@@ -1739,7 +1907,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
     try {
-      final picked = await ImagePicker().pickImage(source: source, imageQuality: 85, maxWidth: 1600);
+      // Keep under server upload_max_filesize so National ID / Cover actually persist.
+      final picked = await ImagePicker().pickImage(source: source, imageQuality: 70, maxWidth: 1400);
       if (picked == null || !mounted) {
         return;
       }
@@ -1855,19 +2024,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   Widget _dateField() {
-    final label = _dob == null ? 'Date of birth / age *' : '${_dob!.day}/${_dob!.month}/${_dob!.year}';
+    final label = _dob == null
+        ? 'Date of birth *'
+        : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}';
     return GestureDetector(
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          firstDate: DateTime(1950),
-          lastDate: DateTime.now().subtract(const Duration(days: 365 * 16)),
-          initialDate: _dob ?? DateTime(1995, 1, 1),
-        );
-        if (picked != null) {
-          setState(() => _dob = picked);
-        }
-      },
+      onTap: _pickDob,
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -1880,10 +2041,92 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           children: [
             const Icon(Icons.cake_outlined, color: Color(0xFF8E8B84)),
             const SizedBox(width: 12),
-            Text(label, style: TextStyle(color: _dob == null ? const Color(0xFF8E8B84) : Colors.white, fontSize: 15)),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(color: _dob == null ? const Color(0xFF8E8B84) : Colors.white, fontSize: 15),
+              ),
+            ),
+            const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _pickDob() async {
+    final first = DateTime(1950);
+    final last = DateTime.now().subtract(const Duration(days: 365 * 16));
+    var temp = _dob ?? DateTime(1995, 1, 1);
+    if (temp.isAfter(last)) {
+      temp = last;
+    }
+    if (temp.isBefore(first)) {
+      temp = first;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1A1816),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+                child: Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel', style: TextStyle(color: Color(0xFF8E8B84))),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'Date of birth',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() => _dob = temp);
+                        Navigator.pop(ctx);
+                      },
+                      child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
+              const Text(
+                'Scroll day · month · year',
+                style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+              ),
+              SizedBox(
+                height: 240,
+                child: CupertinoTheme(
+                  data: const CupertinoThemeData(
+                    brightness: Brightness.dark,
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: TextStyle(color: Colors.white, fontSize: 20),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.date,
+                    initialDateTime: temp,
+                    minimumDate: first,
+                    maximumDate: last,
+                    onDateTimeChanged: (value) => temp = value,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -1893,6 +2136,31 @@ class _ExistingFile {
 
   final int id;
   final String name;
+}
+
+class _WeekDayDraft {
+  _WeekDayDraft({
+    required this.jsWeekday,
+    required this.full,
+    this.open = false,
+  });
+
+  /// JS-style weekday: 0 Sunday … 6 Saturday.
+  final int jsWeekday;
+  final String full;
+  bool open;
+  String start = '10:00';
+  String end = '18:00';
+
+  static List<_WeekDayDraft> defaults() => [
+        _WeekDayDraft(jsWeekday: 0, full: 'Sunday', open: true),
+        _WeekDayDraft(jsWeekday: 1, full: 'Monday', open: true),
+        _WeekDayDraft(jsWeekday: 2, full: 'Tuesday', open: true),
+        _WeekDayDraft(jsWeekday: 3, full: 'Wednesday', open: true),
+        _WeekDayDraft(jsWeekday: 4, full: 'Thursday', open: true),
+        _WeekDayDraft(jsWeekday: 5, full: 'Friday'),
+        _WeekDayDraft(jsWeekday: 6, full: 'Saturday', open: true),
+      ];
 }
 
 class _SlotDraft {
@@ -1927,13 +2195,12 @@ class _ProjectDraft {
   _ProjectDraft();
 
   factory _ProjectDraft.fromJson(Map<String, dynamic> json) {
+    final rawType = json['type']?.toString() ?? 'image';
     final draft = _ProjectDraft()
-      ..type = json['type']?.toString() ?? 'image'
+      ..type = rawType == 'video' ? 'video' : 'image'
       ..featured = json['is_featured'] == true;
     draft.title.text = json['title']?.toString() ?? '';
-    draft.completedOn.text = json['completed_on']?.toString() ?? '';
     draft.url.text = json['external_url']?.toString() ?? '';
-    draft.description.text = json['description']?.toString() ?? '';
     draft.ids = (json['ids'] as List<dynamic>? ?? const [])
         .map((item) => item is int ? item : int.tryParse('$item') ?? 0)
         .where((id) => id > 0)
@@ -1951,9 +2218,7 @@ class _ProjectDraft {
   }
 
   final title = TextEditingController();
-  final completedOn = TextEditingController();
   final url = TextEditingController();
-  final description = TextEditingController();
   final files = <XFile>[];
   List<int> ids = [];
   List<_ExistingFile> existing = [];
@@ -1962,8 +2227,6 @@ class _ProjectDraft {
 
   void dispose() {
     title.dispose();
-    completedOn.dispose();
     url.dispose();
-    description.dispose();
   }
 }

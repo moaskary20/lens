@@ -43,6 +43,7 @@ class BookDraft {
     required this.dateLabel,
     required this.time,
     this.scheduledAt,
+    this.availabilityId,
     this.packageName = '',
     this.packageKey = '',
     this.packageDetails = '',
@@ -60,6 +61,7 @@ class BookDraft {
     this.paymentMethod = 'card',
     this.promoCode,
     this.payment,
+    this.bookingId,
   }) : details = details ?? <String, String>{},
        images = images ?? <String>[];
 
@@ -68,6 +70,8 @@ class BookDraft {
   String dateLabel;
   String time;
   DateTime? scheduledAt;
+  int? availabilityId;
+  int? bookingId;
   String packageName;
   String packageKey;
   String packageDetails;

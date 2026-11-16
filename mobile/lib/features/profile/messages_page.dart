@@ -5,13 +5,22 @@ import 'package:lens/core/contact_launch.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/lens_header_actions.dart';
 import 'package:lens/features/home/vendor_chat_page.dart';
 import 'package:lens/features/profile/profile_scaffold.dart';
+import 'package:lens/features/shell/app_shell.dart';
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key, required this.home});
+  const MessagesPage({
+    super.key,
+    required this.home,
+    this.embedded = false,
+    this.onOpenMenu,
+  });
 
   final HomeData home;
+  final bool embedded;
+  final VoidCallback? onOpenMenu;
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
@@ -83,9 +92,11 @@ class _MessagesPageState extends State<MessagesPage> {
       }
       return;
     }
-    final opened = await ContactLaunch.open(ContactLaunch.tel(project.phone));
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Call ${project.phone}')));
+    final opened = await ContactLaunch.confirmAndCall(context, project.phone);
+    if (opened == false && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the phone app.')),
+      );
     }
   }
 
@@ -141,6 +152,10 @@ class _MessagesPageState extends State<MessagesPage> {
     final project = _current;
     return ProfileScaffold(
       title: 'Messages',
+      showBrand: true,
+      embedded: widget.embedded,
+      navIndex: AppShell.vendorMode ? 0 : AppShell.profileIndex,
+      action: LensHeaderActions(home: widget.home, onOpenMenu: widget.onOpenMenu),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [

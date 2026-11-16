@@ -29,11 +29,9 @@ class PromoOfferTest extends TestCase
     {
         $this->get('/admin/coupons')
             ->assertOk()
-            ->assertSee('WELCOME200')
             ->assertSee('SUMMER15')
             ->assertSee('PHOTO10')
             ->assertSee('FAHAD100')
-            ->assertSee('FIRSTSHOOT')
             ->assertSee('LOYAL10');
 
         $this->get('/admin/coupons/create')
@@ -96,6 +94,7 @@ class PromoOfferTest extends TestCase
 
     public function test_specific_client_offer_is_rejected_for_someone_else(): void
     {
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
         $other = User::query()->create([
             'name' => 'Other client',
             'email' => 'other-promo@lens.app',
@@ -103,10 +102,22 @@ class PromoOfferTest extends TestCase
             'role' => 'client',
             'is_active' => true,
         ]);
-        $coupon = Coupon::query()->where('code', 'WELCOME200')->firstOrFail();
+        $coupon = Coupon::query()->create([
+            'code' => 'CLIENTONLY50',
+            'label' => 'Client-only credit',
+            'campaign' => Coupon::CAMPAIGN_USER,
+            'type' => Coupon::TYPE_WALLET,
+            'amount' => 50,
+            'user_id' => $client->id,
+            'max_uses' => 1,
+            'max_uses_per_user' => 1,
+            'is_active' => true,
+            'auto_apply' => false,
+        ]);
+        $coupon->assignedUsers()->sync([$client->id]);
 
         $this->assertFalse($coupon->appliesTo($other));
-        $this->assertTrue($coupon->appliesTo(User::query()->where('email', 'client@lens.app')->firstOrFail()));
+        $this->assertTrue($coupon->appliesTo($client));
     }
 
     public function test_vendor_offer_only_applies_to_that_vendor(): void
@@ -149,6 +160,17 @@ class PromoOfferTest extends TestCase
             'password' => 'password',
             'role' => 'client',
             'is_active' => true,
+        ]);
+        Coupon::query()->create([
+            'code' => 'FIRSTSHOOT',
+            'label' => 'First booking',
+            'campaign' => Coupon::CAMPAIGN_FIRST_ORDER,
+            'type' => Coupon::TYPE_AMOUNT,
+            'amount' => 200,
+            'max_uses' => 1000,
+            'max_uses_per_user' => 1,
+            'is_active' => true,
+            'auto_apply' => true,
         ]);
         $booking = $this->promoBooking(client: $client);
 

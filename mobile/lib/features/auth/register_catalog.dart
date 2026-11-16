@@ -36,7 +36,7 @@ class RegisterFieldSpec {
   final String? prefix;
   final List<CatalogOption> options;
 
-  bool get isList => type == 'tags' || type == 'multi';
+  bool get isList => type == 'tags' || type == 'multi' || type == 'choice';
 }
 
 class PricingModelSpec {
@@ -143,8 +143,11 @@ class RegisterCatalog {
   });
 
   factory RegisterCatalog.fromBootstrap(Map<String, dynamic> json) {
+    // Prefer full governorates list for Home governorate on register/profile.
+    final governorates = optionsOf(json['governorates'], idKey: 'id', labelKey: 'name');
+    final cities = optionsOf(json['cities'], idKey: 'id', labelKey: 'name');
     return RegisterCatalog(
-      cities: optionsOf(json['cities'], idKey: 'id', labelKey: 'name'),
+      cities: governorates.isNotEmpty ? governorates : cities,
       banks: optionsOf(json['banks']),
       telecoms: optionsOf(json['telecom_wallets']),
       vendorTypes: optionsOf(json['vendor_types'], idKey: 'slug', labelKey: 'label', fallbackLabel: 'name'),
@@ -165,11 +168,15 @@ class RegisterCatalog {
   List<CatalogOption> get cityChoices => cities.isNotEmpty ? cities : _fallbackCities;
   List<CatalogOption> get bankChoices => banks.isNotEmpty ? banks : _fallbackBanks;
   List<CatalogOption> get telecomChoices => telecoms.isNotEmpty ? telecoms : _fallbackTelecoms;
+  /// Prefer full bootstrap `vendor_types` list from the API; fall back to register specs.
   List<CatalogOption> get typeChoices {
+    if (vendorTypes.isNotEmpty) {
+      return vendorTypes;
+    }
     if (typeSpecs.isNotEmpty) {
       return typeSpecs.map((item) => CatalogOption(id: item.slug, label: item.label)).toList();
     }
-    return vendorTypes.isNotEmpty ? vendorTypes : _fallbackTypes;
+    return _fallbackTypes;
   }
 
   VendorTypeSpec specFor(String? slug) {
@@ -179,6 +186,19 @@ class RegisterCatalog {
       }
     }
     return _fallbackSpec(slug);
+  }
+
+  /// Bloggers / instructors: Identity social links + followers (no Type profile gear).
+  static bool isFollowersOnlyType(String? slug) {
+    const ids = {
+      'bloggers',
+      'blogger',
+      'instructor',
+      'instructors',
+      'influencer',
+      'influencers',
+    };
+    return ids.contains((slug ?? '').toLowerCase());
   }
 
   static List<CatalogOption> optionsOf(
@@ -205,11 +225,11 @@ class RegisterCatalog {
           slug: 'videographer',
           label: 'Videographer',
           profileTitle: 'Videographer profile',
-          profileDescription: 'Write video quality, gear, and delivery formats freely — shown on your public vendor profile.',
+          profileDescription: 'Write camera type, lights, and lenses freely — shown on your public vendor profile.',
           fields: [
-            RegisterFieldSpec(key: 'extras.video_quality', type: 'textarea', label: 'Video quality & formats', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.video_gear', type: 'textarea', label: 'Video gear', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.delivery_formats_notes', type: 'textarea', label: 'Delivery formats', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.video_quality', type: 'textarea', label: 'Camera type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.video_gear', type: 'textarea', label: 'Lights', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.delivery_formats_notes', type: 'textarea', label: 'Lenses', placeholder: 'Write freely — brands, models, kits, features, or notes'),
           ],
           pricing: _halfFullPricing,
         ),
@@ -249,13 +269,14 @@ class RegisterCatalog {
           slug: 'model',
           label: 'Model',
           profileTitle: 'Model profile',
-          profileDescription: 'Write sizes and experience freely. Gender, category, age, and height stay as search tags.',
+          profileDescription: 'Write tops/waist and experience freely. Gender, category, age, height, and shoe size stay as search tags.',
           fields: [
-            RegisterFieldSpec(key: 'filter.model_identity', type: 'multi', label: 'Gender', options: _modelGenders),
+            RegisterFieldSpec(key: 'filter.model_identity', type: 'choice', label: 'Gender', options: _modelGenders),
             RegisterFieldSpec(key: 'filter.model_category', type: 'multi', label: 'Category', options: _modelCategories),
-            RegisterFieldSpec(key: 'filter.model_age', type: 'multi', label: 'Age Range', options: _modelAges),
+            RegisterFieldSpec(key: 'filter.model_age', type: 'choice', label: 'Age Range', options: _modelAges),
             RegisterFieldSpec(key: 'filter.model_height', type: 'multi', label: 'Height (cm)', options: _modelHeights),
-            RegisterFieldSpec(key: 'extras.model_sizes_notes', type: 'textarea', label: 'Sizes (tops, waist, shoes)', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'filter.model_shoes', type: 'multi', label: 'Shoes (EU)', options: _modelShoes),
+            RegisterFieldSpec(key: 'extras.model_sizes_notes', type: 'textarea', label: 'Sizes (tops, waist)', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.model_experience_notes', type: 'textarea', label: 'Work experience', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.hair_color', type: 'text', label: 'Hair color'),
             RegisterFieldSpec(key: 'extras.eye_color', type: 'text', label: 'Eye color'),
@@ -297,12 +318,12 @@ class RegisterCatalog {
           slug: 'photographer',
           label: 'Photographer',
           profileTitle: 'Photographer profile',
-          profileDescription: 'Write your camera, lenses, lighting, and photo extras freely — shown on your public vendor profile.',
+          profileDescription: 'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.',
           fields: [
             RegisterFieldSpec(key: 'extras.camera_type', type: 'textarea', label: 'Camera type', placeholder: 'Write freely — brands, models, kits, or notes'),
             RegisterFieldSpec(key: 'extras.lenses_available', type: 'textarea', label: 'Lenses available', placeholder: 'Write freely — brands, models, kits, or notes'),
             RegisterFieldSpec(key: 'extras.lighting_gear', type: 'textarea', label: 'Lighting gear', placeholder: 'Write freely — brands, models, kits, or notes'),
-            RegisterFieldSpec(key: 'extras.photo_extras', type: 'textarea', label: 'Photo extras', placeholder: 'Write freely — brands, models, kits, or notes'),
+            RegisterFieldSpec(key: 'extras.photo_extras', type: 'textarea', label: 'Equipments extras', placeholder: 'Write freely — brands, models, kits, or notes'),
             RegisterFieldSpec(key: 'specialties', type: 'multi', label: 'Primary specialties', options: _specialties),
           ],
           pricing: _halfFullPricing,
@@ -311,9 +332,33 @@ class RegisterCatalog {
   }
 
   static const _fallbackCities = [
-    CatalogOption(id: 'cairo', label: 'Cairo'),
-    CatalogOption(id: 'giza', label: 'Giza'),
-    CatalogOption(id: 'alexandria', label: 'Alexandria'),
+    CatalogOption(id: '1', label: 'Cairo'),
+    CatalogOption(id: '2', label: 'Giza'),
+    CatalogOption(id: '3', label: 'Alexandria'),
+    CatalogOption(id: '4', label: 'Qalyubia'),
+    CatalogOption(id: '5', label: 'Dakahlia'),
+    CatalogOption(id: '6', label: 'Sharqia'),
+    CatalogOption(id: '7', label: 'Gharbia'),
+    CatalogOption(id: '8', label: 'Monufia'),
+    CatalogOption(id: '9', label: 'Beheira'),
+    CatalogOption(id: '10', label: 'Kafr El Sheikh'),
+    CatalogOption(id: '11', label: 'Damietta'),
+    CatalogOption(id: '12', label: 'Port Said'),
+    CatalogOption(id: '13', label: 'Ismailia'),
+    CatalogOption(id: '14', label: 'Suez'),
+    CatalogOption(id: '15', label: 'North Sinai'),
+    CatalogOption(id: '16', label: 'South Sinai'),
+    CatalogOption(id: '17', label: 'Fayoum'),
+    CatalogOption(id: '18', label: 'Beni Suef'),
+    CatalogOption(id: '19', label: 'Minya'),
+    CatalogOption(id: '20', label: 'Assiut'),
+    CatalogOption(id: '21', label: 'Sohag'),
+    CatalogOption(id: '22', label: 'Qena'),
+    CatalogOption(id: '23', label: 'Luxor'),
+    CatalogOption(id: '24', label: 'Aswan'),
+    CatalogOption(id: '25', label: 'Red Sea'),
+    CatalogOption(id: '26', label: 'New Valley'),
+    CatalogOption(id: '27', label: 'Matrouh'),
   ];
 
   static const _fallbackBanks = [
@@ -337,6 +382,8 @@ class RegisterCatalog {
     CatalogOption(id: 'model', label: 'Model'),
     CatalogOption(id: 'ugc', label: 'UGC Creator'),
     CatalogOption(id: 'food_stylist', label: 'Food Stylist'),
+    CatalogOption(id: 'bloggers', label: 'Bloggers & Influencers'),
+    CatalogOption(id: 'instructor', label: 'Instructor'),
   ];
 
   static const _specialties = [
@@ -398,9 +445,9 @@ class RegisterCatalog {
   ];
 
   static const _modelGenders = [
-    CatalogOption(id: 'men', label: 'Men'),
-    CatalogOption(id: 'women', label: 'Women'),
-    CatalogOption(id: 'kids', label: 'Kids'),
+    CatalogOption(id: 'model-male', label: 'Men'),
+    CatalogOption(id: 'model-female', label: 'Women'),
+    CatalogOption(id: 'model-kids', label: 'Kids'),
   ];
 
   static const _modelCategories = [
@@ -410,15 +457,30 @@ class RegisterCatalog {
   ];
 
   static const _modelAges = [
-    CatalogOption(id: '18-25', label: '18 - 25'),
-    CatalogOption(id: '26-35', label: '26 - 35'),
-    CatalogOption(id: '36-50', label: '36 - 50'),
+    CatalogOption(id: 'model-age-1', label: '1 year'),
+    CatalogOption(id: 'model-age-2', label: '2 years'),
+    CatalogOption(id: 'model-age-3', label: '3 years'),
+    CatalogOption(id: 'model-age-4', label: '4 years'),
+    CatalogOption(id: 'model-age-5', label: '5 years'),
+    CatalogOption(id: 'model-age-6', label: '6 years'),
+    CatalogOption(id: 'model-age-9-17', label: '9 - 17'),
+    CatalogOption(id: 'model-age-18-25', label: '18 - 25'),
+    CatalogOption(id: 'model-age-26-35', label: '26 - 35'),
+    CatalogOption(id: 'model-age-36-50', label: '36 - 50'),
+    CatalogOption(id: 'model-age-50-plus', label: '50+'),
   ];
 
   static const _modelHeights = [
-    CatalogOption(id: '160-170', label: '160 - 170'),
-    CatalogOption(id: '170-180', label: '170 - 180'),
-    CatalogOption(id: '180-190', label: '180 - 190'),
+    CatalogOption(id: 'model-height-70-90', label: '70 - 90'),
+    CatalogOption(id: 'model-height-90-110', label: '90 - 110'),
+    CatalogOption(id: 'model-height-110-130', label: '110 - 130'),
+    CatalogOption(id: 'model-height-130-150', label: '130 - 150'),
+    CatalogOption(id: 'model-height-150-160', label: '150 - 160'),
+    CatalogOption(id: 'model-height-160-170', label: '160 - 170'),
+    CatalogOption(id: 'model-height-170-180', label: '170 - 180'),
+    CatalogOption(id: 'model-height-180-190', label: '180 - 190'),
+    CatalogOption(id: 'model-height-190-200', label: '190 - 200'),
+    CatalogOption(id: 'model-height-200-plus', label: '200+'),
   ];
 
   static const _modelTops = [
@@ -434,9 +496,43 @@ class RegisterCatalog {
   ];
 
   static const _modelShoes = [
-    CatalogOption(id: '40', label: '40'),
-    CatalogOption(id: '41', label: '41'),
-    CatalogOption(id: '42', label: '42'),
+    CatalogOption(id: 'model-shoe-9', label: '9'),
+    CatalogOption(id: 'model-shoe-10', label: '10'),
+    CatalogOption(id: 'model-shoe-11', label: '11'),
+    CatalogOption(id: 'model-shoe-12', label: '12'),
+    CatalogOption(id: 'model-shoe-13', label: '13'),
+    CatalogOption(id: 'model-shoe-14', label: '14'),
+    CatalogOption(id: 'model-shoe-15', label: '15'),
+    CatalogOption(id: 'model-shoe-16', label: '16'),
+    CatalogOption(id: 'model-shoe-17', label: '17'),
+    CatalogOption(id: 'model-shoe-18', label: '18'),
+    CatalogOption(id: 'model-shoe-19', label: '19'),
+    CatalogOption(id: 'model-shoe-20', label: '20'),
+    CatalogOption(id: 'model-shoe-21', label: '21'),
+    CatalogOption(id: 'model-shoe-22', label: '22'),
+    CatalogOption(id: 'model-shoe-23', label: '23'),
+    CatalogOption(id: 'model-shoe-24', label: '24'),
+    CatalogOption(id: 'model-shoe-25', label: '25'),
+    CatalogOption(id: 'model-shoe-26', label: '26'),
+    CatalogOption(id: 'model-shoe-27', label: '27'),
+    CatalogOption(id: 'model-shoe-28', label: '28'),
+    CatalogOption(id: 'model-shoe-29', label: '29'),
+    CatalogOption(id: 'model-shoe-30', label: '30'),
+    CatalogOption(id: 'model-shoe-31', label: '31'),
+    CatalogOption(id: 'model-shoe-32', label: '32'),
+    CatalogOption(id: 'model-shoe-33', label: '33'),
+    CatalogOption(id: 'model-shoe-34', label: '34'),
+    CatalogOption(id: 'model-shoe-35', label: '35'),
+    CatalogOption(id: 'model-shoe-36', label: '36'),
+    CatalogOption(id: 'model-shoe-37', label: '37'),
+    CatalogOption(id: 'model-shoe-38', label: '38'),
+    CatalogOption(id: 'model-shoe-39', label: '39'),
+    CatalogOption(id: 'model-shoe-40', label: '40'),
+    CatalogOption(id: 'model-shoe-41', label: '41'),
+    CatalogOption(id: 'model-shoe-42', label: '42'),
+    CatalogOption(id: 'model-shoe-43', label: '43'),
+    CatalogOption(id: 'model-shoe-44', label: '44'),
+    CatalogOption(id: 'model-shoe-45-plus', label: '45+'),
   ];
 
   static const _ugcNiches = [

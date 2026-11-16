@@ -31,7 +31,7 @@ class CreateVendor extends CreateRecord
         $this->projectGroups = is_array($data['project_groups'] ?? null) ? $data['project_groups'] : [];
         unset($data['profile_filters'], $data['project_groups']);
 
-        return $data;
+        return VendorAppProfile::scrubIdentityMedia($data);
     }
 
     protected function afterCreate(): void

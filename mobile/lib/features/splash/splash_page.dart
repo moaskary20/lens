@@ -8,6 +8,8 @@ import 'package:lens/core/bootstrap_cache.dart';
 import 'package:lens/core/demo_bootstrap.dart';
 import 'package:lens/core/force_update.dart';
 import 'package:lens/core/session_store.dart';
+import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/onboarding/onboarding_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
 import 'package:video_player/video_player.dart';
@@ -202,15 +204,52 @@ class _SplashPageState extends State<SplashPage> {
 
     Widget next;
     try {
-      next = SessionStore.instance.shouldOpenHome
-          ? AppShell(bootstrap: _payload)
-          : OnboardingPage(bootstrap: _payload);
+      final session = SessionStore.instance;
+      if (session.shouldOpenHome) {
+        next = AppShell(bootstrap: _payload);
+      } else if (!session.onboardingDone) {
+        // First launch: keep the intro / role onboarding flow intact.
+        next = OnboardingPage(bootstrap: _payload);
+      } else {
+        // Logged out (or guest after onboarding): require Login on relaunch.
+        next = _loginGate(_payload);
+      }
     } catch (_) {
-      next = AppShell(bootstrap: DemoBootstrap.payload());
+      next = OnboardingPage(bootstrap: DemoBootstrap.payload());
     }
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => next),
+    );
+  }
+
+  Widget _loginGate(Map<String, dynamic> bootstrap) {
+    final payload = Map<String, dynamic>.from(bootstrap);
+    return Scaffold(
+      backgroundColor: LensColors.charcoal,
+      body: SafeArea(
+        child: Builder(
+          builder: (loginContext) => LoginView(
+            bootstrap: payload,
+            onSuccess: () {
+              Navigator.of(loginContext).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => AppShell(bootstrap: payload),
+                ),
+                (route) => false,
+              );
+            },
+            onGuest: () {
+              Navigator.of(loginContext).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => AppShell(bootstrap: payload),
+                ),
+                (route) => false,
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 

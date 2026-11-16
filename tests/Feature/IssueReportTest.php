@@ -35,7 +35,8 @@ class IssueReportTest extends TestCase
             ])
             ->assertCreated()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('reference', 'ISS-0001');
+            ->assertJsonPath('reference', 'ISS-0001')
+            ->assertJsonPath('ticket_number', 'ISS-0001');
 
         $issue = IssueReport::query()->firstOrFail();
         $this->assertSame('payment', $issue->topic);
@@ -47,6 +48,11 @@ class IssueReportTest extends TestCase
         $this->assertTrue(
             $admin->notifications()->get()->contains(fn ($note) => ($note->data['title'] ?? '') === 'New app issue'),
         );
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
+        $clientNote = $client->notifications()->get()->first(
+            fn ($note) => str_contains((string) ($note->data['body'] ?? ''), 'Ticket number ISS-0001'),
+        );
+        $this->assertNotNull($clientNote);
 
         $this->actingAs($admin)
             ->get('/admin/issue-reports')
@@ -118,6 +124,55 @@ class IssueReportTest extends TestCase
         Livewire::test(ListIssueReports::class)
             ->set('activeTab', 'all')
             ->assertCanSeeTableRecords($issues->values()->all());
+    }
+
+    public function test_client_can_list_and_view_own_tickets_with_staff_reply(): void
+    {
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
+        $other = User::query()->where('email', 'vendor@lens.app')->firstOrFail();
+
+        $mine = IssueReport::query()->create([
+            'user_id' => $client->id,
+            'name' => $client->name,
+            'email' => $client->email,
+            'topic' => 'payment',
+            'subject' => 'Escrow question',
+            'body' => 'When does the refund land?',
+            'status' => 'reviewing',
+            'staff_reply' => 'Refunds post within 3 business days.',
+            'admin_notes' => 'Internal only — do not show.',
+        ]);
+
+        IssueReport::query()->create([
+            'user_id' => $other->id,
+            'name' => $other->name,
+            'email' => $other->email,
+            'topic' => 'app',
+            'subject' => 'Someone else ticket',
+            'body' => 'Should stay private.',
+            'status' => 'open',
+            'staff_reply' => 'Hidden from client.',
+        ]);
+
+        $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])
+            ->getJson('/api/app/issues')
+            ->assertOk()
+            ->assertJsonCount(1, 'issues')
+            ->assertJsonPath('issues.0.reference', $mine->fresh()->reference)
+            ->assertJsonPath('issues.0.staff_reply', 'Refunds post within 3 business days.')
+            ->assertJsonPath('issues.0.status_label', 'In review')
+            ->assertJsonMissing(['admin_notes' => 'Internal only — do not show.']);
+
+        $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])
+            ->getJson('/api/app/issues/'.$mine->id)
+            ->assertOk()
+            ->assertJsonPath('issue.staff_reply', 'Refunds post within 3 business days.')
+            ->assertJsonPath('issue.subject', 'Escrow question')
+            ->assertJsonMissingPath('issue.admin_notes');
+
+        $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])
+            ->getJson('/api/app/issues/'.IssueReport::query()->where('user_id', $other->id)->value('id'))
+            ->assertNotFound();
     }
 
     public function test_admin_reply_notifies_the_reporter(): void

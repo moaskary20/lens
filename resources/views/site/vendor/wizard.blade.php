@@ -123,6 +123,7 @@
                         <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg> Password *</span><input type="password" name="password" required minlength="8"></label>
                     @endunless
                     <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6.5 4.5h3l1.5 4-2 1.2a12 12 0 0 0 5.3 5.3l1.2-2 4 1.5v3A2 2 0 0 1 17.5 19.5 13 13 0 0 1 4.5 6.5a2 2 0 0 1 2-2z"/></svg> Phone *</span><input name="phone" value="{{ old('phone', $p['phone'] ?? '') }}" required placeholder="01xxxxxxxxx" inputmode="numeric" maxlength="11" pattern="01[0125][0-9]{8}"></label>
+                    <label><span class="acc-sub-label">WhatsApp *</span><input name="whatsapp" value="{{ old('whatsapp', $vendor['whatsapp'] ?? '') }}" required placeholder="01xxxxxxxxx" inputmode="numeric" maxlength="11"></label>
                     <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg> Date of birth *</span><input type="date" name="date_of_birth" value="{{ old('date_of_birth', $vendor['date_of_birth'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg> Governorate *</span>
                         <select name="city_id" required>
@@ -146,19 +147,16 @@
 
                 <div class="acc-sub-grid">
                     <label><span class="acc-sub-label">Display name *</span><input name="display_name" value="{{ old('display_name', $vendor['display_name'] ?? '') }}" required></label>
-                    <label><span class="acc-sub-label">Profession *</span><input name="profession" value="{{ old('profession', $vendor['profession'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">Years experience *</span><input type="number" min="0" name="years_experience" value="{{ old('years_experience', $vendor['years_experience'] ?? '') }}" required></label>
                     <label class="acc-sub-span-2"><span class="acc-sub-label">About *</span><textarea name="bio" required>{{ old('bio', $vendor['bio'] ?? '') }}</textarea></label>
-                    <label><span class="acc-sub-label">WhatsApp *</span><input name="whatsapp" value="{{ old('whatsapp', $vendor['whatsapp'] ?? '') }}" required placeholder="01xxxxxxxxx" inputmode="numeric" maxlength="11"></label>
-                    <label><span class="acc-sub-label">Contact email *</span><input type="email" name="contact_email" value="{{ old('contact_email', $vendor['contact_email'] ?? $p['email'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">Instagram link *</span><input name="instagram" value="{{ old('instagram', $vendor['instagram'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">Instagram followers *</span><input type="number" min="0" name="instagram_followers" value="{{ old('instagram_followers', $vendor['instagram_followers'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">TikTok link *</span><input name="tiktok_url" value="{{ old('tiktok_url', $vendor['tiktok_url'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">TikTok followers *</span><input type="number" min="0" name="tiktok_followers" value="{{ old('tiktok_followers', $vendor['tiktok_followers'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">Facebook link *</span><input name="facebook_url" value="{{ old('facebook_url', $vendor['facebook_url'] ?? '') }}" required></label>
                     <label><span class="acc-sub-label">Facebook followers *</span><input type="number" min="0" name="facebook_followers" value="{{ old('facebook_followers', $vendor['facebook_followers'] ?? '') }}" required></label>
-                    <label><span class="acc-sub-label">Profile photo *</span><input type="file" name="profile_photo" accept="image/*" @required(!$editing)></label>
-                    <label><span class="acc-sub-label">National ID image *</span><input type="file" name="national_id_image" accept="image/*" @required(!$editing)></label>
+                    <label class="acc-sub-span-2"><span class="acc-sub-label">Profile photo *</span><input type="file" name="profile_photo" accept="image/*" @required(!$editing)></label>
+                    <label class="acc-sub-span-2"><span class="acc-sub-label">National ID image *</span><input type="file" name="national_id_image" accept="image/*" @required(!$editing)></label>
                     <label class="acc-sub-span-2"><span class="acc-sub-label">Cover image *</span><input type="file" name="cover_image" accept="image/*" @required(!$editing)></label>
                     <div
                         class="acc-sub-span-2 vj-address"
@@ -320,7 +318,7 @@
                     </span>
                     <div>
                         <h2>Previous projects</h2>
-                        <p>At least one project with media or a link is required — same as the app.</p>
+                        <p>At least one project with photos or videos is required — same as the app.</p>
                     </div>
                 </header>
 
@@ -336,18 +334,17 @@
                                 <template x-for="opt in [
                                     { id: 'image', label: 'Photo' },
                                     { id: 'video', label: 'Video' },
-                                    { id: 'link', label: 'Social / link' },
                                 ]" :key="opt.id">
                                     <button
                                         type="button"
                                         class="book-chip"
-                                        :class="project.type === opt.id && 'is-active'"
+                                        :class="(project.type === 'link' ? 'image' : project.type) === opt.id && 'is-active'"
                                         @click="project.type = opt.id"
                                         x-text="opt.label"
                                     ></button>
                                 </template>
                             </div>
-                            <input type="hidden" :name="'projects[' + index + '][type]'" :value="project.type">
+                            <input type="hidden" :name="'projects[' + index + '][type]'" :value="project.type === 'link' ? 'image' : project.type">
 
                             <div class="acc-sub-grid vj-project-grid">
                                 <label>
@@ -358,8 +355,8 @@
                                     <span class="acc-sub-label">Completed on</span>
                                     <input type="text" :name="'projects[' + index + '][completed_on]'" x-model="project.completed_on" placeholder="2025 · March 2026">
                                 </label>
-                                <label class="acc-sub-span-2" x-show="project.type !== 'image'" x-cloak>
-                                    <span class="acc-sub-label" x-text="project.type === 'link' ? 'Sample URL' : 'Sample URL (optional)'"></span>
+                                <label class="acc-sub-span-2" x-show="project.type === 'video'" x-cloak>
+                                    <span class="acc-sub-label">Sample URL (optional)</span>
                                     <input type="url" :name="'projects[' + index + '][external_url]'" x-model="project.external_url" placeholder="https://">
                                 </label>
                                 <label class="acc-sub-span-2">
@@ -376,7 +373,7 @@
                                 <input type="hidden" :name="'projects[' + index + '][ids][]'" :value="id">
                             </template>
 
-                            <div class="vj-project-media" x-show="project.type !== 'link'" x-cloak>
+                            <div class="vj-project-media">
                                 <label class="vj-upload vj-upload-inline">
                                     <span class="vj-upload-ico" aria-hidden="true">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V6m0 0 4 4m-4-4-4 4"/><path d="M4 18h16"/></svg>

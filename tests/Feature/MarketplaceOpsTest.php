@@ -108,7 +108,7 @@ class MarketplaceOpsTest extends TestCase
         $this->assertFalse((bool) $booking->deliverables()->first()?->is_unlocked);
     }
 
-    public function test_client_cancel_over_72_hours_full_refund(): void
+    public function test_client_cancel_over_72_hours_withholds_app_commission(): void
     {
         $booking = $this->heldBooking(now()->addHours(80));
 
@@ -117,8 +117,9 @@ class MarketplaceOpsTest extends TestCase
         $booking->refresh();
         $this->assertSame('cancelled', $booking->status);
         $this->assertSame('refunded', $booking->escrow_status);
-        $this->assertEquals(1800.0, (float) $booking->escrowTransactions()->where('type', 'refund')->sum('amount'));
-        $this->assertEquals(180.0, (float) $booking->escrowTransactions()->where('type', 'fee')->sum('amount'));
+        // 1800 session − 20% app commission = 1440 client refund.
+        $this->assertEquals(1440.0, (float) $booking->escrowTransactions()->where('type', 'refund')->sum('amount'));
+        $this->assertEquals(360.0, (float) $booking->escrowTransactions()->where('type', 'fee')->sum('amount'));
         $this->assertSame(0, $booking->payouts()->count());
     }
 
@@ -133,6 +134,7 @@ class MarketplaceOpsTest extends TestCase
         $this->assertSame('Client cancel < 24 hours', $quote['policy']->name);
         $this->assertEquals(0.0, $quote['client_refund']);
         $this->assertEquals(1440.0, $quote['vendor_net']);
+        $this->assertEquals(360.0, $quote['platform_fee']);
         $this->assertSame('released', $booking->escrow_status);
         $this->assertEquals(1440.0, (float) $booking->payouts()->sum('amount'));
     }

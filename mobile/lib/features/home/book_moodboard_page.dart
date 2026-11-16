@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lens/core/api/api_client.dart';
+import 'package:lens/core/config.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/home/book_draft.dart';
@@ -57,24 +59,58 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
     }
     setState(() => _generating = true);
     HapticFeedback.lightImpact();
-    await Future<void>.delayed(const Duration(milliseconds: 780));
-    if (!mounted) {
-      return;
-    }
     final existingImages = _board?.images ?? <String>[];
-    final next = BookMoodboard.fromTemplate(brief);
-    next.images = List<String>.from(existingImages);
-    if (existingImages.isNotEmpty) {
-      next.source = 'mixed';
+    BookMoodboard next;
+    try {
+      if (LensConfig.useNetwork) {
+        final bookingId = draft.bookingId;
+        final payload = bookingId != null && bookingId > 0
+            ? await ApiClient().postJson('/bookings/$bookingId/moodboard', {'brief': brief})
+            : await ApiClient().postJson('/search/moodboard', {'brief': brief});
+        next = BookMoodboard.fromApi(payload, images: List<String>.from(existingImages));
+      } else {
+        await Future<void>.delayed(const Duration(milliseconds: 780));
+        next = BookMoodboard.fromTemplate(brief);
+        next.images = List<String>.from(existingImages);
+      }
+      if (existingImages.isNotEmpty && next.source == 'generated') {
+        next.source = 'mixed';
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _board = next;
+        _generating = false;
+      });
+      _reveal
+        ..reset()
+        ..forward();
+      HapticFeedback.selectionClick();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final fallback = BookMoodboard.fromTemplate(brief);
+      fallback.images = List<String>.from(existingImages);
+      if (existingImages.isNotEmpty) {
+        fallback.source = 'mixed';
+      }
+      setState(() {
+        _board = fallback;
+        _generating = false;
+      });
+      _reveal
+        ..reset()
+        ..forward();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.toString().replaceFirst('ApiException: ', ''),
+          ),
+        ),
+      );
     }
-    setState(() {
-      _board = next;
-      _generating = false;
-    });
-    _reveal
-      ..reset()
-      ..forward();
-    HapticFeedback.selectionClick();
   }
 
   Future<void> _upload() async {

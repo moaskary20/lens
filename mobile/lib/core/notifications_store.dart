@@ -15,9 +15,22 @@ class AppNotice {
     required this.event,
     required this.read,
     this.createdAt,
+    this.screen,
+    this.bookingId,
+    this.conversationId,
+    this.reference,
+    this.issueId,
+    this.withdrawalRequestId,
   });
 
   factory AppNotice.fromJson(Map<String, dynamic> json) {
+    int? asInt(Object? value) {
+      if (value is int) {
+        return value;
+      }
+      return int.tryParse('$value');
+    }
+
     return AppNotice(
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Lens',
@@ -25,6 +38,12 @@ class AppNotice {
       event: json['event']?.toString() ?? 'general',
       read: json['read'] == true,
       createdAt: json['created_at']?.toString(),
+      screen: json['screen']?.toString(),
+      bookingId: asInt(json['booking_id']),
+      conversationId: asInt(json['conversation_id']),
+      reference: json['reference']?.toString(),
+      issueId: asInt(json['issue_id']),
+      withdrawalRequestId: asInt(json['withdrawal_request_id']),
     );
   }
 
@@ -34,9 +53,50 @@ class AppNotice {
   final String event;
   final bool read;
   final String? createdAt;
+  final String? screen;
+  final int? bookingId;
+  final int? conversationId;
+  final String? reference;
+  final int? issueId;
+  final int? withdrawalRequestId;
+
+  String get targetScreen {
+    final explicit = screen?.trim();
+    if (explicit != null && explicit.isNotEmpty) {
+      return explicit;
+    }
+    return switch (event) {
+      'booking_created' ||
+      'booking_accepted' ||
+      'booking_status' ||
+      'booking_cancelled' ||
+      'booking_reminder' ||
+      'payment' ||
+      'review' =>
+        'bookings',
+      'message' => 'messages',
+      'payout_transfer' || 'commission' => 'wallet',
+      'issue_reported' || 'issue_updated' => 'issues',
+      'offer' => 'home',
+      _ => 'inbox',
+    };
+  }
 
   AppNotice copyWith({bool? read}) {
-    return AppNotice(id: id, title: title, body: body, event: event, read: read ?? this.read, createdAt: createdAt);
+    return AppNotice(
+      id: id,
+      title: title,
+      body: body,
+      event: event,
+      read: read ?? this.read,
+      createdAt: createdAt,
+      screen: screen,
+      bookingId: bookingId,
+      conversationId: conversationId,
+      reference: reference,
+      issueId: issueId,
+      withdrawalRequestId: withdrawalRequestId,
+    );
   }
 
   Map<String, dynamic> toJson() => {
@@ -46,6 +106,12 @@ class AppNotice {
         'event': event,
         'read': read,
         'created_at': createdAt,
+        'screen': screen,
+        'booking_id': bookingId,
+        'conversation_id': conversationId,
+        'reference': reference,
+        'issue_id': issueId,
+        'withdrawal_request_id': withdrawalRequestId,
       };
 }
 
@@ -97,7 +163,16 @@ class NotificationsStore extends ChangeNotifier {
       _loadedOnce = true;
     } else if (_pendingReadIds.isEmpty) {
       final localUnread = _items.where((item) => !item.read).length;
-      _unread = _items.isEmpty ? unread : (localUnread < unread ? localUnread : unread);
+      if (_items.isNotEmpty) {
+        // Badge must match visible rows — never exceed local unread.
+        _unread = localUnread;
+      } else if (_loadedOnce) {
+        // Inbox was already fetched empty; ignore a stale bootstrap unread count.
+        _unread = 0;
+      } else {
+        // First paint before fetch — provisional only; refresh() corrects it.
+        _unread = unread < 0 ? 0 : unread;
+      }
     }
     notifyListeners();
     unawaited(_restoreCacheThenRefresh());
@@ -137,9 +212,10 @@ class NotificationsStore extends ChangeNotifier {
         return;
       }
       _items = cached;
-      _unread = decoded['unread'] is int
-          ? decoded['unread'] as int
-          : cached.where((item) => !item.read).length;
+      final localUnread = cached.where((item) => !item.read).length;
+      final cachedUnread = decoded['unread'] is int ? decoded['unread'] as int : localUnread;
+      // Never show a badge larger than unread rows we actually have cached.
+      _unread = cachedUnread < localUnread ? cachedUnread : localUnread;
       _loadedOnce = true;
       _error = null;
       notifyListeners();
@@ -222,7 +298,14 @@ class NotificationsStore extends ChangeNotifier {
       final serverUnread = payload['unread'] is int
           ? payload['unread'] as int
           : int.tryParse('${payload['unread']}') ?? localUnread;
-      _unread = _pendingReadIds.isEmpty ? serverUnread : localUnread;
+      // Empty inbox cannot keep a badge. Prefer local unread when the list is loaded.
+      if (_items.isEmpty) {
+        _unread = 0;
+      } else if (_pendingReadIds.isEmpty) {
+        _unread = serverUnread < localUnread ? serverUnread : localUnread;
+      } else {
+        _unread = localUnread;
+      }
       _error = null;
       unawaited(_persistCache());
     } catch (error) {
@@ -353,12 +436,16 @@ class NotificationsStore extends ChangeNotifier {
     }
     await _restoreCache();
     await refresh();
+    if (_items.isEmpty) {
+      _unread = 0;
+      notifyListeners();
+      unawaited(_persistCache());
+      return;
+    }
     // Keep items visible; only clear the unread badge after the list is painted.
-    if (_items.isNotEmpty) {
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      if (!SessionStore.instance.isGuest && _items.isNotEmpty) {
-        unawaited(markAllRead());
-      }
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!SessionStore.instance.isGuest && _items.isNotEmpty) {
+      unawaited(markAllRead());
     }
   }
 
@@ -404,6 +491,9 @@ class NotificationsStore extends ChangeNotifier {
       event: 'booking_accepted',
       read: false,
       createdAt: '2h',
+      screen: 'bookings',
+      bookingId: 1,
+      reference: 'LN-1001',
     ),
     AppNotice(
       id: 'demo-2',
@@ -412,6 +502,9 @@ class NotificationsStore extends ChangeNotifier {
       event: 'payment',
       read: false,
       createdAt: '5h',
+      screen: 'bookings',
+      bookingId: 1,
+      reference: 'LN-1001',
     ),
     AppNotice(
       id: 'demo-3',
@@ -420,6 +513,7 @@ class NotificationsStore extends ChangeNotifier {
       event: 'offer',
       read: false,
       createdAt: '1d',
+      screen: 'home',
     ),
     AppNotice(
       id: 'demo-4',
@@ -428,6 +522,7 @@ class NotificationsStore extends ChangeNotifier {
       event: 'app_notice',
       read: true,
       createdAt: '3d',
+      screen: 'inbox',
     ),
   ];
 }

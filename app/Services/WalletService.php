@@ -8,8 +8,11 @@ use App\Models\Payout;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
+use App\Models\WithdrawalRequest;
+use App\Support\Egypt;
 use App\Support\Feature;
 use App\Support\Finance;
+use App\Support\LensNotifier;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -121,6 +124,7 @@ class WalletService
                 \App\Support\LensNotifier::COMMISSION,
                 'Commission posted',
                 number_format($commission, 2).' '.Finance::currency().' platform commission on '.$booking->reference.'.',
+                \App\Support\LensNotifier::bookingLink($booking, 'wallet'),
             );
         }
     }
@@ -243,6 +247,7 @@ class WalletService
             \App\Support\LensNotifier::PAYOUT,
             'Wallet top-up',
             number_format($amount, 2).' '.Finance::currency().' was added to your available balance.',
+            \App\Support\LensNotifier::screenLink('wallet'),
         );
 
         return $tx;
@@ -274,6 +279,7 @@ class WalletService
             \App\Support\LensNotifier::OFFER,
             'Offer credited',
             $coupon->code.' added '.number_format((float) $coupon->amount, 2).' '.Finance::currency().' coupon credit.',
+            \App\Support\LensNotifier::screenLink('wallet'),
         );
 
         return $tx;
@@ -299,12 +305,183 @@ class WalletService
             'notes' => $notes,
         ]);
 
-        \App\Support\LensNotifier::toUser(
+        LensNotifier::toUser(
             $booking->client,
-            \App\Support\LensNotifier::PAYOUT,
+            LensNotifier::PAYOUT,
             'Refund received',
             number_format($amount, 2).' '.Finance::currency().' was returned to your wallet for '.$booking->reference.'.',
+            LensNotifier::bookingLink($booking, 'wallet'),
         );
+    }
+
+    /**
+     * Reserve available balance for a cash-out request (client or vendor).
+     *
+     * @param  array{destination_phone: string, destination_label?: ?string, method?: string}  $destination
+     */
+    public function requestWithdrawal(User $user, float $amount, array $destination): WithdrawalRequest
+    {
+        if (! Feature::enabled('wallets')) {
+            throw new LogicException('Wallets are disabled.');
+        }
+
+        $amount = round($amount, 2);
+        if ($amount <= 0) {
+            throw new LogicException('Withdrawal amount must be greater than zero.');
+        }
+
+        $phone = Egypt::normalizeMobile($destination['destination_phone'] ?? null);
+        if (! $phone) {
+            throw new LogicException('A valid destination mobile wallet number is required.');
+        }
+
+        return DB::transaction(function () use ($user, $amount, $destination, $phone): WithdrawalRequest {
+            if (WithdrawalRequest::query()
+                ->where('user_id', $user->id)
+                ->where('status', WithdrawalRequest::STATUS_PENDING)
+                ->exists()) {
+                throw new LogicException('You already have a pending withdrawal request.');
+            }
+
+            $wallet = $this->ensure($user);
+            $locked = Wallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
+            if ((float) $locked->available + 0.001 < $amount) {
+                throw new LogicException('Insufficient available balance.');
+            }
+
+            $request = WithdrawalRequest::query()->create([
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'status' => WithdrawalRequest::STATUS_PENDING,
+                'method' => $destination['method'] ?? 'wallet',
+                'destination_phone' => $phone,
+                'destination_label' => $destination['destination_label'] ?? null,
+            ]);
+
+            $this->post($locked, [
+                'type' => WalletTransaction::WITHDRAWAL_HOLD,
+                'amount' => $amount,
+                'withdrawal_request_id' => $request->id,
+                'available_delta' => -$amount,
+                'pending_delta' => $amount,
+                'notes' => 'Withdrawal request #'.$request->id.' reserved for '.$phone.'.',
+            ]);
+
+            LensNotifier::toUser(
+                $user,
+                LensNotifier::PAYOUT,
+                'Withdrawal requested',
+                number_format($amount, 2).' '.Finance::currency().' is held pending admin review.',
+                LensNotifier::screenLink('wallet', ['withdrawal_request_id' => $request->id]),
+            );
+
+            return $request->fresh();
+        });
+    }
+
+    public function approveWithdrawal(WithdrawalRequest $request, ?User $reviewer = null, ?string $adminNotes = null): WithdrawalRequest
+    {
+        if (! Feature::enabled('wallets')) {
+            throw new LogicException('Wallets are disabled.');
+        }
+
+        return DB::transaction(function () use ($request, $reviewer, $adminNotes): WithdrawalRequest {
+            $locked = WithdrawalRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isPending()) {
+                throw new LogicException('This withdrawal request is no longer pending.');
+            }
+
+            $locked->loadMissing('user');
+            $wallet = $this->ensure($locked->user);
+            $amount = (float) $locked->amount;
+
+            if (! $this->postedForWithdrawal($wallet, WalletTransaction::WITHDRAWAL, $locked->id)) {
+                $this->post($wallet, [
+                    'type' => WalletTransaction::WITHDRAWAL_HOLD_RELEASE,
+                    'amount' => $amount,
+                    'withdrawal_request_id' => $locked->id,
+                    'pending_delta' => -$amount,
+                    'notes' => 'Withdrawal request #'.$locked->id.' reserve cleared for payout.',
+                ]);
+
+                $this->post($wallet, [
+                    'type' => WalletTransaction::WITHDRAWAL,
+                    'amount' => $amount,
+                    'withdrawal_request_id' => $locked->id,
+                    'lifetime_withdrawn' => $amount,
+                    'notes' => 'Withdrawal paid to '.$locked->destination_phone.'.',
+                ]);
+            }
+
+            $locked->update([
+                'status' => WithdrawalRequest::STATUS_PAID,
+                'admin_notes' => $adminNotes ?: $locked->admin_notes,
+                'reviewed_by' => $reviewer?->id ?? auth()->id(),
+                'reviewed_at' => now(),
+                'paid_at' => now(),
+            ]);
+
+            LensNotifier::toUser(
+                $locked->user,
+                LensNotifier::PAYOUT,
+                'Withdrawal paid',
+                number_format($amount, 2).' '.Finance::currency().' was sent to '.$locked->destination_phone.'.',
+                LensNotifier::screenLink('wallet', ['withdrawal_request_id' => $locked->id]),
+            );
+
+            return $locked->fresh();
+        });
+    }
+
+    public function rejectWithdrawal(WithdrawalRequest $request, string $adminNotes, ?User $reviewer = null): WithdrawalRequest
+    {
+        if (! Feature::enabled('wallets')) {
+            throw new LogicException('Wallets are disabled.');
+        }
+
+        $adminNotes = trim($adminNotes);
+        if ($adminNotes === '') {
+            throw new LogicException('A rejection reason is required.');
+        }
+
+        return DB::transaction(function () use ($request, $adminNotes, $reviewer): WithdrawalRequest {
+            $locked = WithdrawalRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isPending()) {
+                throw new LogicException('This withdrawal request is no longer pending.');
+            }
+
+            $locked->loadMissing('user');
+            $wallet = $this->ensure($locked->user);
+            $amount = (float) $locked->amount;
+
+            if (! $this->postedForWithdrawal($wallet, WalletTransaction::WITHDRAWAL_HOLD_RELEASE, $locked->id)) {
+                $this->post($wallet, [
+                    'type' => WalletTransaction::WITHDRAWAL_HOLD_RELEASE,
+                    'amount' => $amount,
+                    'withdrawal_request_id' => $locked->id,
+                    'available_delta' => $amount,
+                    'pending_delta' => -$amount,
+                    'notes' => 'Withdrawal request #'.$locked->id.' rejected — funds restored.',
+                ]);
+            }
+
+            $locked->update([
+                'status' => WithdrawalRequest::STATUS_REJECTED,
+                'admin_notes' => $adminNotes,
+                'reviewed_by' => $reviewer?->id ?? auth()->id(),
+                'reviewed_at' => now(),
+            ]);
+
+            LensNotifier::toUser(
+                $locked->user,
+                LensNotifier::PAYOUT,
+                'Withdrawal rejected',
+                number_format($amount, 2).' '.Finance::currency().' was returned to your available balance. '.$adminNotes,
+                LensNotifier::screenLink('wallet', ['withdrawal_request_id' => $locked->id]),
+            );
+
+            return $locked->fresh();
+        });
     }
 
     /**
@@ -339,6 +516,7 @@ class WalletService
                 'amount' => $data['amount'],
                 'booking_id' => $data['booking_id'] ?? null,
                 'payout_id' => $data['payout_id'] ?? null,
+                'withdrawal_request_id' => $data['withdrawal_request_id'] ?? null,
                 'coupon_id' => $data['coupon_id'] ?? null,
                 'available_delta' => $availableDelta,
                 'pending_delta' => $pendingDelta,
@@ -348,6 +526,14 @@ class WalletService
                 'processed_by' => auth()->id(),
             ]);
         });
+    }
+
+    protected function postedForWithdrawal(Wallet $wallet, string $type, int $withdrawalRequestId): bool
+    {
+        return $wallet->transactions()
+            ->where('withdrawal_request_id', $withdrawalRequestId)
+            ->where('type', $type)
+            ->exists();
     }
 
     protected function reverseHold(Wallet $wallet, Booking $booking): void

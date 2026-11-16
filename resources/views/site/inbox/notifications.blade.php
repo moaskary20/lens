@@ -9,7 +9,6 @@
         </div>
         <div class="cta-row">
             <form method="post" action="{{ route('site.notifications.readAll') }}">@csrf<button class="ghost-btn" type="submit" style="margin:0">Mark all read</button></form>
-            <form method="post" action="{{ route('site.notifications.clearAll') }}">@csrf<button class="ghost-btn" type="submit" style="margin:0">Clear message</button></form>
         </div>
     </div>
     <div class="inbox-list">

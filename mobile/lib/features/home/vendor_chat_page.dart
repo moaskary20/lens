@@ -577,9 +577,12 @@ class _VendorChatPageState extends State<VendorChatPage> {
       _toast('Vendor phone is not available yet.');
       return;
     }
-    final opened = await ContactLaunch.open(ContactLaunch.tel(_phone));
-    if (!opened && mounted) {
-      _toast('Call $_phone');
+    if (!mounted) {
+      return;
+    }
+    final opened = await ContactLaunch.confirmAndCall(context, _phone);
+    if (opened == false && mounted) {
+      _toast('Could not open the phone app.');
     }
   }
 

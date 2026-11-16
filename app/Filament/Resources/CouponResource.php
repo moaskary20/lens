@@ -164,6 +164,7 @@ class CouponResource extends Resource
                         return number_format((float) $record->amount, 2).' '.Finance::currency();
                     }),
                 TextColumn::make('vendor.display_name')->label('Vendor')->placeholder('—')->toggleable(),
+                TextColumn::make('vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vendorType.name_en')->label('Service')->placeholder('—')->toggleable(),
                 TextColumn::make('uses_count')->label('Used')->formatStateUsing(fn (Coupon $record): string => $record->uses_count.'/'.($record->max_uses ?: '∞')),
                 IconColumn::make('auto_apply')->label('Auto')->boolean()->toggleable(),

@@ -36,9 +36,13 @@ void main() {
       password: 'password',
     );
     await SessionStore.instance.signOut();
+    expect(SessionStore.instance.shouldOpenHome, isFalse);
+    expect(SessionStore.instance.onboardingDone, isTrue);
 
     SessionStore.instance.clearMemoryOnly();
     await SessionStore.instance.restore();
     expect(SessionStore.instance.isGuest, isTrue);
+    expect(SessionStore.instance.shouldOpenHome, isFalse);
+    expect(SessionStore.instance.onboardingDone, isTrue);
   });
 }

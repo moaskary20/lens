@@ -76,6 +76,8 @@ class EscrowTransactionResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('booking.reference')->label('Booking')->searchable(),
+                TextColumn::make('booking.client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('booking.vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('type')->label('Type')->badge(),
                 TextColumn::make('amount')->label('Amount')->money(Finance::currency()),
                 TextColumn::make('status')->label('Status')->badge(),

@@ -14,6 +14,36 @@ use Illuminate\Validation\Rule;
 
 class IssueController extends Controller
 {
+    public function index(Request $request): JsonResponse
+    {
+        abort_unless(Feature::enabled('issue_reports'), 404, 'Issue reports are disabled.');
+
+        $user = AppClient::requireUser($request);
+        Roles::abortUnlessCan($user, 'report_issues', 'Reporting issues is disabled for this role.');
+
+        $issues = IssueReport::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->limit(50)
+            ->get()
+            ->map(fn (IssueReport $issue): array => $this->present($issue))
+            ->values()
+            ->all();
+
+        return response()->json(['issues' => $issues]);
+    }
+
+    public function show(Request $request, IssueReport $issue): JsonResponse
+    {
+        abort_unless(Feature::enabled('issue_reports'), 404, 'Issue reports are disabled.');
+
+        $user = AppClient::requireUser($request);
+        Roles::abortUnlessCan($user, 'report_issues', 'Reporting issues is disabled for this role.');
+        abort_unless((int) $issue->user_id === (int) $user->id, 404);
+
+        return response()->json(['issue' => $this->present($issue)]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         abort_unless(Feature::enabled('issue_reports'), 422, 'Issue reports are disabled.');
@@ -59,10 +89,12 @@ class IssueController extends Controller
 
         $issue->refresh();
 
+        $ticketLabel = 'Ticket number '.$issue->reference;
+
         LensNotifier::staff(
             LensNotifier::ISSUE_REPORTED,
             'New app issue',
-            $issue->reference.' · '.$issue->topicLabel().' · '.$issue->subject,
+            $ticketLabel.' · '.$issue->topicLabel().' · '.$issue->subject,
             $user?->id,
         );
 
@@ -70,8 +102,12 @@ class IssueController extends Controller
             LensNotifier::toUser(
                 $user,
                 LensNotifier::ISSUE_UPDATED,
-                'We received '.$issue->reference,
-                'Lens support will review your report and follow up here.',
+                'We received your report',
+                $ticketLabel.'. Lens support will review your report and follow up here.',
+                LensNotifier::screenLink('issues', [
+                    'issue_id' => $issue->id,
+                    'reference' => $issue->reference,
+                ]),
             );
         }
 
@@ -79,8 +115,34 @@ class IssueController extends Controller
             'ok' => true,
             'id' => $issue->id,
             'reference' => $issue->reference,
+            'ticket_number' => $issue->reference,
             'status' => $issue->status,
-            'message' => 'Your report is with Lens support.',
+            'message' => 'Your report is with Lens support. '.$ticketLabel.'.',
+            'issue' => $this->present($issue),
         ], 201);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function present(IssueReport $issue): array
+    {
+        return [
+            'id' => $issue->id,
+            'reference' => $issue->reference,
+            'ticket_number' => $issue->reference,
+            'topic' => $issue->topic,
+            'topic_label' => $issue->topicLabel(),
+            'subject' => $issue->subject,
+            'body' => $issue->body,
+            'status' => $issue->status,
+            'status_label' => IssueReport::STATUSES[$issue->status] ?? ucfirst((string) $issue->status),
+            'staff_reply' => filled($issue->staff_reply) ? (string) $issue->staff_reply : null,
+            'booking_reference' => $issue->booking_reference,
+            'created_at' => $issue->created_at?->toIso8601String(),
+            'created_label' => $issue->created_at?->timezone(config('app.timezone'))->format('j M Y · g:i A'),
+            'updated_at' => $issue->updated_at?->toIso8601String(),
+            'resolved_at' => $issue->resolved_at?->toIso8601String(),
+        ];
     }
 }

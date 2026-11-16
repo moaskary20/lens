@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lens/core/models/home_data.dart';
+import 'package:lens/core/notice_navigation.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -133,10 +134,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   const Expanded(
                     child: Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
                   ),
-                  TextButton(
-                    onPressed: () => NotificationsStore.instance.clearAll(),
-                    child: const Text('Clear message', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700)),
-                  ),
                 ],
               ),
             ),
@@ -227,7 +224,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) => _NoticeCard(notice: items[index]),
+                      itemBuilder: (context, index) => _NoticeCard(
+                        notice: items[index],
+                        home: widget.home,
+                      ),
                     ),
                   );
                 },
@@ -241,9 +241,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
 }
 
 class _NoticeCard extends StatelessWidget {
-  const _NoticeCard({required this.notice});
+  const _NoticeCard({required this.notice, required this.home});
 
   final AppNotice notice;
+  final HomeData home;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +252,7 @@ class _NoticeCard extends StatelessWidget {
       color: notice.read ? const Color(0xFF141518) : const Color(0xFF1A120C),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        onTap: () => NotificationsStore.instance.markRead(notice),
+        onTap: () => openNoticeTarget(context, home, notice),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
@@ -278,12 +279,19 @@ class _NoticeCard extends StatelessWidget {
                         Expanded(
                           child: Text(notice.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                         ),
-                        if (!notice.read)
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: notice.read ? const Color(0xFF5C5A55) : LensColors.primary,
+                          size: 20,
+                        ),
+                        if (!notice.read) ...[
+                          const SizedBox(width: 4),
                           Container(
                             width: 8,
                             height: 8,
                             decoration: const BoxDecoration(color: LensColors.primary, shape: BoxShape.circle),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -300,7 +308,7 @@ class _NoticeCard extends StatelessWidget {
 
   IconData _iconFor(String event) {
     return switch (event) {
-      'booking_created' || 'booking_accepted' || 'booking_status' => Icons.calendar_today_outlined,
+      'booking_created' || 'booking_accepted' || 'booking_status' || 'booking_reminder' => Icons.calendar_today_outlined,
       'booking_cancelled' => Icons.event_busy_outlined,
       'payment' || 'payout_transfer' || 'commission' => Icons.account_balance_wallet_outlined,
       'offer' => Icons.local_offer_outlined,

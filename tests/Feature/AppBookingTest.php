@@ -259,12 +259,14 @@ class AppBookingTest extends TestCase
             'package_type' => 'half_day',
         ]);
 
+        // App commission (20%) is withheld from booking money even on full-policy refund.
         $quote = $this->withHeaders($headers)
             ->getJson('/api/app/bookings/'.$booking->id.'/cancellation-quote')
             ->assertOk()
             ->assertJsonPath('actor', 'client')
             ->assertJsonPath('policy.name', 'Client cancel > 72 hours')
-            ->assertJsonPath('client_refund', 1800)
+            ->assertJsonPath('client_refund', 1440)
+            ->assertJsonPath('platform_fee', 360)
             ->assertJsonPath('vendor_net', 0);
 
         $this->assertGreaterThanOrEqual(72, (int) $quote->json('hours_notice'));
@@ -277,10 +279,75 @@ class AppBookingTest extends TestCase
             ->assertJsonPath('status', 'cancelled')
             ->assertJsonPath('actor', 'client')
             ->assertJsonPath('settlement.policy.name', 'Client cancel > 72 hours')
-            ->assertJsonPath('settlement.client_refund', 1800);
+            ->assertJsonPath('settlement.client_refund', 1440)
+            ->assertJsonPath('settlement.platform_fee', 360);
 
         $this->assertSame('cancelled', $booking->fresh()->status);
         $this->assertSame('client', $booking->fresh()->cancelled_by);
+    }
+
+    public function test_contact_relocks_after_cancel_or_delivery(): void
+    {
+        $headers = ['X-Lens-Client' => 'client@lens.app'];
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
+        $vendor = Vendor::query()->where('display_name', 'Dina Plates')->firstOrFail();
+
+        Booking::query()
+            ->where('client_id', $client->id)
+            ->where('vendor_id', $vendor->id)
+            ->update(['status' => 'cancelled']);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/app/vendors/'.$vendor->id)
+            ->assertOk()
+            ->assertJsonPath('contact_unlocked', false)
+            ->assertJsonPath('contact_phone', null);
+
+        $booking = Booking::query()->create([
+            'reference' => 'LN-CONTACT-LOCK',
+            'client_id' => $client->id,
+            'vendor_id' => $vendor->id,
+            'status' => 'accepted',
+            'scheduled_at' => now()->addDays(3),
+            'session_price' => 900,
+            'total_paid' => 900,
+            'escrow_status' => 'held',
+            'payout_status' => 'none',
+            'project_name' => 'Contact lock cycle',
+            'package_type' => 'half_day',
+        ]);
+
+        $unlocked = $this->withHeaders($headers)
+            ->getJson('/api/app/vendors/'.$vendor->id)
+            ->assertOk()
+            ->assertJsonPath('contact_unlocked', true)
+            ->json();
+        $this->assertNotEmpty($unlocked['contact_phone'] ?? null);
+
+        $booking->update(['status' => 'cancelled']);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/app/vendors/'.$vendor->id)
+            ->assertOk()
+            ->assertJsonPath('contact_unlocked', false)
+            ->assertJsonPath('contact_phone', null);
+
+        $booking->update(['status' => 'accepted']);
+        $booking->update(['status' => 'delivered']);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/app/vendors/'.$vendor->id)
+            ->assertOk()
+            ->assertJsonPath('contact_unlocked', false)
+            ->assertJsonPath('contact_phone', null);
+
+        $booking->update(['status' => 'approved']);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/app/vendors/'.$vendor->id)
+            ->assertOk()
+            ->assertJsonPath('contact_unlocked', false)
+            ->assertJsonPath('contact_phone', null);
     }
 
     public function test_vendor_can_contact_client_deliver_cancel_and_open_booking_complaints(): void

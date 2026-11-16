@@ -130,6 +130,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
         _favorites = (payload['favorites_count'] as num?)?.toInt() ?? 0;
         _loading = false;
       });
+      final current = SessionStore.instance.account;
+      if (current != null) {
+        SessionStore.instance.applyAccount(
+          SessionAccount.fromJson(payload).copyWith(
+            vendorId: current.vendorId,
+            vendorName: current.vendorName,
+            avatarUrl: (_avatarUrl != null && _avatarUrl!.isNotEmpty) ? _avatarUrl : current.avatarUrl,
+          ),
+        );
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _loading = false);

@@ -226,39 +226,25 @@ class RegisterChoiceChips extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelect,
+    this.hint = 'Select',
   });
 
   final List<CatalogOption> options;
   final String? selected;
   final ValueChanged<String> onSelect;
+  final String hint;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final option in options)
-          GestureDetector(
-            onTap: () => onSelect(option.id),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: selected == option.id ? const Color(0xFF1A120C) : const Color(0xE6121214),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: selected == option.id ? LensColors.primary : const Color(0xFF2A2A2E)),
-              ),
-              child: Text(
-                option.label,
-                style: TextStyle(
-                  color: selected == option.id ? LensColors.primary : Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ),
-      ],
+    return RegisterDropdown(
+      value: selected,
+      options: options,
+      hint: hint,
+      onChanged: (value) {
+        if (value != null) {
+          onSelect(value);
+        }
+      },
     );
   }
 }
@@ -269,47 +255,164 @@ class RegisterMultiChips extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onChanged,
+    this.hint = 'Select',
   });
 
   final List<CatalogOption> options;
   final List<String> selected;
   final ValueChanged<List<String>> onChanged;
+  final String hint;
+
+  String get _summary {
+    final labels = options
+        .where((item) => selected.contains(item.id))
+        .map((item) => item.label)
+        .toList();
+    if (labels.isEmpty) {
+      return '';
+    }
+    if (labels.length <= 2) {
+      return labels.join(', ');
+    }
+    return '${labels.take(2).join(', ')} +${labels.length - 2}';
+  }
+
+  Future<void> _openPicker(BuildContext context) async {
+    var draft = [...selected];
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141210),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final height = MediaQuery.sizeOf(context).height * 0.72;
+            return SafeArea(
+              child: SizedBox(
+                height: height,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3A3A3E),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              hint,
+                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(sheetContext, draft),
+                            child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          draft.isEmpty ? 'Select one or more options' : '${draft.length} selected',
+                          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1, color: Color(0xFF2A2A2E)),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: options.length,
+                        itemBuilder: (context, index) {
+                          final option = options[index];
+                          final on = draft.contains(option.id);
+                          return ListTile(
+                            onTap: () {
+                              setSheetState(() {
+                                if (on) {
+                                  draft = draft.where((id) => id != option.id).toList();
+                                } else {
+                                  draft = [...draft, option.id];
+                                }
+                              });
+                            },
+                            title: Text(
+                              option.label,
+                              style: TextStyle(
+                                color: on ? Colors.white : const Color(0xFFD0CBC3),
+                                fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                            trailing: Icon(
+                              on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                              color: on ? LensColors.primary : const Color(0xFF6F6C66),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (result != null) {
+      onChanged(result);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final option in options)
-          GestureDetector(
-            onTap: () {
-              final next = [...selected];
-              if (next.contains(option.id)) {
-                next.remove(option.id);
-              } else {
-                next.add(option.id);
-              }
-              onChanged(next);
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: selected.contains(option.id) ? const Color(0xFF1A120C) : const Color(0xE6121214),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: selected.contains(option.id) ? LensColors.primary : const Color(0xFF2A2A2E)),
-              ),
-              child: Text(
-                option.label,
-                style: TextStyle(
-                  color: selected.contains(option.id) ? LensColors.primary : Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
+    final summary = _summary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openPicker(context),
+        borderRadius: BorderRadius.circular(99),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+            filled: true,
+            fillColor: const Color(0xE6121214),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(99),
+              borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(99),
+              borderSide: const BorderSide(color: LensColors.primary),
             ),
           ),
-      ],
+          child: Text(
+            summary.isEmpty ? hint : summary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: summary.isEmpty ? const Color(0xFF8E8B84) : Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -431,9 +534,13 @@ class RegisterDropdown extends StatelessWidget {
     return DropdownButtonFormField<String>(
       // ignore: deprecated_member_use
       value: options.any((item) => item.id == value) ? value : null,
+      isExpanded: true,
       items: [
         for (final option in options)
-          DropdownMenuItem(value: option.id, child: Text(option.label)),
+          DropdownMenuItem(
+            value: option.id,
+            child: Text(option.label, overflow: TextOverflow.ellipsis),
+          ),
       ],
       onChanged: onChanged,
       dropdownColor: const Color(0xFF141210),

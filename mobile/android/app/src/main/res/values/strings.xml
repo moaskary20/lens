@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lens</string>
+    <!-- Replace from Meta Developer Console → App settings. -->
+    <string name="facebook_app_id">0</string>
+    <string name="fb_login_protocol_scheme">fb0</string>
+    <string name="facebook_client_token">0</string>
+</resources>

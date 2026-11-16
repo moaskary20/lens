@@ -46,7 +46,7 @@ class PortfoliosRelationManager extends RelationManager
             ])->default('image')->live()->required(),
             TextInput::make('title')->label('Project title')->required(),
             TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
-            FileUpload::make('path')->label('Photo / video file')
+            \App\Support\VendorProfile::publicMediaUpload('path')->label('Photo / video file')
                 ->directory('portfolios')
                 ->visible(fn (Get $get): bool => in_array($get('type'), ['image', 'video'], true))
                 ->maxSize(fn (): int => \App\Support\StorageQuota::portfolioMaxSizeKb($this->getOwnerRecord()->vendorType?->slug))

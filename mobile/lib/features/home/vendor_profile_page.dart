@@ -8,6 +8,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/features/auth/login_view.dart';
+import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/home/book_date_page.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/vendor_chat_page.dart';
@@ -52,8 +53,8 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   List<_SocialStat> _social = const [];
   List<_ReviewItem> _reviews = const [];
   late VendorCard _profile;
-  var _loadedFromApi = false;
   var _loadingProfile = false;
+  bool? _contactUnlockedFromApi;
   String _contactPhone = '';
   String _whatsapp = '';
   final _tabScroll = ScrollController();
@@ -61,7 +62,18 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   VendorCard get vendor => _profile;
   bool get booked => widget.booked;
   bool get _guest => SessionStore.instance.isGuest;
-  bool get _hasBooking => booked || BookedVendorsStore.instance.has(vendor.id);
+  bool get _hasBooking {
+    final fromApi = _contactUnlockedFromApi;
+    if (fromApi != null) {
+      return fromApi;
+    }
+    // While the profile is still loading, trust only the navigation flag — avoid
+    // flipping Book Now ↔ contact from a stale BookedVendorsStore entry.
+    if (_loadingProfile) {
+      return booked;
+    }
+    return booked || BookedVendorsStore.instance.has(vendor.id);
+  }
   bool get _revealName => _hasBooking;
   String get _visibleName => _revealName ? vendor.displayName : vendor.publicName;
   String get _visibleBio => _revealName ? _bio : _bio.replaceAll(vendor.displayName, vendor.maskedName);
@@ -85,7 +97,9 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     super.initState();
     _profile = widget.vendor;
     _tab = 'Portfolio';
-    _hydrateFromCard();
+    // Online: only paint listing-card fields. Invented bio/tagline/equipment/stock
+    // photos caused a visible flash before GET /app/vendors/:id replaced them.
+    _hydrateFromCard(inventPlaceholders: !LensConfig.useNetwork);
     if (LensConfig.useNetwork) {
       _loadingProfile = true;
       _projectsGallery = const [];
@@ -99,42 +113,62 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     super.dispose();
   }
 
-  void _hydrateFromCard() {
+  void _hydrateFromCard({required bool inventPlaceholders}) {
     final type = vendor.vendorType;
-    _filters = _filtersFor(type);
+    _filters = inventPlaceholders ? _filtersFor(type) : const ['All'];
     _filter = 'All';
-    _projectsGallery = _projectsFor(vendor);
-    _bio = '${vendor.displayName} is a ${vendor.vendorTypeName.toLowerCase()} based in ${vendor.city.isEmpty ? 'Cairo' : vendor.city}, creating booked work across ${vendor.tags.isEmpty ? 'campaigns' : vendor.tags.join(', ')}.';
+    _projectsGallery = inventPlaceholders ? _projectsFor(vendor) : const [];
     _profession = vendor.vendorTypeName;
-    _tagline = _taglineFor(type);
-    _response = 'Responds in 1 hour';
-    _projects = vendor.completedSessions;
-    _assisted = vendor.assistedSessions;
-    _years = '${vendor.yearsExperience}+';
-    _satisfaction = vendor.clientSatisfaction;
-    _equipment = _equipmentFor(type);
     _equipmentDetails = const [];
-    _specialties = vendor.tags.isEmpty ? _filters.skip(1).take(3).toList() : vendor.tags;
-    _social = [
-      if (vendor.instagramFollowers != null)
-        _SocialStat(label: 'Instagram', followers: vendor.instagramFollowers),
-      if (vendor.tiktokFollowers != null)
-        _SocialStat(label: 'TikTok', followers: vendor.tiktokFollowers),
-      if (vendor.facebookFollowers != null)
-        _SocialStat(label: 'Facebook', followers: vendor.facebookFollowers),
-    ];
-    _packages = [
-      if ((vendor.hourlyPrice ?? 0) > 0)
-        _Package(label: 'Price per hour per location', price: vendor.hourlyPrice!),
-      if ((vendor.halfDayPrice ?? 0) > 0)
-        _Package(label: 'Half-day price (6 hours)', price: vendor.halfDayPrice!),
-      if ((vendor.fullDayPrice ?? 0) > 0)
-        _Package(label: 'Full-day price (12 hours)', price: vendor.fullDayPrice!),
-      if ((vendor.perVideoPrice ?? 0) > 0)
-        _Package(label: 'Price per video', price: vendor.perVideoPrice!),
-      if (_packagesEmptyFallback(vendor))
-        _Package(label: 'Starting from', price: vendor.startingFrom!),
-    ];
+
+    if (inventPlaceholders) {
+      _projects = vendor.completedSessions;
+      _assisted = vendor.assistedSessions;
+      _years = vendor.yearsExperience > 0 ? '${vendor.yearsExperience}+' : '—';
+      _satisfaction = vendor.clientSatisfaction;
+      _specialties = vendor.tags.isEmpty ? _filters.skip(1).take(3).toList() : vendor.tags;
+      _social = _showsFollowers
+          ? [
+              if (vendor.instagramFollowers != null)
+                _SocialStat(label: 'Instagram', followers: vendor.instagramFollowers),
+              if (vendor.tiktokFollowers != null)
+                _SocialStat(label: 'TikTok', followers: vendor.tiktokFollowers),
+              if (vendor.facebookFollowers != null)
+                _SocialStat(label: 'Facebook', followers: vendor.facebookFollowers),
+            ]
+          : const [];
+      _packages = [
+        if ((vendor.hourlyPrice ?? 0) > 0)
+          _Package(label: 'Price per hour per location', price: vendor.hourlyPrice!),
+        if ((vendor.halfDayPrice ?? 0) > 0)
+          _Package(label: 'Half-day price (6 hours)', price: vendor.halfDayPrice!),
+        if ((vendor.fullDayPrice ?? 0) > 0)
+          _Package(label: 'Full-day price (12 hours)', price: vendor.fullDayPrice!),
+        if ((vendor.perVideoPrice ?? 0) > 0)
+          _Package(label: 'Price per video', price: vendor.perVideoPrice!),
+        if (_packagesEmptyFallback(vendor))
+          _Package(label: 'Starting from', price: vendor.startingFrom!),
+      ];
+      _bio =
+          '${vendor.displayName} is a ${vendor.vendorTypeName.toLowerCase()} based in ${vendor.city.isEmpty ? 'Cairo' : vendor.city}, creating booked work across ${vendor.tags.isEmpty ? 'campaigns' : vendor.tags.join(', ')}.';
+      _tagline = _taglineFor(type);
+      _response = 'Responds in 1 hour';
+      _equipment = _equipmentFor(type);
+    } else {
+      // Online: wait for GET /app/vendors/:id — listing card stats/prices often
+      // differ from the profile payload and caused a wrong→correct flash.
+      _projects = 0;
+      _assisted = 0;
+      _years = '—';
+      _satisfaction = 0;
+      _specialties = const [];
+      _social = const [];
+      _packages = const [];
+      _bio = '';
+      _tagline = '';
+      _response = '';
+      _equipment = const [];
+    }
   }
 
   static bool _packagesEmptyFallback(VendorCard vendor) {
@@ -170,7 +204,6 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   void _applyApiProfile(Map<String, dynamic> payload) {
-    _loadedFromApi = true;
     _profile = VendorCard.fromJson(payload);
     _bio = payload['bio']?.toString().isNotEmpty == true
         ? payload['bio'].toString()
@@ -191,6 +224,8 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       } else {
         _response = 'Responds in ${(value / 60).ceil()} hours';
       }
+    } else {
+      _response = '';
     }
     _projects = int.tryParse('${payload['completed_sessions']}') ?? _profile.completedSessions;
     _assisted = int.tryParse('${payload['assisted_sessions']}') ?? _profile.assistedSessions;
@@ -237,33 +272,46 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         .toList();
     _contactPhone = payload['contact_phone']?.toString() ?? '';
     _whatsapp = payload['whatsapp']?.toString() ?? '';
-    final social = (payload['social'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map((item) => _SocialStat.fromJson(Map<String, dynamic>.from(item)))
-        .where((item) => item.followers != null)
-        .toList();
-    if (social.isNotEmpty) {
-      _social = social;
+    final unlocked = payload['contact_unlocked'] == true;
+    _contactUnlockedFromApi = unlocked;
+    if (unlocked) {
+      BookedVendorsStore.instance.remember(vendor.id);
     } else {
-      _social = [
-        if (payload['instagram_followers'] != null)
-          _SocialStat(
-            label: 'Instagram',
-            followers: int.tryParse('${payload['instagram_followers']}'),
-          ),
-        if (payload['tiktok_followers'] != null)
-          _SocialStat(
-            label: 'TikTok',
-            followers: int.tryParse('${payload['tiktok_followers']}'),
-          ),
-        if (payload['facebook_followers'] != null)
-          _SocialStat(
-            label: 'Facebook',
-            followers: int.tryParse('${payload['facebook_followers']}'),
-          ),
-      ].where((item) => item.followers != null).toList();
+      BookedVendorsStore.instance.forget(vendor.id);
+    }
+    if (!_showsFollowers || payload['show_followers'] == false) {
+      _social = const [];
+    } else {
+      final social = (payload['social'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map((item) => _SocialStat.fromJson(Map<String, dynamic>.from(item)))
+          .where((item) => item.followers != null)
+          .toList();
+      if (social.isNotEmpty) {
+        _social = social;
+      } else {
+        _social = [
+          if (payload['instagram_followers'] != null)
+            _SocialStat(
+              label: 'Instagram',
+              followers: int.tryParse('${payload['instagram_followers']}'),
+            ),
+          if (payload['tiktok_followers'] != null)
+            _SocialStat(
+              label: 'TikTok',
+              followers: int.tryParse('${payload['tiktok_followers']}'),
+            ),
+          if (payload['facebook_followers'] != null)
+            _SocialStat(
+              label: 'Facebook',
+              followers: int.tryParse('${payload['facebook_followers']}'),
+            ),
+        ].where((item) => item.followers != null).toList();
+      }
     }
   }
+
+  bool get _showsFollowers => RegisterCatalog.isFollowersOnlyType(vendor.vendorType);
 
   List<_PortfolioProject> get _visibleProjects {
     if (_filter == 'All') {
@@ -304,9 +352,9 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: _identity(location),
               ),
-              _stats(),
+              if (_loadingProfile) _statsSkeleton() else _stats(),
               _tabBar(),
-              if (_tab == 'Portfolio') _filterChips(),
+              if (_tab == 'Portfolio' && !_loadingProfile) _filterChips(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 10, 8, 16),
                 child: _tabBody(),
@@ -317,7 +365,9 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: _hasBooking ? _contactBar() : _bookNowBar(),
+            child: _loadingProfile
+                ? _loadingBottomBar()
+                : (_hasBooking ? _contactBar() : _bookNowBar()),
           ),
         ],
       ),
@@ -325,11 +375,15 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   Widget _hero() {
-    final cover = (vendor.coverUrl != null && vendor.coverUrl!.isNotEmpty)
-        ? vendor.coverUrl!
-        : (_loadedFromApi
-            ? ''
-            : VendorPhotos.cover(vendor.vendorType, vendor.id));
+    // While loading, skip listing thumbnails — they often differ from the profile
+    // cover and caused a wrong-image → correct-image flash.
+    final cover = _loadingProfile
+        ? ''
+        : ((vendor.coverUrl != null && vendor.coverUrl!.isNotEmpty)
+            ? vendor.coverUrl!
+            : (LensConfig.useNetwork
+                ? ''
+                : VendorPhotos.cover(vendor.vendorType, vendor.id)));
 
     return SizedBox(
       height: 292,
@@ -363,21 +417,22 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
               ],
             ),
           ),
-          Positioned(
-            right: 20,
-            top: 108,
-            child: Text(
-              _tagline,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: LensColors.cream,
-                fontSize: 15,
-                height: 1.2,
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w400,
+          if (_tagline.isNotEmpty)
+            Positioned(
+              right: 20,
+              top: 108,
+              child: Text(
+                _tagline,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  color: LensColors.cream,
+                  fontSize: 15,
+                  height: 1.2,
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
-          ),
           Positioned(
             right: 16,
             bottom: 16,
@@ -480,22 +535,30 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                             style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w500),
                           ),
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6),
-                          child: Text('·', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 16, fontWeight: FontWeight.w700, height: 1)),
-                        ),
+                        if (_response.isNotEmpty || _loadingProfile)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Text('·', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 16, fontWeight: FontWeight.w700, height: 1)),
+                          ),
                       ],
-                      const Icon(Icons.bolt_rounded, color: Color(0xFF3DDC84), size: 16),
-                      const SizedBox(width: 2),
-                      Flexible(
-                        child: Text(
-                          _response,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w500),
+                      if (_response.isNotEmpty) ...[
+                        const Icon(Icons.bolt_rounded, color: Color(0xFF3DDC84), size: 16),
+                        const SizedBox(width: 2),
+                        Flexible(
+                          child: Text(
+                            _response,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w500),
+                          ),
                         ),
-                      ),
+                      ] else if (_loadingProfile)
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 1.8, color: Color(0xFF8E8B84)),
+                        ),
                     ],
                   ),
                 ],
@@ -503,10 +566,10 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
             ),
           ],
         ),
-        if (_social.isNotEmpty) ...[
+        if (_showsFollowers && _social.isNotEmpty) ...[
           SizedBox(height: booked ? 10 : 14),
           _socialFollowers(),
-        ] else if (_loadingProfile) ...[
+        ] else if (_showsFollowers && _loadingProfile) ...[
           SizedBox(height: booked ? 10 : 14),
           _socialFollowersSkeleton(),
         ],
@@ -693,9 +756,11 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
 
   Widget _avatar() {
     const size = 108.0;
-    final photo = (vendor.profilePhotoUrl != null && vendor.profilePhotoUrl!.isNotEmpty)
-        ? vendor.profilePhotoUrl!
-        : (_loadedFromApi ? '' : (VendorPhotos.portrait(vendor.vendorType, vendor.id)));
+    final photo = _loadingProfile
+        ? ''
+        : ((vendor.profilePhotoUrl != null && vendor.profilePhotoUrl!.isNotEmpty)
+            ? vendor.profilePhotoUrl!
+            : (LensConfig.useNetwork ? '' : VendorPhotos.portrait(vendor.vendorType, vendor.id)));
 
     return Container(
       width: size,
@@ -725,6 +790,76 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       color: LensColors.graphite,
       child: Center(
         child: Text(vendor.initials, style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800, fontSize: 22)),
+      ),
+    );
+  }
+
+  Widget _statsSkeleton() {
+    Widget block() {
+      return Expanded(
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 18,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2A2D34),
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: 64,
+              height: 10,
+              decoration: BoxDecoration(
+                color: const Color(0xFF22252B),
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.only(top: 16),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xFF2A2D34), width: 1)),
+      ),
+      child: Row(
+        children: [
+          block(),
+          _statDivider(),
+          block(),
+          _statDivider(),
+          block(),
+          _statDivider(),
+          block(),
+        ],
+      ),
+    );
+  }
+
+  Widget _loadingBottomBar() {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: const BoxDecoration(
+          color: Color(0xEE141518),
+          border: Border(top: BorderSide(color: Color(0xFF2A2D34))),
+        ),
+        child: const SizedBox(
+          height: 48,
+          child: Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: LensColors.primary),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -873,10 +1008,20 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   Widget _tabBody() {
+    if (_loadingProfile && (_tab == 'About' || _tab == 'Specialties' || _tab == 'Equipment' || _tab == 'Reviews')) {
+      return _sectionLoading();
+    }
     return switch (_tab) {
       'About' => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(_visibleBio, style: const TextStyle(color: _creamText, height: 1.45, fontSize: 14)),
+          child: Text(
+            _visibleBio.isEmpty ? 'No bio listed yet.' : _visibleBio,
+            style: TextStyle(
+              color: _visibleBio.isEmpty ? _muted : _creamText,
+              height: 1.45,
+              fontSize: 14,
+            ),
+          ),
         ),
       'Specialties' => _specialties.isEmpty
           ? const Padding(
@@ -923,10 +1068,12 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                   children: _equipment.map((item) => _chip(item)).toList(),
                 )),
       'Packages' => _packages.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: Text('No packages listed yet.', style: TextStyle(color: _muted)),
-            )
+          ? (_loadingProfile
+              ? _sectionLoading()
+              : const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('No packages listed yet.', style: TextStyle(color: _muted)),
+                ))
           : Column(
               children: _packages
                   .map(
@@ -1015,18 +1162,22 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     };
   }
 
+  Widget _sectionLoading() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 36),
+      child: Center(
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(strokeWidth: 2.4, color: LensColors.primary),
+        ),
+      ),
+    );
+  }
+
   Widget _masonry() {
     if (_loadingProfile) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 36),
-        child: Center(
-          child: SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: LensColors.primary),
-          ),
-        ),
-      );
+      return _sectionLoading();
     }
     final items = _visibleProjects;
     if (items.isEmpty) {
@@ -1349,9 +1500,12 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       }
       return;
     }
-    final opened = await ContactLaunch.open(ContactLaunch.tel(_phone));
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Call $_phone')));
+    if (!mounted) {
+      return;
+    }
+    final opened = await ContactLaunch.confirmAndCall(context, _phone);
+    if (opened == false && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open the phone app.')));
     }
   }
 

@@ -138,6 +138,20 @@ class SearchEngineTest extends TestCase
         app(EscrowService::class)->checkout($booking->fresh());
 
         $this->assertTrue(Moodboard::query()->where('booking_id', $booking->id)->exists());
-        $this->postJson('/api/bookings/'.$booking->id.'/moodboard')->assertOk();
+        $this->postJson('/api/bookings/'.$booking->id.'/moodboard')
+            ->assertOk()
+            ->assertJsonPath('locked', false)
+            ->assertJsonStructure(['title', 'payload', 'shot_list']);
+    }
+
+    public function test_moodboard_preview_returns_direction_from_brief(): void
+    {
+        $this->postJson('/api/search/moodboard', [
+            'brief' => 'Food photography for a Cairo restaurant menu',
+        ])
+            ->assertOk()
+            ->assertJsonPath('preview', true)
+            ->assertJsonPath('title', 'Commercial food story')
+            ->assertJsonStructure(['payload', 'shot_list', 'script']);
     }
 }

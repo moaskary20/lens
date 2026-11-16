@@ -70,6 +70,7 @@ class VendorAvailabilityResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('vendor.display_name')->label('Vendor')->searchable(),
+                TextColumn::make('vendor.user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('starts_at')->label('Starts')->dateTime('Y-m-d H:i')->sortable(),
                 TextColumn::make('ends_at')->label('Ends')->dateTime('Y-m-d H:i'),
                 TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn (string $state): string => match ($state) {

@@ -138,7 +138,8 @@ class MyProfile extends Page
                         TextInput::make('address')->label('Address'),
                         TextInput::make('latitude')->label('Latitude')->numeric(),
                         TextInput::make('longitude')->label('Longitude')->numeric(),
-                        FileUpload::make('cover_image')->label('Cover image')->image()->directory('vendors/covers')->columnSpanFull(),
+                        \App\Support\VendorProfile::publicMediaUpload('cover_image')->label('Cover image')->image()
+                            ->directory('vendors/covers')->columnSpanFull(),
                         Select::make('category_ids')
                             ->label('Services you offer')
                             ->multiple()
@@ -171,7 +172,10 @@ class MyProfile extends Page
                             ->content($vendor->badges->pluck('name_en')->filter()->implode(', ') ?: 'No badges yet')
                             ->visible(fn (): bool => Feature::enabled('badges')),
                     ])->columns(2),
-                    Tab::make('Type profile')->schema(VendorProfile::typeSections())->columns(1),
+                    Tab::make('Type profile')
+                        ->visible(fn (): bool => ! VendorProfile::isFollowersOnlyType($vendor->vendorType?->slug))
+                        ->schema(VendorProfile::typeSections())
+                        ->columns(1),
                     Tab::make('Previous projects')->schema([
                         VendorProfile::projectsRepeater()
                             ->helperText('Past jobs you already delivered — photos, reels, UGC clips, or social links.')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AppScreen;
+use App\Models\Booking;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\CmsPage;
@@ -15,6 +16,7 @@ use App\Support\AppClient;
 use App\Support\AppUpdate;
 use App\Support\Egypt;
 use App\Support\Feature;
+use App\Support\HomeSlides;
 use App\Support\Roles;
 use App\Support\SearchEngine;
 use App\Support\SitePages;
@@ -65,6 +67,7 @@ class AppController extends Controller
             'ai_helper' => 'Describe your idea and let AI find the right creatives for you.',
             'voice_input_enabled' => (bool) ($search['voice_input_enabled'] ?? true),
             'moodboard_mode' => $search['moodboard_mode'] ?? 'after_payment',
+            'slides' => HomeSlides::all(absolute: true),
             'app_update' => AppUpdate::forBootstrap(),
             'unread_notifications' => ($features['notifications'] ?? false) ? (int) ($client?->unreadNotifications()->count() ?? 0) : 0,
             'favorite_ids' => ($features['favorites'] ?? false) && $client
@@ -97,7 +100,7 @@ class AppController extends Controller
         $version = (string) $types->pluck('id')->sort()->implode('-')
             .'.v'.Vendor::query()->marketplaceVisible()->count();
 
-        return Cache::store('file')->remember('lens.app.bootstrap.catalog.v9.'.$version, now()->addMinutes(5), function () use ($types): array {
+        return Cache::store('file')->remember('lens.app.bootstrap.catalog.v11.'.$version, now()->addMinutes(5), function () use ($types): array {
             $categories = Category::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
@@ -115,9 +118,23 @@ class AppController extends Controller
                 ])->values()->all(),
                 'popular' => $this->popular($types),
                 'filter_catalog' => SearchEngine::appFilters(),
+                // Marketplace discovery: only governorates that already have visible vendors.
                 'cities' => City::query()
                     ->where('is_active', true)
                     ->whereHas('vendors', fn ($query) => $query->marketplaceVisible())
+                    ->orderBy('sort_order')
+                    ->orderBy('name_en')
+                    ->get(['id', 'name_en', 'name_ar'])
+                    ->map(fn (City $city): array => [
+                        'id' => $city->id,
+                        'name' => $city->name_en,
+                        'name_en' => $city->name_en,
+                        'name_ar' => $city->name_ar,
+                    ])->values()->all(),
+                // Registration / profile: all 27 Egyptian governorates.
+                'governorates' => City::query()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
                     ->orderBy('name_en')
                     ->get(['id', 'name_en', 'name_ar'])
                     ->map(fn (City $city): array => [
@@ -316,7 +333,7 @@ class AppController extends Controller
         $client = AppClient::user();
         $contactUnlocked = $forApp && $client && $vendor->bookings()
             ->where('client_id', $client->id)
-            ->whereNotIn('status', ['cancelled', 'rejected', 'failed'])
+            ->whereIn('status', Booking::contactUnlockStatuses())
             ->exists();
         $contactPhone = $vendor->contact_phone ?: $vendor->user?->phone;
         $location = $payload['location'] ?: 'Cairo, Egypt';
@@ -361,7 +378,7 @@ class AppController extends Controller
                     'client' => $review->client?->name ?: 'Client',
                 ])
                 ->all(),
-            'social' => [
+            'social' => VendorProfile::isFollowersOnlyType($slug) ? [
                 [
                     'label' => 'Instagram',
                     'url' => $vendor->instagram,
@@ -377,7 +394,8 @@ class AppController extends Controller
                     'url' => $vendor->facebook_url,
                     'followers' => $vendor->facebook_followers !== null ? (int) $vendor->facebook_followers : null,
                 ],
-            ],
+            ] : [],
+            'show_followers' => VendorProfile::isFollowersOnlyType($slug),
             'contact_unlocked' => $contactUnlocked,
             'contact_phone' => $contactUnlocked ? $contactPhone : null,
             'whatsapp' => $contactUnlocked ? ($vendor->whatsapp ?: $contactPhone) : null,
@@ -527,10 +545,17 @@ class AppController extends Controller
             'assisted_sessions' => (int) ($vendor->assisted_sessions ?? 0),
             'years_experience' => (int) ($vendor->years_experience ?? 0),
             'client_satisfaction' => (int) ($vendor->client_satisfaction ?? 0),
-            'instagram_followers' => $vendor->instagram_followers !== null ? (int) $vendor->instagram_followers : null,
-            'tiktok_followers' => $vendor->tiktok_followers !== null ? (int) $vendor->tiktok_followers : null,
-            'facebook_followers' => $vendor->facebook_followers !== null ? (int) $vendor->facebook_followers : null,
-            'social' => [
+            'instagram_followers' => VendorProfile::isFollowersOnlyType($slug) && $vendor->instagram_followers !== null
+                ? (int) $vendor->instagram_followers
+                : null,
+            'tiktok_followers' => VendorProfile::isFollowersOnlyType($slug) && $vendor->tiktok_followers !== null
+                ? (int) $vendor->tiktok_followers
+                : null,
+            'facebook_followers' => VendorProfile::isFollowersOnlyType($slug) && $vendor->facebook_followers !== null
+                ? (int) $vendor->facebook_followers
+                : null,
+            'show_followers' => VendorProfile::isFollowersOnlyType($slug),
+            'social' => VendorProfile::isFollowersOnlyType($slug) ? [
                 [
                     'label' => 'Instagram',
                     'followers' => $vendor->instagram_followers !== null ? (int) $vendor->instagram_followers : null,
@@ -543,7 +568,7 @@ class AppController extends Controller
                     'label' => 'Facebook',
                     'followers' => $vendor->facebook_followers !== null ? (int) $vendor->facebook_followers : null,
                 ],
-            ],
+            ] : [],
             'latitude' => $this->coord($vendor->latitude ?? $vendor->city?->latitude, (int) $vendor->id, 30.0444, 0.04),
             'longitude' => $this->coord($vendor->longitude ?? $vendor->city?->longitude, (int) $vendor->id + 5, 31.2357, 0.05),
         ]);

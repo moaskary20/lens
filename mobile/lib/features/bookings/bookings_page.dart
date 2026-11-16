@@ -7,16 +7,15 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/lens_header_actions.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/bookings/approve_delivery_sheet.dart';
 import 'package:lens/features/bookings/booking_dispute_page.dart';
 import 'package:lens/features/bookings/deliverables_page.dart';
 import 'package:lens/features/bookings/request_edit_page.dart';
-import 'package:lens/features/home/inbox.dart';
 import 'package:lens/features/home/vendor_chat_page.dart';
 import 'package:lens/features/home/vendor_profile_page.dart';
-import 'package:lens/features/profile/app_settings_page.dart';
 import 'package:lens/features/bookings/vendor_delivery_page.dart';
 
 class BookingsPage extends StatefulWidget {
@@ -25,11 +24,13 @@ class BookingsPage extends StatefulWidget {
     required this.home,
     this.onBack,
     this.asRoute = false,
+    this.onOpenMenu,
   });
 
   final HomeData home;
   final VoidCallback? onBack;
   final bool asRoute;
+  final VoidCallback? onOpenMenu;
 
   @override
   State<BookingsPage> createState() => _BookingsPageState();
@@ -107,8 +108,9 @@ class _BookingsPageState extends State<BookingsPage> {
     if (SessionStore.instance.isVendor) {
       return;
     }
-    BookedVendorsStore.instance.rememberAll(
-      items.map((item) => item.vendorId ?? item.vendor?.id ?? 0),
+    // Only active bookings unlock contact / hide Book Now. Cancel + delivered/approved clear them.
+    BookedVendorsStore.instance.syncActive(
+      items.where((item) => item.unlocksContact).map((item) => item.vendorId ?? item.vendor?.id ?? 0),
     );
   }
 
@@ -126,30 +128,33 @@ class _BookingsPageState extends State<BookingsPage> {
         onTab: (tab) => setState(() => _tab = tab),
         onBack: widget.onBack,
         onReload: _load,
+        onOpenMenu: widget.onOpenMenu,
       );
     }
     return SafeArea(
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 10, 20, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BrandHeader(),
-                  SizedBox(height: 10),
-                  Text(
-                    'Incoming bookings',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                    ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 8, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(child: BrandHeader()),
+                    LensHeaderActions(home: widget.home, onOpenMenu: widget.onOpenMenu),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Incoming bookings',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -176,6 +181,7 @@ class _ClientBookings extends StatelessWidget {
     required this.onTab,
     this.onBack,
     this.onReload,
+    this.onOpenMenu,
   });
 
   final HomeData home;
@@ -185,6 +191,7 @@ class _ClientBookings extends StatelessWidget {
   final ValueChanged<String> onTab;
   final VoidCallback? onBack;
   final VoidCallback? onReload;
+  final VoidCallback? onOpenMenu;
 
   List<_BookingItem> get upcoming =>
       items.where((item) => item.group == 'upcoming').toList();
@@ -207,25 +214,7 @@ class _ClientBookings extends StatelessWidget {
                   const Expanded(
                     child: BrandHeader(),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => AppSettingsPage(home: home),
-                      ),
-                    ),
-                    icon: const Icon(
-                      Icons.settings_outlined,
-                      color: LensColors.cream,
-                    ),
-                  ),
-                  if (home.on('notifications'))
-                    IconButton(
-                      onPressed: () => openNotifications(context, home),
-                      icon: const Icon(
-                        Icons.notifications_none_rounded,
-                        color: LensColors.cream,
-                      ),
-                    ),
+                  LensHeaderActions(home: home, onOpenMenu: onOpenMenu),
                 ],
               ),
             ),
@@ -636,8 +625,8 @@ class _ClientCard extends StatelessWidget {
       _toast(context, 'No phone number is available for this creator.');
       return;
     }
-    final opened = await ContactLaunch.open(ContactLaunch.tel(item.phone!));
-    if (!opened && context.mounted) {
+    final opened = await ContactLaunch.confirmAndCall(context, item.phone);
+    if (opened == false && context.mounted) {
       _toast(context, 'Could not open the phone app.');
     }
   }
@@ -793,7 +782,7 @@ class _ClientCard extends StatelessWidget {
   }
 
   void _openVendor(BuildContext context) {
-    openVendorProfile(context, vendor, home, booked: true);
+    openVendorProfile(context, vendor, home, booked: item.unlocksContact);
   }
 
   Future<void> _openProject(BuildContext context) async {
@@ -2051,8 +2040,8 @@ class _VendorCard extends StatelessWidget {
       _toast(context, 'No phone number is available for this client.');
       return;
     }
-    final opened = await ContactLaunch.open(ContactLaunch.tel(item.phone!));
-    if (!opened && context.mounted) {
+    final opened = await ContactLaunch.confirmAndCall(context, item.phone);
+    if (opened == false && context.mounted) {
       _toast(context, 'Could not open the phone app.');
     }
   }
@@ -2131,9 +2120,9 @@ class _VendorCard extends StatelessWidget {
             children: [
               _VendorPhoto(
                 url: item.photo,
-                size: narrow ? 48 : 52,
+                size: narrow ? 52 : 58,
                 initials: _clientCard.initials,
-                radius: 14,
+                radius: 99,
               ),
               SizedBox(width: narrow ? 10 : 12),
               Expanded(
@@ -2471,6 +2460,26 @@ class _BookingItem {
     return '';
   }
 
+  static String? _photoOf(Map<String, dynamic> json, Map<String, dynamic>? vendorJson) {
+    final clientJson = json['client'] is Map
+        ? Map<String, dynamic>.from(json['client'] as Map)
+        : null;
+    for (final raw in [
+      json['photo'],
+      clientJson?['avatar'],
+      clientJson?['avatar_url'],
+      clientJson?['profile_photo_url'],
+      vendorJson?['profile_photo_url'],
+      vendorJson?['cover_url'],
+    ]) {
+      final value = raw?.toString().trim() ?? '';
+      if (value.isNotEmpty && value.toLowerCase() != 'null') {
+        return value;
+      }
+    }
+    return null;
+  }
+
   factory _BookingItem.fromJson(Map<String, dynamic> json) {
     final status = json['status']?.toString() ?? '';
     final group = json['group']?.toString() ?? _groupFor(status);
@@ -2497,9 +2506,7 @@ class _BookingItem {
           : double.tryParse('${json['total']}') ?? 0,
       counterpart: json['counterpart']?.toString() ?? '',
       role: json['role']?.toString() ?? json['vendor_type']?.toString() ?? '',
-      photo:
-          json['photo']?.toString() ??
-          vendorJson?['profile_photo_url']?.toString(),
+      photo: _BookingItem._photoOf(json, vendorJson),
       projectName: _BookingItem._projectNameOf(json),
       vendorId: json['vendor_id'] is int
           ? json['vendor_id'] as int
@@ -2645,8 +2652,27 @@ class _BookingItem {
     );
   }
 
+  /// Matches backend Booking::contactUnlockStatuses — cancel / deliver / approve / complete hide contact.
+  bool get unlocksContact {
+    const closed = {
+      'cancelled',
+      'rejected',
+      'failed',
+      'refunded',
+      'delivered',
+      'approved',
+      'completed',
+    };
+    return status.isNotEmpty && !closed.contains(status);
+  }
+
+  bool get _disputeOpen {
+    final state = dispute?['status']?.toString();
+    return status == 'disputed' || state == 'open' || state == 'reviewing';
+  }
+
   (Color, Color) get badgeColors {
-    if (status == 'disputed' || dispute != null) {
+    if (_disputeOpen) {
       return (LensColors.primary, LensColors.primary);
     }
     return switch (group) {
@@ -2671,7 +2697,12 @@ class _BookingItem {
     return switch (group) {
       'canceled' => 'Canceled',
       'completed' => 'Completed',
-      _ => status == 'pending' ? 'Pending' : 'Confirmed',
+      _ => switch (status) {
+          'pending' => 'Pending',
+          'in_progress' => 'In progress',
+          'in_revision' => 'In revision',
+          _ => 'Confirmed',
+        },
     };
   }
 
@@ -2805,6 +2836,7 @@ List<_BookingItem> _demoVendor() {
       total: 1980,
       counterpart: 'Sarah Bennett',
       role: 'Client',
+      photo: 'https://lensapp.org/branding/hero-egypt-creators.jpg',
       clientId: 10,
       phone: '01011112233',
       whatsapp: '01011112233',
@@ -2834,6 +2866,7 @@ List<_BookingItem> _demoVendor() {
       total: 1980,
       counterpart: 'Sarah Bennett',
       role: 'Client',
+      photo: 'https://lensapp.org/branding/hero-egypt-creators.jpg',
     ),
   ];
 }

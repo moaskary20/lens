@@ -55,8 +55,10 @@ class FavoriteResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('user.name')->label('Client')->searchable(),
+                TextColumn::make('user.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.email')->label('Email')->searchable(),
                 TextColumn::make('vendor.display_name')->label('Vendor')->searchable(),
+                TextColumn::make('vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vendor.vendorType.name_en')->label('Type'),
                 TextColumn::make('created_at')->label('Saved')->since()->sortable(),
             ])

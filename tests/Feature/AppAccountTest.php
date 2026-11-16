@@ -205,6 +205,14 @@ class AppAccountTest extends TestCase
         $vendor = Vendor::query()->where('display_name', 'Fahad Studio Light')->firstOrFail();
         $headers = ['X-Lens-Client' => 'vendor@lens.app', 'Accept' => 'application/json'];
 
+        // Ensure identity media paths resolve for the profile API (same disk admin reads).
+        Storage::disk('public')->put('vendors/ids/fahad-nid.jpg', 'nid');
+        if (blank($vendor->national_id_image)) {
+            $vendor->forceFill(['national_id_image' => 'vendors/ids/fahad-nid.jpg'])->save();
+        } elseif (! Storage::disk('public')->exists(ltrim((string) $vendor->national_id_image, '/'))) {
+            Storage::disk('public')->put(ltrim((string) $vendor->national_id_image, '/'), 'nid');
+        }
+
         $profile = $this->withHeaders($headers)
             ->getJson('/api/app/account/profile')
             ->assertOk()
@@ -292,8 +300,18 @@ class AppAccountTest extends TestCase
         $this->assertNotEmpty($vendor->cover_image);
         $this->assertNotEmpty($vendor->national_id_image);
         $this->assertNotEmpty($vendor->profile_photo);
+        $this->assertTrue(Storage::disk('public')->exists($vendor->cover_image));
+        $this->assertTrue(Storage::disk('public')->exists($vendor->national_id_image));
+        $this->assertTrue(Storage::disk('public')->exists($vendor->profile_photo));
         $this->assertNotEmpty($vendor->user?->fresh()->avatar);
         $this->assertNotEmpty($vendor->user?->fresh()->avatarUrl());
+        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->cover_image));
+        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->national_id_image));
+
+        // Broken leftovers ("0") must not count as stored media for app/admin.
+        $vendor->forceFill(['cover_image' => '0', 'national_id_image' => '0'])->save();
+        $this->assertFalse(\App\Support\VendorAppProfile::hasStoredMedia($vendor->fresh()->cover_image));
+        $this->assertNull(\App\Support\VendorAppProfile::publicUrl($vendor->fresh()->cover_image));
 
         $this->actingAs(User::query()->where('email', 'admin@lens.app')->firstOrFail())
             ->get('/admin/vendors/'.$vendor->id.'/edit')
@@ -306,10 +324,11 @@ class AppAccountTest extends TestCase
             ->assertSee('Gouna editorial')
             ->assertSee('National ID card')
             ->assertSee('Cover image')
-            ->assertSee('Zamalek, Cairo')
-            ->assertSee('Instagram')
-            ->assertSee('TikTok')
-            ->assertSee('Facebook');
+            ->assertSee('Zamalek, Cairo');
+
+        // Social follower fields are admin-visible for bloggers/instructors only.
+        $this->assertSame('https://instagram.com/fahadlight', $vendor->instagram);
+        $this->assertSame(150000, (int) $vendor->instagram_followers);
     }
 
     public function test_client_and_vendor_can_read_wallet_payload(): void

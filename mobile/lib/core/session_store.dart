@@ -39,7 +39,7 @@ class SessionAccount {
       cityId: json['city_id'] is int ? json['city_id'] as int : int.tryParse('${json['city_id']}'),
       cityName: json['city']?.toString(),
       locale: json['locale']?.toString() == 'ar' ? 'ar' : 'en',
-      isActive: json['is_active'] != false,
+      isActive: _asActive(json['is_active']),
       joinedAt: json['joined_at']?.toString(),
     );
   }
@@ -84,6 +84,20 @@ class SessionAccount {
       'is_active': isActive,
       'joined_at': joinedAt,
     };
+  }
+
+  static bool _asActive(dynamic value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is num) {
+      return value != 0;
+    }
+    final raw = value?.toString().trim().toLowerCase() ?? '';
+    if (raw.isEmpty) {
+      return true;
+    }
+    return raw != '0' && raw != 'false' && raw != 'inactive' && raw != 'no';
   }
 
   SessionAccount copyWith({
@@ -139,7 +153,9 @@ class SessionStore extends ChangeNotifier {
   String? get email => _account?.email;
   String get locale => _account?.locale ?? _locale;
   bool get onboardingDone => _onboardingDone;
-  bool get shouldOpenHome => _account != null || _onboardingDone;
+  /// Signed-in users go straight to home. Guests who finished onboarding
+  /// land on Login (not AppShell) on the next cold start.
+  bool get shouldOpenHome => _account != null;
 
   Future<void> restore() {
     return _restoreFuture ??= _restoreFromDisk();
@@ -225,6 +241,24 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loginWithFacebook({
+    required String accessToken,
+    String role = 'client',
+  }) async {
+    if (!LensConfig.useNetwork) {
+      throw Exception('Facebook sign-in needs network.');
+    }
+    final payload = await _api.postJson('/app/auth/facebook', {
+      'access_token': accessToken,
+      'role': role == 'vendor' ? 'vendor' : 'client',
+    });
+    _account = SessionAccount.fromJson(payload);
+    _locale = _account?.locale ?? 'en';
+    _onboardingDone = true;
+    await _persist();
+    notifyListeners();
+  }
+
   Future<void> register({
     required String name,
     required String email,
@@ -256,15 +290,14 @@ class SessionStore extends ChangeNotifier {
       await _persist();
       notifyListeners();
     } on ApiException {
-      _account = SessionAccount(name: name.trim(), email: email.trim(), role: role);
-      _onboardingDone = true;
-      await _persist();
-      notifyListeners();
+      // Surface API validation/network errors to the register screen — do not fake success.
+      rethrow;
     }
   }
 
   Future<void> signOut() async {
     _account = null;
+    // Keep onboardingDone so relaunch shows Login, not the intro slides again.
     BookedVendorsStore.instance.clear();
     await _persist();
     notifyListeners();
@@ -276,6 +309,29 @@ class SessionStore extends ChangeNotifier {
     _onboardingDone = true;
     await _persist();
     notifyListeners();
+  }
+
+  /// Pull the latest account payload (including `is_active`) from the API.
+  Future<void> refreshProfile() async {
+    if (!LensConfig.useNetwork || _account == null || isGuest) {
+      return;
+    }
+    try {
+      final payload = await _api.getJson('/app/account/profile');
+      final next = SessionAccount.fromJson(payload);
+      _account = next.copyWith(
+        vendorId: next.vendorId ?? _account?.vendorId,
+        vendorName: next.vendorName ?? _account?.vendorName,
+        avatarUrl: (next.avatarUrl != null && next.avatarUrl!.isNotEmpty)
+            ? next.avatarUrl
+            : _account?.avatarUrl,
+      );
+      _locale = _account?.locale ?? _locale;
+      await _persist();
+      notifyListeners();
+    } catch (_) {
+      // Keep the cached session if the profile endpoint is offline.
+    }
   }
 
   Future<void> setLocale(String value) async {

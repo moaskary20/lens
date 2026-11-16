@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/features/auth/forgot_password_page.dart';
 import 'package:lens/features/auth/role_choice_page.dart';
 import 'package:lens/features/auth/user_register_page.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
@@ -15,12 +17,14 @@ class LoginView extends StatefulWidget {
     this.startInRegister = false,
     this.bootstrap = const {},
     this.onSuccess,
+    this.onGuest,
   });
 
   final String intendedRole;
   final bool startInRegister;
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onSuccess;
+  final VoidCallback? onGuest;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -85,6 +89,40 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 
+  Future<void> _forgotPassword() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => ForgotPasswordPage(initialEmail: _email.text.trim()),
+      ),
+    );
+    if (!mounted || email == null || email.isEmpty) {
+      return;
+    }
+    setState(() {
+      _register = false;
+      _email.text = email;
+      _password.clear();
+      _error = null;
+    });
+  }
+
+  Future<void> _joinAsGuest() async {
+    if (_busy) {
+      return;
+    }
+    await SessionStore.instance.signOut();
+    if (!mounted) {
+      return;
+    }
+    if (widget.onGuest != null) {
+      widget.onGuest!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
   static bool _googleReady = false;
 
   Future<void> _ensureGoogle() async {
@@ -120,6 +158,52 @@ class _LoginViewState extends State<LoginView> {
       }
     } catch (error) {
       setState(() => _error = error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _continueWithFacebook() async {
+    if (_busy) {
+      return;
+    }
+    if (!LensConfig.facebookLoginConfigured) {
+      setState(() {
+        _error = 'Facebook login is not configured yet. Add FACEBOOK_APP_ID to the app build.';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await FacebookAuth.instance.login(
+        permissions: const ['email', 'public_profile'],
+      );
+      if (result.status == LoginStatus.cancelled) {
+        return;
+      }
+      if (result.status != LoginStatus.success || result.accessToken == null) {
+        throw Exception(result.message?.isNotEmpty == true
+            ? result.message!
+            : 'Facebook sign-in failed.');
+      }
+      final token = result.accessToken!.tokenString;
+      if (token.isEmpty) {
+        throw Exception('Facebook did not return an access token.');
+      }
+      await SessionStore.instance.loginWithFacebook(accessToken: token, role: _role);
+      widget.onSuccess?.call();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', '');
+      });
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -245,7 +329,19 @@ class _LoginViewState extends State<LoginView> {
                   label: _register ? 'Create an Account' : 'Sign In',
                   onPressed: _busy ? null : _submit,
                 ),
-                const SizedBox(height: 22),
+                if (!_register) ...[
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : _forgotPassword,
+                      child: const Text(
+                        'Forgot password?',
+                        style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
                 const Row(
                   children: [
                     Expanded(child: Divider(color: Color(0xFF2A2A2E))),
@@ -259,12 +355,26 @@ class _LoginViewState extends State<LoginView> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: _social(icon: Icons.apple, label: 'Continue with Apple', onTap: () => _soon('Apple sign in'))),
-                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _social(
+                        icon: Icons.facebook_rounded,
+                        label: 'Facebook',
+                        onTap: _busy ? () {} : _continueWithFacebook,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _social(
+                        icon: Icons.apple,
+                        label: 'Apple',
+                        onTap: () => _soon('Apple sign in'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: _social(
                         leading: const Text('G', style: TextStyle(color: Color(0xFF4285F4), fontWeight: FontWeight.w800, fontSize: 18)),
-                        label: 'Continue with Google',
+                        label: 'Google',
                         onTap: _busy ? () {} : _continueWithGoogle,
                       ),
                     ),
@@ -284,11 +394,18 @@ class _LoginViewState extends State<LoginView> {
                     _openRoleChoice();
                   },
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 22),
                 Center(
                   child: TextButton(
-                    onPressed: () => _soon('Password reset'),
-                    child: const Text('Forgot password?', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14)),
+                    onPressed: _busy ? null : _joinAsGuest,
+                    child: const Text(
+                      'Join as guest',
+                      style: TextStyle(
+                        color: Color(0xFFC4BFB7),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -391,16 +508,21 @@ class _LoginViewState extends State<LoginView> {
           side: const BorderSide(color: Color(0xFF2A2A2E)),
           backgroundColor: const Color(0xE6121214),
           shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) Icon(icon, size: 18),
+            if (icon != null) Icon(icon, size: 16),
             if (leading != null) leading,
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             Flexible(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

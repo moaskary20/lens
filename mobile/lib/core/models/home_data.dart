@@ -17,10 +17,12 @@ class HomeData {
     this.favoriteIds = const [],
     this.filterCatalog = const [],
     this.cities = const [],
+    this.governorates = const [],
     this.banks = const [],
     this.telecomWallets = const [],
     this.vendorRegister = const [],
     this.policyPages = const [],
+    this.slides = const [],
     this.voiceInput = true,
     this.moodboardMode = 'after_payment',
   });
@@ -62,6 +64,7 @@ class HomeData {
           .map((item) => FilterGroupItem.fromJson(Map<String, dynamic>.from(item)))
           .toList(),
       cities: (json['cities'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
+      governorates: (json['governorates'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
       banks: (json['banks'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
       telecomWallets: (json['telecom_wallets'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
       vendorRegister: (json['vendor_register'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
@@ -69,6 +72,11 @@ class HomeData {
           .whereType<Map>()
           .map((item) => PolicyPageItem.fromJson(Map<String, dynamic>.from(item)))
           .where((item) => item.slug.isNotEmpty && item.title.isNotEmpty)
+          .toList(),
+      slides: (json['slides'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map((item) => HomeSlide.fromJson(Map<String, dynamic>.from(item)))
+          .where((item) => item.image.isNotEmpty && item.title.isNotEmpty)
           .toList(),
       voiceInput: json['voice_input_enabled'] != false,
       moodboardMode: json['moodboard_mode']?.toString() ?? 'after_payment',
@@ -89,10 +97,13 @@ class HomeData {
   final List<int> favoriteIds;
   final List<FilterGroupItem> filterCatalog;
   final List<Map<String, dynamic>> cities;
+  /// All active Egyptian governorates (registration / edit profile).
+  final List<Map<String, dynamic>> governorates;
   final List<Map<String, dynamic>> banks;
   final List<Map<String, dynamic>> telecomWallets;
   final List<Map<String, dynamic>> vendorRegister;
   final List<PolicyPageItem> policyPages;
+  final List<HomeSlide> slides;
   final bool voiceInput;
   final String moodboardMode;
 
@@ -103,10 +114,34 @@ class HomeData {
   Map<String, dynamic> get registerCatalog => {
         'vendor_types': vendorTypes.map((item) => {'slug': item.slug, 'label': item.label}).toList(),
         'cities': cities,
+        'governorates': governorates.isNotEmpty ? governorates : cities,
         'banks': banks,
         'telecom_wallets': telecomWallets,
         'vendor_register': vendorRegister,
       };
+}
+
+class HomeSlide {
+  const HomeSlide({
+    required this.image,
+    required this.kicker,
+    required this.title,
+    required this.body,
+  });
+
+  factory HomeSlide.fromJson(Map<String, dynamic> json) {
+    return HomeSlide(
+      image: json['image']?.toString() ?? '',
+      kicker: json['kicker']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      body: json['body']?.toString() ?? '',
+    );
+  }
+
+  final String image;
+  final String kicker;
+  final String title;
+  final String body;
 }
 
 class PolicyPageItem {
@@ -307,16 +342,33 @@ class VendorCard {
       fullDayPrice: json['full_day_price'] == null ? null : _asDouble(json['full_day_price']),
       hourlyPrice: json['hourly_price'] == null ? null : _asDouble(json['hourly_price']),
       perVideoPrice: json['per_video_price'] == null ? null : _asDouble(json['per_video_price']),
-      instagramFollowers: json['instagram_followers'] == null
-          ? socialFollowers('instagram')
-          : _asInt(json['instagram_followers']),
-      tiktokFollowers: json['tiktok_followers'] == null
-          ? socialFollowers('tiktok')
-          : _asInt(json['tiktok_followers']),
-      facebookFollowers: json['facebook_followers'] == null
-          ? socialFollowers('facebook')
-          : _asInt(json['facebook_followers']),
+      instagramFollowers: _followersForType(json, socialFollowers, 'instagram'),
+      tiktokFollowers: _followersForType(json, socialFollowers, 'tiktok'),
+      facebookFollowers: _followersForType(json, socialFollowers, 'facebook'),
     );
+  }
+
+  static int? _followersForType(
+    Map<String, dynamic> json,
+    int? Function(String key) socialFollowers,
+    String network,
+  ) {
+    final slug = (json['vendor_type'] ?? json['vendor_type_slug'] ?? '').toString().toLowerCase();
+    const followersOnly = {
+      'bloggers',
+      'blogger',
+      'instructor',
+      'instructors',
+      'influencer',
+      'influencers',
+    };
+    if (json['show_followers'] == false || !followersOnly.contains(slug)) {
+      return null;
+    }
+    if (json['${network}_followers'] == null) {
+      return socialFollowers(network);
+    }
+    return _asInt(json['${network}_followers']);
   }
 
   final int id;

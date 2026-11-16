@@ -11,6 +11,7 @@ import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/home/ai_search_page.dart';
 import 'package:lens/features/home/category_list_page.dart';
 import 'package:lens/features/home/home_categories_section.dart';
+import 'package:lens/features/home/home_hero_slider.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/filter_page.dart';
 import 'package:lens/features/home/inbox.dart';
@@ -40,6 +41,8 @@ class HomePage extends StatelessWidget {
           SliverToBoxAdapter(
             child: _SearchBar(data: data, onOpenSearch: onOpenSearch),
           ),
+          if (data.slides.isNotEmpty)
+            SliverToBoxAdapter(child: HomeHeroSlider(slides: data.slides)),
           if (data.on('ai_assistant'))
             SliverToBoxAdapter(child: _AiBanner(data: data)),
           SliverToBoxAdapter(
@@ -277,7 +280,7 @@ class _AiBanner extends StatelessWidget {
           ),
         ),
         child: SizedBox(
-          height: 120 * scale,
+          height: 128 * scale,
           child: Stack(
             alignment: Alignment.centerLeft,
             children: [
@@ -303,15 +306,15 @@ class _AiBanner extends StatelessWidget {
                               height: 1.15,
                             ),
                           ),
-                          SizedBox(height: 12 * scale),
+                          SizedBox(height: 20 * scale),
                           Text(
                             data.aiHelper,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: const Color(0xFFE2E2E2),
-                              fontSize: 18 * scale,
-                              height: 1.15,
+                              fontSize: 20 * scale,
+                              height: 1.35,
                             ),
                           ),
                         ],

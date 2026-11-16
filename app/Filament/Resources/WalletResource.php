@@ -83,6 +83,7 @@ class WalletResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('user.name')->label('User')->searchable()->sortable(),
+                TextColumn::make('user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user.role')->label('Role')->badge(),
                 TextColumn::make('available')->label('Available / balance')->money(Finance::currency())->sortable(),
                 TextColumn::make('pending')->label('Pending')->money(Finance::currency())->sortable(),

@@ -60,9 +60,9 @@ class VendorOnboardingTest extends TestCase
         $cityId = Vendor::query()->where('display_name', 'Fahad Studio Light')->value('city_id');
 
         $cases = [
-            'videographer' => ['Video quality & formats', 'Video gear', 'Delivery formats', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'videographer' => ['Camera type', 'Lights', 'Lenses', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'reels' => ['Mobile reel setup', 'TikTok sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'model' => ['Gender', 'Category', 'Height (cm)', 'Sizes (tops, waist, shoes)', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'model' => ['Gender', 'Category', 'Height (cm)', 'Shoes (EU)', 'Sizes (tops, waist)', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'ugc' => ['Category / Niche', 'Content type & capabilities', 'Short-form UGC samples', 'Price per video'],
             'food_stylist' => ['Expertise & styling', 'Add-on notes', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
         ];
@@ -135,7 +135,7 @@ class VendorOnboardingTest extends TestCase
         $this->assertEqualsCanonicalizing(['wedding', 'corporate'], $vendor->specialties);
         $this->assertSame('Sony A7 IV', $vendor->extras['camera_type']);
         $this->assertSame(
-            ['Camera type', 'Lenses available', 'Lighting gear', 'Photo extras'],
+            ['Camera type', 'Lenses available', 'Lighting gear', 'Equipments extras'],
             collect(VendorProfile::presentFreeTextGear($vendor))->pluck('label')->all(),
         );
         $this->assertTrue(Portfolio::query()->where('vendor_id', $vendor->id)->where('title', 'AlUla campaign')->exists());
@@ -154,7 +154,7 @@ class VendorOnboardingTest extends TestCase
         $this->assertTrue(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_type'));
         $this->assertFalse(VendorProfile::filterProfileGroups('photographer')->contains('slug', 'studio_type'));
         $this->assertFalse(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_hourly'));
-        $this->assertSame('Video gear', VendorProfile::freeTextGearFieldsFor('videographer')['video_gear']);
+        $this->assertSame('Lights', VendorProfile::freeTextGearFieldsFor('videographer')['video_gear']);
         $this->assertSame('Features & equipment', VendorProfile::freeTextGearFieldsFor('studio')['studio_features']);
 
         $photographer = VendorType::query()->where('slug', 'photographer')->firstOrFail();

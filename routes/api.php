@@ -16,7 +16,10 @@ Route::get('app/vendors/{vendor}', [AppController::class, 'show']);
 
 Route::post('app/auth/login', [AuthController::class, 'login']);
 Route::post('app/auth/google', [AuthController::class, 'google']);
+Route::post('app/auth/facebook', [AuthController::class, 'facebook']);
 Route::post('app/auth/register', [AuthController::class, 'register']);
+Route::post('app/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('app/auth/reset-password', [AuthController::class, 'resetPassword']);
 Route::get('app/auth/me', [AuthController::class, 'me']);
 Route::get('app/bookings', [AuthController::class, 'bookings']);
 Route::get('app/account/payment-methods', [AccountController::class, 'paymentMethods']);
@@ -29,7 +32,11 @@ Route::get('app/account/settings', [AccountController::class, 'settings']);
 Route::post('app/account/settings', [AccountController::class, 'updateSettings']);
 Route::get('app/account/profile', [AccountController::class, 'profile']);
 Route::get('app/account/wallet', [AccountController::class, 'wallet']);
+Route::get('app/account/wallet/withdrawals', [AccountController::class, 'withdrawals']);
+Route::post('app/account/wallet/withdraw', [AccountController::class, 'requestWithdrawal']);
 Route::post('app/account/profile', [AccountController::class, 'updateProfile']);
+Route::get('app/issues', [IssueController::class, 'index']);
+Route::get('app/issues/{issue}', [IssueController::class, 'show']);
 Route::post('app/issues', [IssueController::class, 'store']);
 Route::get('app/account/projects', [AccountController::class, 'projects']);
 Route::get('app/account/availability', [AccountController::class, 'availabilities']);
@@ -73,6 +80,7 @@ Route::prefix('search')->group(function (): void {
     Route::post('assistant/chat', [SearchController::class, 'chat']);
     Route::post('assistant', [SearchController::class, 'assistant']);
     Route::get('recommendations', [SearchController::class, 'recommendations']);
+    Route::post('moodboard', [SearchController::class, 'moodboardPreview']);
 });
 
 Route::post('bookings/{booking}/moodboard', [SearchController::class, 'moodboard']);

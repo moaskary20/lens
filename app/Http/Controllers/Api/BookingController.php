@@ -7,8 +7,10 @@ use App\Models\Booking;
 use App\Models\City;
 use App\Models\Coupon;
 use App\Models\Vendor;
+use App\Models\VendorAvailability;
 use App\Models\Dispute;
 use App\Services\BookingWorkflow;
+use App\Services\MoodboardService;
 use App\Services\CancellationService;
 use App\Services\DeliveryService;
 use App\Services\DisputeService;
@@ -104,12 +106,14 @@ class BookingController extends Controller
             'package_type' => ['required', 'string', 'max:64'],
             'session_price' => ['required', 'numeric', 'min:1'],
             'scheduled_at' => ['nullable', 'date'],
+            'availability_id' => ['nullable', 'integer', 'exists:vendor_availabilities,id'],
             'duration_hours' => ['nullable', 'numeric', 'min:1'],
             'payment_method' => ['required', Rule::in(['card', 'wallet', 'paypal'])],
             'payment_details' => ['nullable', 'array'],
             'promo_code' => ['nullable', 'string', 'max:40'],
             'project_details' => ['nullable', 'array'],
             'notes' => ['nullable', 'string'],
+            'generate_moodboard' => ['nullable', 'boolean'],
         ]);
 
         $user = AppClient::requireUser();
@@ -123,6 +127,18 @@ class BookingController extends Controller
                 'errors' => ['vendor_id' => ['This vendor is pending verification and cannot receive bookings.']],
             ], 422);
         }
+
+        $slot = null;
+        if (! empty($data['availability_id'])) {
+            $slot = VendorAvailability::query()->find($data['availability_id']);
+            if (! $slot || (int) $slot->vendor_id !== (int) $vendor->id || $slot->status !== 'open') {
+                return response()->json([
+                    'message' => 'That calendar slot is no longer available.',
+                    'errors' => ['availability_id' => ['That calendar slot is no longer available.']],
+                ], 422);
+            }
+        }
+
         $city = $this->cityFromLocation($data['location_text']) ?? $vendor->city;
         $travel = $this->travelFee($vendor, $city);
         $coupon = $this->couponFromCode($data['promo_code'] ?? null);
@@ -144,13 +160,16 @@ class BookingController extends Controller
             ], 422);
         }
 
+        $scheduledAt = $data['scheduled_at'] ?? $slot?->starts_at ?? now()->addDays(7);
+
         $booking = Booking::query()->create([
             'reference' => $this->nextReference(),
             'client_id' => $user->id,
             'vendor_id' => $vendor->id,
             'city_id' => $city?->id,
             'status' => 'pending',
-            'scheduled_at' => $data['scheduled_at'] ?? now()->addDays(7),
+            'availability_id' => $slot?->id,
+            'scheduled_at' => $scheduledAt,
             'duration_hours' => $data['duration_hours'] ?? null,
             'package_type' => $data['package_type'],
             'location_text' => $data['location_text'],
@@ -171,16 +190,45 @@ class BookingController extends Controller
 
         app(PromoService::class)->applyToBooking($booking, $coupon, consume: true);
 
+        $moodboard = null;
+        $wantMoodboard = (bool) ($data['generate_moodboard'] ?? false)
+            || app(MoodboardService::class)->shouldGenerateAfterPayment();
+        if ($wantMoodboard) {
+            try {
+                $moodboard = app(MoodboardService::class)->generateForBooking(
+                    $booking->fresh(['vendor.vendorType']),
+                    $data['client_brief'] ?? null,
+                );
+            } catch (\Throwable) {
+                // Booking must succeed even if moodboard generation fails.
+            }
+        }
+
         return response()->json([
             'id' => $booking->id,
             'reference' => $booking->reference,
             'status' => $booking->status,
+            'availability_id' => $booking->availability_id,
             'project_name' => $booking->project_name,
             'package_type' => $booking->package_type,
             'session_price' => (float) $booking->session_price,
             'total_paid' => (float) $booking->total_paid,
             'payment_method' => $booking->payment_method,
             'location_text' => $booking->location_text,
+            'moodboard' => $moodboard ? [
+                'id' => $moodboard->id,
+                'provider' => $moodboard->provider,
+                'brief' => $moodboard->brief,
+                'payload' => $moodboard->payload,
+                'title' => $moodboard->payload['title'] ?? null,
+                'style' => $moodboard->payload['style'] ?? null,
+                'mood' => $moodboard->payload['mood'] ?? null,
+                'visual_direction' => $moodboard->payload['visual_direction'] ?? null,
+                'colors' => $moodboard->payload['colors'] ?? [],
+                'shot_list' => $moodboard->payload['shot_list'] ?? [],
+                'script' => $moodboard->payload['script'] ?? null,
+                'music_tone' => $moodboard->payload['music_tone'] ?? null,
+            ] : null,
         ], 201);
     }
 

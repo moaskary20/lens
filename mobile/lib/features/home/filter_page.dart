@@ -66,14 +66,34 @@ class CategoryFilters {
   ];
 
   static const ageBands = ['9 - 17', '18 - 25', '26 - 35', '36 - 50', '50+'];
+  static const kidsAgeBands = [
+    '1 year',
+    '2 years',
+    '3 years',
+    '4 years',
+    '5 years',
+    '6 years',
+    '9 - 17',
+  ];
 
   static const heightBands = [
-    'Under 160',
+    '70 - 90',
+    '90 - 110',
+    '110 - 130',
+    '130 - 150',
+    '150 - 160',
     '160 - 170',
     '170 - 180',
     '180 - 190',
     '190 - 200',
     '200+',
+  ];
+  static const kidsHeightBands = [
+    '70 - 90',
+    '90 - 110',
+    '110 - 130',
+    '130 - 150',
+    '150 - 160',
   ];
 
   static const topSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -347,8 +367,6 @@ class CategoryFilters {
     cities: {'Cairo'},
     age: RangeValues(9, 50),
     height: RangeValues(160, 200),
-    tops: {'M'},
-    pants: {'32'},
     shoes: {'41'},
     price: RangeValues(500, 10000),
   );
@@ -507,28 +525,8 @@ class _FilterPageState extends State<FilterPage> {
   late CategoryFilters _filters;
   late String? _slug;
   late final TextEditingController _cityQuery;
-  final _open = <String>{
-    'category',
-    'service',
-    'type',
-    'age',
-    'height',
-    'size',
-    'location',
-    'price',
-    'studioSize',
-    'features',
-    'rating',
-    'availability',
-    'verified',
-    'niche',
-    'accent',
-    'followers',
-    'content',
-    'gender',
-    'ugcAge',
-    'language',
-  };
+  /// All filter groups start collapsed; tap a row to expand.
+  final _open = <String>{};
 
   String get _activeSlug => (_slug ?? widget.vendorTypeSlug ?? '').toLowerCase();
 
@@ -564,7 +562,7 @@ class _FilterPageState extends State<FilterPage> {
       return filters.copyWith(
         price: _clampRange(filters.price, 500, 10000),
         age: _clampRange(filters.age, 0, kids ? 17 : 60),
-        height: _clampRange(filters.height, kids ? 80 : 140, 210),
+        height: _clampRange(filters.height, kids ? 70 : 140, 210),
       );
     }
     if (_isUgc) {
@@ -664,7 +662,7 @@ class _FilterPageState extends State<FilterPage> {
     var count = 0;
     if (_filters.services.isNotEmpty) count += 1;
     if (_filters.cities.isNotEmpty) count += 1;
-    if (_filters.tops.isNotEmpty || _filters.pants.isNotEmpty || _filters.shoes.isNotEmpty) count += 1;
+    if (_filters.shoes.isNotEmpty) count += 1;
     if (_filters.equipment.isNotEmpty) count += 1;
     if (_filters.contentTypes.isNotEmpty) count += 1;
     if (_filters.accents.isNotEmpty) count += 1;
@@ -776,7 +774,7 @@ class _FilterPageState extends State<FilterPage> {
                       child: Column(
                         children: [
                           _rangeSlider(
-                            min: 9,
+                            min: _filters.gender == 'Kids' ? 1 : 9,
                             max: _filters.gender == 'Kids' ? 17 : 60,
                             values: _filters.age,
                             unitSuffix: ' yrs',
@@ -786,7 +784,7 @@ class _FilterPageState extends State<FilterPage> {
                             _labels(
                               'model_age',
                               _filters.gender == 'Kids'
-                                  ? const ['9 - 17']
+                                  ? CategoryFilters.kidsAgeBands
                                   : CategoryFilters.ageBands,
                             ),
                             _selectedAgeBands,
@@ -803,14 +801,19 @@ class _FilterPageState extends State<FilterPage> {
                       child: Column(
                         children: [
                           _rangeSlider(
-                            min: _filters.gender == 'Kids' ? 80 : 140,
+                            min: _filters.gender == 'Kids' ? 70 : 140,
                             max: 210,
                             values: _filters.height,
                             unitSuffix: ' cm',
                             onChanged: (value) => setState(() => _filters = _filters.copyWith(height: value)),
                           ),
                           _chips(
-                            _labels('model_height', CategoryFilters.heightBands),
+                            _labels(
+                              'model_height',
+                              _filters.gender == 'Kids'
+                                  ? CategoryFilters.kidsHeightBands
+                                  : CategoryFilters.heightBands,
+                            ),
                             _selectedHeightBands,
                             _selectHeightBand,
                           ),
@@ -819,35 +822,12 @@ class _FilterPageState extends State<FilterPage> {
                     ),
                     _section(
                       id: 'size',
-                      icon: Icons.checkroom_outlined,
-                      title: 'Size (Clothes & Shoes)',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _sizeRow(
-                            icon: Icons.checkroom_outlined,
-                            label: 'T-Shirt / Tops',
-                            options: _labels('model_tops', CategoryFilters.topSizes),
-                            selected: _filters.tops,
-                            onTap: (value) => _toggle(value, current: _filters.tops, apply: (next) => _filters = _filters.copyWith(tops: next)),
-                          ),
-                          const SizedBox(height: 14),
-                          _sizeRow(
-                            icon: Icons.accessibility_new_rounded,
-                            label: 'Pants / Bottoms (Waist)',
-                            options: _labels('model_pants', CategoryFilters.pantSizes),
-                            selected: _filters.pants,
-                            onTap: (value) => _toggle(value, current: _filters.pants, apply: (next) => _filters = _filters.copyWith(pants: next)),
-                          ),
-                          const SizedBox(height: 14),
-                          _sizeRow(
-                            icon: Icons.ice_skating_outlined,
-                            label: 'Shoes (EU)',
-                            options: _labels('model_shoes', CategoryFilters.shoeSizes),
-                            selected: _filters.shoes,
-                            onTap: (value) => _toggle(value, current: _filters.shoes, apply: (next) => _filters = _filters.copyWith(shoes: next)),
-                          ),
-                        ],
+                      icon: Icons.ice_skating_outlined,
+                      title: 'Shoes (EU)',
+                      child: _chips(
+                        _labels('model_shoes', CategoryFilters.shoeSizes),
+                        _filters.shoes,
+                        (value) => _toggle(value, current: _filters.shoes, apply: (next) => _filters = _filters.copyWith(shoes: next)),
                       ),
                     ),
                   ] else
@@ -855,11 +835,11 @@ class _FilterPageState extends State<FilterPage> {
                       id: 'service',
                       icon: Icons.person_outline,
                       title: 'Service Type',
-                      child: _chips(
-                        CategoryFilters.serviceOptions,
-                        _filters.services,
-                        (value) => _toggle(value, current: _filters.services, apply: (next) => _filters = _filters.copyWith(services: next)),
-                        showChevron: true,
+                      child: _multiDropdownField(
+                        hint: 'Service Type',
+                        options: CategoryFilters.serviceOptions,
+                        selected: _filters.services,
+                        apply: (next) => _filters = _filters.copyWith(services: next),
                       ),
                     ),
                   if (!_isUgc && !_isFood) ...[
@@ -873,10 +853,11 @@ class _FilterPageState extends State<FilterPage> {
                           _citySearch(),
                           const SizedBox(height: 12),
                         ],
-                        _chips(
-                          _visibleCities,
-                          _filters.cities,
-                          (value) => _toggle(value, current: _filters.cities, apply: (next) => _filters = _filters.copyWith(cities: next)),
+                        _multiDropdownField(
+                          hint: 'Location',
+                          options: _visibleCities,
+                          selected: _filters.cities,
+                          apply: (next) => _filters = _filters.copyWith(cities: next),
                         ),
                       ],
                     ),
@@ -1178,17 +1159,29 @@ class _FilterPageState extends State<FilterPage> {
     });
   }
 
-  Set<String> get _selectedAgeBands => switch ((_filters.age.start.round(), _filters.age.end.round())) {
-        (9, 17) => {'9 - 17'},
-        (18, 25) => {'18 - 25'},
-        (26, 35) => {'26 - 35'},
-        (36, 50) => {'36 - 50'},
-        (50, 60) => {'50+'},
-        _ => {},
-      };
+  Set<String> get _selectedAgeBands {
+    final start = _filters.age.start.round();
+    final end = _filters.age.end.round();
+    if (start == end && start >= 1 && start <= 6) {
+      return {'$start year${start == 1 ? '' : 's'}'};
+    }
+    return switch ((start, end)) {
+      (9, 17) => {'9 - 17'},
+      (18, 25) => {'18 - 25'},
+      (26, 35) => {'26 - 35'},
+      (36, 50) => {'36 - 50'},
+      (50, 60) => {'50+'},
+      _ => {},
+    };
+  }
 
   Set<String> get _selectedHeightBands => switch ((_filters.height.start.round(), _filters.height.end.round())) {
-        (140, 159) => {'Under 160'},
+        (70, 90) => {'70 - 90'},
+        (90, 110) => {'90 - 110'},
+        (110, 130) => {'110 - 130'},
+        (130, 150) => {'130 - 150'},
+        (150, 160) => {'150 - 160'},
+        (140, 159) => {'150 - 160'},
         (160, 170) => {'160 - 170'},
         (170, 180) => {'170 - 180'},
         (180, 190) => {'180 - 190'},
@@ -1198,14 +1191,25 @@ class _FilterPageState extends State<FilterPage> {
       };
 
   void _selectAgeBand(String value) {
-    final range = switch (value) {
-      '9 - 17' || 'Under 18' => const RangeValues(9, 17),
-      '18 - 25' => const RangeValues(18, 25),
-      '26 - 35' => const RangeValues(26, 35),
-      '36 - 50' => const RangeValues(36, 50),
-      '50+' => const RangeValues(50, 60),
-      _ => _filters.age,
+    final childYear = switch (value) {
+      '1 year' => 1,
+      '2 years' => 2,
+      '3 years' => 3,
+      '4 years' => 4,
+      '5 years' => 5,
+      '6 years' => 6,
+      _ => null,
     };
+    final range = childYear != null
+        ? RangeValues(childYear.toDouble(), childYear.toDouble())
+        : switch (value) {
+            '9 - 17' || 'Under 18' => const RangeValues(9, 17),
+            '18 - 25' => const RangeValues(18, 25),
+            '26 - 35' => const RangeValues(26, 35),
+            '36 - 50' => const RangeValues(36, 50),
+            '50+' => const RangeValues(50, 60),
+            _ => _filters.age,
+          };
     setState(() => _filters = _filters.copyWith(age: range));
   }
 
@@ -1301,7 +1305,11 @@ class _FilterPageState extends State<FilterPage> {
 
   void _selectHeightBand(String value) {
     final range = switch (value) {
-      'Under 160' => const RangeValues(140, 159),
+      '70 - 90' => const RangeValues(70, 90),
+      '90 - 110' => const RangeValues(90, 110),
+      '110 - 130' => const RangeValues(110, 130),
+      '130 - 150' => const RangeValues(130, 150),
+      '150 - 160' || 'Under 160' => const RangeValues(150, 160),
       '160 - 170' => const RangeValues(160, 170),
       '170 - 180' => const RangeValues(170, 180),
       '180 - 190' => const RangeValues(180, 190),
@@ -1349,10 +1357,11 @@ class _FilterPageState extends State<FilterPage> {
         id: 'location',
         icon: Icons.location_on_outlined,
         title: 'Egyptian Cities',
-        child: _chips(
-          _labels('food_cities', CategoryFilters.foodCities),
-          _filters.cities,
-          (value) => _toggleAll(value, allLabel: 'All Cities', current: _filters.cities, apply: (next) => _filters = _filters.copyWith(cities: next)),
+        child: _multiDropdownField(
+          hint: 'Egyptian Cities',
+          options: _labels('food_cities', CategoryFilters.foodCities),
+          selected: _filters.cities,
+          apply: (next) => _filters = _filters.copyWith(cities: next),
         ),
       ),
       _section(
@@ -1403,10 +1412,11 @@ class _FilterPageState extends State<FilterPage> {
         id: 'location',
         icon: Icons.location_city_outlined,
         title: 'City (Egypt)',
-        child: _chips(
-          _labels('ugc_cities', CategoryFilters.ugcCities),
-          _filters.cities,
-          (value) => _toggleAll(value, allLabel: 'All Cities', current: _filters.cities, apply: (next) => _filters = _filters.copyWith(cities: next)),
+        child: _multiDropdownField(
+          hint: 'City (Egypt)',
+          options: _labels('ugc_cities', CategoryFilters.ugcCities),
+          selected: _filters.cities,
+          apply: (next) => _filters = _filters.copyWith(cities: next),
         ),
       ),
       _section(
@@ -1591,9 +1601,9 @@ class _FilterPageState extends State<FilterPage> {
     var age = _filters.age;
     var height = _filters.height;
     if (option == 'Kids') {
-      age = const RangeValues(9, 17);
+      age = const RangeValues(1, 6);
       if (height.start >= 140) {
-        height = const RangeValues(80, 160);
+        height = const RangeValues(70, 130);
       }
     } else if (_filters.gender == 'Kids' || option == 'All') {
       if (age.end.round() <= 17) {
@@ -1910,6 +1920,165 @@ class _FilterPageState extends State<FilterPage> {
         ),
       ),
     );
+  }
+
+  Widget _multiDropdownField({
+    required String hint,
+    required List<String> options,
+    required Set<String> selected,
+    required void Function(Set<String> next) apply,
+  }) {
+    final labels = options.where(selected.contains).toList();
+    final summary = labels.isEmpty
+        ? ''
+        : labels.length <= 2
+            ? labels.join(', ')
+            : '${labels.take(2).join(', ')} +${labels.length - 2}';
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openMultiDropdown(
+          title: hint,
+          options: options,
+          selected: selected,
+          apply: apply,
+        ),
+        borderRadius: BorderRadius.circular(99),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+            filled: true,
+            fillColor: const Color(0xFF1A1B1F),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(99),
+              borderSide: const BorderSide(color: Color(0xFF2A2D34)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(99),
+              borderSide: const BorderSide(color: LensColors.primary),
+            ),
+          ),
+          child: Text(
+            summary.isEmpty ? hint : summary,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: summary.isEmpty ? const Color(0xFF8E8B84) : Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMultiDropdown({
+    required String title,
+    required List<String> options,
+    required Set<String> selected,
+    required void Function(Set<String> next) apply,
+  }) async {
+    var draft = {...selected};
+    final result = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF141518),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final height = MediaQuery.sizeOf(context).height * 0.72;
+            return SafeArea(
+              child: SizedBox(
+                height: height,
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3A3A3E),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(sheetContext, draft),
+                            child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          draft.isEmpty ? 'Select one or more' : '${draft.length} selected',
+                          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1, color: Color(0xFF2A2D34)),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: options.length,
+                        itemBuilder: (context, index) {
+                          final option = options[index];
+                          final on = draft.contains(option);
+                          return ListTile(
+                            onTap: () {
+                              setSheetState(() {
+                                if (on) {
+                                  draft = {...draft}..remove(option);
+                                } else {
+                                  draft = {...draft, option};
+                                }
+                              });
+                            },
+                            title: Text(
+                              option,
+                              style: TextStyle(
+                                color: on ? Colors.white : const Color(0xFFD0CBC3),
+                                fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                              ),
+                            ),
+                            trailing: Icon(
+                              on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                              color: on ? LensColors.primary : const Color(0xFF6F6C66),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (result != null) {
+      setState(() => apply(result));
+    }
   }
 
   Widget _chips(

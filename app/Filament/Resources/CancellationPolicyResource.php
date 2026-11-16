@@ -47,7 +47,7 @@ class CancellationPolicyResource extends Resource
     {
         return $schema->components([
             Section::make('Applied automatically on cancel')
-                ->description('Client and vendor cancel actions pick the first matching active tier by hours of notice. Vendor payout % is the net compensation already stated in the spec (commission already baked in).')
+                ->description('Client and vendor cancel actions pick the first matching active tier by hours of notice. On client cancel, Finance vendor commission % is always withheld from the booking amount first; refund/payout shares then fill the remainder.')
                 ->schema([
                 TextInput::make('name')->label('Tier name')->required(),
                 Select::make('actor')->label('Actor')->options([
@@ -59,7 +59,8 @@ class CancellationPolicyResource extends Resource
                 TextInput::make('client_refund_percent')->label('Client refund %')->numeric()->suffix('%'),
                 TextInput::make('vendor_payout_percent')->label('Vendor payout % (net)')->numeric()->suffix('%')
                     ->helperText('Already the net share. < 24h client cancel uses 80% = session minus the 20% commission.'),
-                TextInput::make('platform_fee_percent')->label('Platform fee %')->numeric()->suffix('%'),
+                TextInput::make('platform_fee_percent')->label('Platform fee %')->numeric()->suffix('%')
+                    ->helperText('Used for vendor-cancel tiers. Client cancel uses Finance vendor commission % instead.'),
                 TextInput::make('vendor_penalty_percent')->label('Vendor penalty %')->numeric()->suffix('%')
                     ->helperText('Charged on vendor cancel / no-show (50% same day, 25% with more than 24h notice).'),
                 Toggle::make('is_active')->label('Enabled')->default(true),

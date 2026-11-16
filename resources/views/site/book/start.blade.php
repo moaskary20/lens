@@ -293,7 +293,7 @@
                 <label class="book-field">
                     <span>Promo code</span>
                     <div class="book-promo-row">
-                        <input name="promo_code" x-model="promoCode" placeholder="WELCOME200">
+                        <input name="promo_code" x-model="promoCode" placeholder="Promo code">
                         <button class="ghost-btn" type="button" style="margin:0" @click="applyPromo()">Apply</button>
                     </div>
                     <small class="lede" x-show="quoteError" x-text="quoteError" x-cloak style="color:#ff6b6b"></small>

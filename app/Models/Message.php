@@ -45,6 +45,7 @@ class Message extends Model
             $body = ($message->sender?->name ?: 'Someone').' wrote: '.$preview;
             $senderId = (int) $message->sender_id;
             $payload = array_filter([
+                'screen' => 'messages',
                 'conversation_id' => (string) $conversation->id,
                 'booking_id' => $conversation->booking_id ? (string) $conversation->booking_id : null,
             ], fn ($value) => filled($value));

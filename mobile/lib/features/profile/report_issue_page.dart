@@ -5,12 +5,19 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 
-void openReportIssue(BuildContext context) {
+void openReportIssue(
+  BuildContext context, {
+  int? issueId,
+  bool openTickets = false,
+}) {
   Navigator.of(context).push(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 560),
       reverseTransitionDuration: const Duration(milliseconds: 340),
-      pageBuilder: (context, animation, secondaryAnimation) => const ReportIssuePage(),
+      pageBuilder: (context, animation, secondaryAnimation) => ReportIssuePage(
+        initialIssueId: issueId,
+        openTickets: openTickets || issueId != null,
+      ),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
         return FadeTransition(
@@ -26,7 +33,14 @@ void openReportIssue(BuildContext context) {
 }
 
 class ReportIssuePage extends StatefulWidget {
-  const ReportIssuePage({super.key});
+  const ReportIssuePage({
+    super.key,
+    this.initialIssueId,
+    this.openTickets = false,
+  });
+
+  final int? initialIssueId;
+  final bool openTickets;
 
   @override
   State<ReportIssuePage> createState() => _ReportIssuePageState();
@@ -56,6 +70,12 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
   bool _sending = false;
   String? _reference;
   String? _error;
+  bool _ticketsTab = false;
+  bool _loadingTickets = false;
+  String? _ticketsError;
+  List<Map<String, dynamic>> _tickets = const [];
+  Map<String, dynamic>? _selectedTicket;
+  bool _loadingDetail = false;
 
   bool get _signedIn => SessionStore.instance.account != null;
   bool get _live => LensConfig.useNetwork;
@@ -83,10 +103,16 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       _email.text = account.email;
       _phone.text = account.phone ?? '';
     }
+    _ticketsTab = widget.openTickets && _signedIn;
     _subject.addListener(_refresh);
     _body.addListener(_refresh);
     _name.addListener(_refresh);
     _email.addListener(_refresh);
+    if (_ticketsTab) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadTickets(openIssueId: widget.initialIssueId);
+      });
+    }
   }
 
   void _refresh() {
@@ -108,6 +134,116 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     super.dispose();
   }
 
+  Future<void> _switchTab(bool tickets) async {
+    if (!_signedIn && tickets) {
+      return;
+    }
+    setState(() {
+      _ticketsTab = tickets;
+      _reference = null;
+      _selectedTicket = null;
+      _error = null;
+    });
+    if (tickets) {
+      await _loadTickets();
+    }
+  }
+
+  Future<void> _loadTickets({int? openIssueId}) async {
+    if (!_signedIn) {
+      return;
+    }
+    setState(() {
+      _loadingTickets = true;
+      _ticketsError = null;
+    });
+    if (!_live) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loadingTickets = false;
+        _tickets = const [];
+      });
+      return;
+    }
+    try {
+      final payload = await _api.getJson('/app/issues');
+      final raw = payload['issues'];
+      final list = raw is List
+          ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+          : <Map<String, dynamic>>[];
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _tickets = list;
+        _loadingTickets = false;
+      });
+      final targetId = openIssueId ?? widget.initialIssueId;
+      if (targetId != null) {
+        await _openTicket(targetId);
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _loadingTickets = false;
+        _ticketsError = error is ApiException ? error.message : 'Could not load tickets.';
+      });
+    }
+  }
+
+  Map<String, dynamic>? _ticketById(int id) {
+    for (final item in _tickets) {
+      final raw = item['id'];
+      final value = raw is int ? raw : int.tryParse('$raw');
+      if (value == id) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openTicket(int id) async {
+    setState(() {
+      _loadingDetail = true;
+      _ticketsTab = true;
+      _reference = null;
+    });
+    if (!_live) {
+      setState(() {
+        _selectedTicket = _ticketById(id);
+        _loadingDetail = false;
+      });
+      return;
+    }
+    try {
+      final payload = await _api.getJson('/app/issues/$id');
+      final issue = payload['issue'];
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _selectedTicket = issue is Map ? Map<String, dynamic>.from(issue) : null;
+        _loadingDetail = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final fallback = _ticketById(id);
+      setState(() {
+        _selectedTicket = fallback;
+        _loadingDetail = false;
+        if (fallback == null) {
+          _ticketsError = error is ApiException ? error.message : 'Could not open ticket.';
+        }
+      });
+    }
+  }
+
   Future<void> _send() async {
     if (!_canSend) {
       return;
@@ -117,6 +253,7 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       _error = null;
     });
     var reference = 'ISS-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+    Map<String, dynamic>? created;
     if (_live) {
       try {
         final payload = await _api.postJson('/app/issues', {
@@ -131,7 +268,13 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
           'platform': _platform,
           'guest': !_signedIn,
         });
-        reference = payload['reference']?.toString() ?? reference;
+        reference = payload['ticket_number']?.toString()
+            ?? payload['reference']?.toString()
+            ?? reference;
+        final issue = payload['issue'];
+        if (issue is Map) {
+          created = Map<String, dynamic>.from(issue);
+        }
       } catch (error) {
         if (!mounted) {
           return;
@@ -149,6 +292,9 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     setState(() {
       _sending = false;
       _reference = reference;
+      if (created != null) {
+        _tickets = [created, ..._tickets];
+      }
     });
     _sentMotion.forward(from: 0);
   }
@@ -175,11 +321,12 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
             child: Column(
               children: [
                 _header(),
+                if (_signedIn && _reference == null) _tabs(),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 420),
                     switchInCurve: Curves.easeOutCubic,
-                    child: _reference == null ? _form() : _success(),
+                    child: _bodyView(),
                   ),
                 ),
               ],
@@ -190,21 +337,334 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     );
   }
 
+  Widget _bodyView() {
+    if (_reference != null) {
+      return _success();
+    }
+    if (_ticketsTab && _signedIn) {
+      if (_selectedTicket != null || _loadingDetail) {
+        return _ticketDetail();
+      }
+      return _ticketsList();
+    }
+    return _form();
+  }
+
   Widget _header() {
+    final viewingTicket = _ticketsTab && _selectedTicket != null && _reference == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 12, 4),
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
-            onPressed: () => Navigator.of(context).pop(),
+            tooltip: viewingTicket ? 'Back to tickets' : 'Back',
+            onPressed: () {
+              if (viewingTicket) {
+                setState(() => _selectedTicket = null);
+                return;
+              }
+              Navigator.of(context).pop();
+            },
             icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 30),
           ),
-          const Expanded(
-            child: Text('Report an issue', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text(
+              viewingTicket ? 'Ticket' : 'Report an issue',
+              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _tabs() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF161412),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF2A2A2E)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: _tabChip(label: 'New report', selected: !_ticketsTab, onTap: () => _switchTab(false))),
+            Expanded(child: _tabChip(label: 'My tickets', selected: _ticketsTab, onTap: () => _switchTab(true))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tabChip({required String label, required bool selected, required VoidCallback onTap}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF3A1A10) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: selected ? Border.all(color: LensColors.primary.withValues(alpha: 0.7)) : null,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : const Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w800,
+              fontSize: 13.5,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ticketsList() {
+    if (_loadingTickets) {
+      return const Center(
+        key: ValueKey('tickets-loading'),
+        child: CircularProgressIndicator(color: LensColors.primary),
+      );
+    }
+    if (_ticketsError != null && _tickets.isEmpty) {
+      return ListView(
+        key: const ValueKey('tickets-error'),
+        padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
+        children: [
+          Text(_ticketsError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8A7A), fontWeight: FontWeight.w700)),
+          const SizedBox(height: 18),
+          Center(
+            child: TextButton(
+              onPressed: () => _loadTickets(),
+              child: const Text('Try again', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      );
+    }
+    if (_tickets.isEmpty) {
+      return ListView(
+        key: const ValueKey('tickets-empty'),
+        padding: const EdgeInsets.fromLTRB(28, 48, 28, 28),
+        children: [
+          const Icon(Icons.confirmation_number_outlined, color: Color(0xFF6F6C66), size: 48),
+          const SizedBox(height: 16),
+          const Text(
+            'No tickets yet',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'When you send a report, it will show up here with support replies.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: TextButton(
+              onPressed: () => _switchTab(false),
+              child: const Text('Write a report', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+            ),
+          ),
+        ],
+      );
+    }
+    return RefreshIndicator(
+      key: const ValueKey('tickets-list'),
+      color: LensColors.primary,
+      onRefresh: () => _loadTickets(),
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        itemCount: _tickets.length,
+        separatorBuilder: (context, index) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final ticket = _tickets[index];
+          final reference = ticket['ticket_number']?.toString() ?? ticket['reference']?.toString() ?? '—';
+          final subject = ticket['subject']?.toString() ?? 'Issue';
+          final status = ticket['status_label']?.toString() ?? ticket['status']?.toString() ?? 'Open';
+          final reply = ticket['staff_reply']?.toString().trim();
+          final hasReply = reply != null && reply.isNotEmpty;
+          final created = ticket['created_label']?.toString() ?? '';
+          final id = ticket['id'];
+          final issueId = id is int ? id : int.tryParse('$id');
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: issueId == null ? null : () => _openTicket(issueId),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF161412),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFF2A2A2E)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                reference,
+                                style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800, fontSize: 12.5),
+                              ),
+                              const SizedBox(width: 8),
+                              _StatusPill(label: status),
+                              if (hasReply) ...[
+                                const SizedBox(width: 8),
+                                const Icon(Icons.mark_chat_unread_rounded, size: 14, color: Color(0xFFD0CBC3)),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            subject,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                          ),
+                          if (created.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(created, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                          ],
+                          if (hasReply) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              reply,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, height: 1.35),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF6F6C66)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _ticketDetail() {
+    if (_loadingDetail && _selectedTicket == null) {
+      return const Center(
+        key: ValueKey('ticket-detail-loading'),
+        child: CircularProgressIndicator(color: LensColors.primary),
+      );
+    }
+    final ticket = _selectedTicket ?? const <String, dynamic>{};
+    final reference = ticket['ticket_number']?.toString() ?? ticket['reference']?.toString() ?? '—';
+    final subject = ticket['subject']?.toString() ?? 'Issue';
+    final body = ticket['body']?.toString() ?? '';
+    final status = ticket['status_label']?.toString() ?? ticket['status']?.toString() ?? 'Open';
+    final topic = ticket['topic_label']?.toString() ?? ticket['topic']?.toString() ?? '';
+    final reply = ticket['staff_reply']?.toString().trim();
+    final hasReply = reply != null && reply.isNotEmpty;
+    final created = ticket['created_label']?.toString() ?? '';
+    final booking = ticket['booking_reference']?.toString().trim();
+
+    return ListView(
+      key: ValueKey('ticket-detail-$reference'),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF161412),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x33FF5A1F)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(reference, style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800, fontSize: 14)),
+                  const Spacer(),
+                  _StatusPill(label: status),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(subject, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.2)),
+              if (topic.isNotEmpty || created.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  [if (topic.isNotEmpty) topic, if (created.isNotEmpty) created].join(' · '),
+                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+                ),
+              ],
+              if (booking != null && booking.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('Booking $booking', style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, fontWeight: FontWeight.w700)),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Your message', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFF14100C),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF2A2A2E)),
+          ),
+          child: Text(body, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 14.5, height: 1.45)),
+        ),
+        const SizedBox(height: 18),
+        const Text('Support reply', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: hasReply ? const Color(0xFF1A120C) : const Color(0xFF14100C),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: hasReply ? LensColors.primary.withValues(alpha: 0.55) : const Color(0xFF2A2A2E)),
+          ),
+          child: Text(
+            hasReply ? reply : 'No reply yet. Lens support will update this ticket when they respond.',
+            style: TextStyle(
+              color: hasReply ? Colors.white : const Color(0xFF8E8B84),
+              fontSize: 14.5,
+              height: 1.45,
+              fontWeight: hasReply ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        TextButton.icon(
+          onPressed: () {
+            final id = ticket['id'];
+            final issueId = id is int ? id : int.tryParse('$id');
+            if (issueId != null) {
+              _openTicket(issueId);
+            } else {
+              _loadTickets();
+            }
+          },
+          icon: const Icon(Icons.refresh_rounded, color: LensColors.primary, size: 18),
+          label: const Text('Refresh reply', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+        ),
+      ],
     );
   }
 
@@ -421,9 +881,34 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
+            Center(
+              child: Container(
+                key: const Key('report-ticket-number'),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A120C),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: LensColors.primary.withValues(alpha: 0.65)),
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Ticket number',
+                      style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _reference ?? '—',
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
-              'Support has $_reference. We will follow up in your Lens inbox.',
+              'Support has ticket number ${_reference ?? '—'}. We will follow up in your Lens inbox.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 15, height: 1.4),
             ),
@@ -437,7 +922,7 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               ),
               child: Column(
                 children: [
-                  _meta('Ticket', _reference ?? '—'),
+                  _meta('Ticket number', _reference ?? '—'),
                   const SizedBox(height: 10),
                   _meta('Topic', _topics.firstWhere((item) => item.$1 == _topic, orElse: () => ('other', Icons.more_horiz, 'Other')).$3),
                   const SizedBox(height: 10),
@@ -446,6 +931,28 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               ),
             ),
             const SizedBox(height: 28),
+            if (_signedIn) ...[
+              SizedBox(
+                height: 54,
+                child: OutlinedButton(
+                  onPressed: () {
+                    setState(() {
+                      _reference = null;
+                      _ticketsTab = true;
+                      _selectedTicket = null;
+                    });
+                    _loadTickets();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFF3A3A3E)),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('View my tickets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SizedBox(
               height: 54,
               child: FilledButton(
@@ -468,9 +975,34 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 72, child: Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w700))),
+        SizedBox(
+          width: 110,
+          child: Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w700)),
+        ),
         Expanded(child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
       ],
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFF241810),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0x55FF5A1F)),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 11, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }

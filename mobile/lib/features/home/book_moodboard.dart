@@ -32,6 +32,46 @@ class BookMoodboard {
     this.attached = false,
   }) : images = images ?? <String>[];
 
+  factory BookMoodboard.fromApi(Map<String, dynamic> json, {List<String>? images}) {
+    final payload = json['payload'] is Map
+        ? Map<String, dynamic>.from(json['payload'] as Map)
+        : json;
+    final colorsRaw = payload['colors'] ?? json['colors'] ?? const [];
+    final shotsRaw = payload['shot_list'] ?? json['shot_list'] ?? const [];
+    final colors = <BookMoodColor>[];
+    if (colorsRaw is List) {
+      for (final item in colorsRaw) {
+        if (item is Map) {
+          final name = item['name']?.toString() ?? 'Color';
+          final hex = item['hex']?.toString() ?? '#FF5A1F';
+          colors.add(BookMoodColor(name: name, hex: hex));
+        }
+      }
+    }
+    final shots = <String>[];
+    if (shotsRaw is List) {
+      for (final item in shotsRaw) {
+        final text = item?.toString().trim() ?? '';
+        if (text.isNotEmpty) {
+          shots.add(text);
+        }
+      }
+    }
+    return BookMoodboard(
+      title: (payload['title'] ?? json['title'])?.toString() ?? 'Project visual direction',
+      style: (payload['style'] ?? json['style'])?.toString() ?? '',
+      mood: (payload['mood'] ?? json['mood'])?.toString() ?? '',
+      visualDirection:
+          (payload['visual_direction'] ?? json['visual_direction'])?.toString() ?? '',
+      colors: colors,
+      shotList: shots,
+      script: (payload['script'] ?? json['script'])?.toString() ?? '',
+      musicTone: (payload['music_tone'] ?? json['music_tone'])?.toString() ?? '',
+      images: images,
+      source: json['preview'] == true ? 'preview' : 'generated',
+    );
+  }
+
   factory BookMoodboard.fromTemplate(String brief) {
     final food = brief.toLowerCase().contains('food') || brief.contains('طعام');
     if (food) {

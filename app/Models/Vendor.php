@@ -64,6 +64,10 @@ class Vendor extends Model
             $vendor->syncEquipmentFromExtras();
         });
 
+        static::created(function (Vendor $vendor): void {
+            \App\Support\VendorAvailabilitySeeder::seedVendor($vendor, days: 30, onlyMissing: true);
+        });
+
         static::updated(function (Vendor $vendor): void {
             if (! $vendor->wasChanged('verification_status')) {
                 return;

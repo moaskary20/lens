@@ -17,7 +17,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -120,7 +119,6 @@ class VendorResource extends Resource
                     TextInput::make('address')->label('Address'),
                     TextInput::make('latitude')->label('Latitude')->numeric(),
                     TextInput::make('longitude')->label('Longitude')->numeric(),
-                    FileUpload::make('cover_image')->label('Cover image')->image()->directory('vendors/covers')->columnSpanFull(),
                     Select::make('categories')->label('Services / categories')->relationship('categories', 'name_en')->multiple()->preload(),
                     Select::make('filterTags')->label('Filter tags')
                         ->helperText('Optional extra tags. The Type profile tab is the same catalog as the mobile filter screens.')
@@ -145,7 +143,10 @@ class VendorResource extends Resource
                         ->searchable(),
                     Select::make('badges')->label('Badges')->relationship('badges', 'name_en')->multiple()->preload(),
                 ])->columns(2),
-                Tab::make('Type profile')->schema(VendorProfile::typeSections())->columns(1),
+                Tab::make('Type profile')
+                    ->visible(fn (Get $get, ?Vendor $record = null): bool => ! VendorProfile::isFollowersOnlyType(VendorProfile::slug($get, $record)))
+                    ->schema(VendorProfile::typeSections())
+                    ->columns(1),
                 Tab::make('Previous projects')->schema([
                     VendorProfile::projectsRepeater()
                         ->helperText('Past jobs the vendor already delivered — photos, reels, UGC clips, or social links.'),
@@ -193,6 +194,9 @@ class VendorResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('user.name')->label('Name')->searchable()->sortable()->wrap(),
+                TextColumn::make('user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('contact_phone')->label('Contact phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('wallet_phone')->label('Wallet phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vendorType.name_en')->label('Type')->badge()->color('primary'),
                 TextColumn::make('city.name_en')->label('Governorate'),
                 TextColumn::make('verification_status')->label('Verification')->badge()->formatStateUsing(fn (string $state): string => match ($state) {

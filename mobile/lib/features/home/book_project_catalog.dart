@@ -46,10 +46,7 @@ class BookProjectCatalog {
 
   static List<BookProjectField> extraFields(String vendorType) {
     return switch (vendorType) {
-      'photographer' => const [
-        BookProjectField(key: 'style', label: 'Visual style', options: ['Natural light', 'Studio strobes', 'Lifestyle', 'Editorial dark']),
-        BookProjectField(key: 'deliverables', label: 'Deliverables', options: ['25 edited photos', '50 edited photos', 'Full gallery', 'Same-day preview']),
-      ],
+      'photographer' => const [],
       'videographer' => const [
         BookProjectField(key: 'runtime', label: 'Runtime', options: ['30–60 seconds', '1–3 minutes', '3–8 minutes', 'Full recap']),
         BookProjectField(key: 'delivery_format', label: 'Delivery format', options: ['4K horizontal', 'Vertical 9:16', 'ProRes', 'Social cutdowns']),

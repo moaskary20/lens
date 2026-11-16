@@ -35,6 +35,7 @@ class EditVendor extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        $data = VendorAppProfile::scrubIdentityMedia($data);
         $data['profile_filters'] = VendorProfile::hydrateProfileFilters($this->record);
         $data['project_groups'] = VendorAppProfile::presentProjectsForAdmin($this->record);
 
@@ -51,7 +52,7 @@ class EditVendor extends EditRecord
         $this->projectGroups = is_array($data['project_groups'] ?? null) ? $data['project_groups'] : [];
         unset($data['profile_filters'], $data['project_groups']);
 
-        return $data;
+        return VendorAppProfile::scrubIdentityMedia($data);
     }
 
     protected function afterSave(): void

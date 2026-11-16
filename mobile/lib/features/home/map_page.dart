@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/device_location.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -36,17 +37,59 @@ class _MapPageState extends State<MapPage> {
   String _chip = 'All Types';
   final MapController _map = MapController();
   int? _selectedId;
+  LatLng? _myLocation;
+  bool _locating = false;
 
   @override
   void initState() {
     super.initState();
     _vendors = sortVendors(widget.vendors, _sort);
+    _loadMyLocation();
   }
 
   @override
   void dispose() {
     _map.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadMyLocation({bool moveToUser = false}) async {
+    if (_locating) {
+      return;
+    }
+    setState(() => _locating = true);
+    try {
+      final place = await DeviceLocation.currentPlace();
+      if (!mounted) {
+        return;
+      }
+      final point = LatLng(place.latitude, place.longitude);
+      setState(() => _myLocation = point);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        if (moveToUser) {
+          _map.move(point, 14);
+        } else {
+          _fitMap();
+        }
+      });
+    } catch (_) {
+      // Vendors still show when GPS/permission is unavailable.
+    } finally {
+      if (mounted) {
+        setState(() => _locating = false);
+      }
+    }
+  }
+
+  void _goToMyLocation() {
+    if (_myLocation != null) {
+      _map.move(_myLocation!, 14);
+      return;
+    }
+    _loadMyLocation(moveToUser: true);
   }
 
   String get _cityName {
@@ -57,6 +100,9 @@ class _MapPageState extends State<MapPage> {
   }
 
   LatLng get _center {
+    if (_myLocation != null) {
+      return _myLocation!;
+    }
     if (_visible.isNotEmpty) {
       final vendor = _visible.first;
       return LatLng(vendor.mapLatitude, vendor.mapLongitude);
@@ -94,7 +140,7 @@ class _MapPageState extends State<MapPage> {
         _ => 'Recommended',
       };
 
-  void _fitVendors() {
+  void _fitMap() {
     var items = _visible;
     final inCity = items
         .where((vendor) => vendor.city.toLowerCase() == _cityName.toLowerCase())
@@ -102,16 +148,20 @@ class _MapPageState extends State<MapPage> {
     if (inCity.length >= 2) {
       items = inCity;
     }
-    if (items.isEmpty) {
+    final coordinates = <LatLng>[
+      for (final vendor in items) LatLng(vendor.mapLatitude, vendor.mapLongitude),
+      if (_myLocation != null) _myLocation!,
+    ];
+    if (coordinates.isEmpty) {
       return;
     }
-    if (items.length == 1) {
-      _map.move(LatLng(items.first.mapLatitude, items.first.mapLongitude), 13);
+    if (coordinates.length == 1) {
+      _map.move(coordinates.first, 13);
       return;
     }
     _map.fitCamera(
       CameraFit.coordinates(
-        coordinates: [for (final vendor in items) LatLng(vendor.mapLatitude, vendor.mapLongitude)],
+        coordinates: coordinates,
         padding: const EdgeInsets.fromLTRB(36, 28, 64, 28),
         maxZoom: 13.4,
       ),
@@ -258,7 +308,10 @@ class _MapPageState extends State<MapPage> {
             ),
           ),
           const SizedBox(width: 8),
-          _roundIcon(Icons.gps_fixed_rounded, onTap: _fitVendors),
+          _roundIcon(
+            _locating ? Icons.hourglass_top_rounded : Icons.my_location_rounded,
+            onTap: _goToMyLocation,
+          ),
         ],
       ),
     );
@@ -278,7 +331,7 @@ class _MapPageState extends State<MapPage> {
           return GestureDetector(
             onTap: () {
               setState(() => _chip = chip);
-              WidgetsBinding.instance.addPostFrameCallback((_) => _fitVendors());
+              WidgetsBinding.instance.addPostFrameCallback((_) => _fitMap());
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -324,7 +377,12 @@ class _MapPageState extends State<MapPage> {
                 ),
               ),
               const SizedBox(height: 10),
-              _roundIcon(Icons.near_me_outlined, onTap: _fitVendors),
+              _roundIcon(Icons.fit_screen_rounded, onTap: _fitMap),
+              const SizedBox(height: 10),
+              _roundIcon(
+                _locating ? Icons.hourglass_top_rounded : Icons.my_location_rounded,
+                onTap: _goToMyLocation,
+              ),
             ],
           ),
         ),
@@ -341,7 +399,7 @@ class _MapPageState extends State<MapPage> {
         backgroundColor: const Color(0xFF1B2028),
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
         onTap: (tap, point) => setState(() => _selectedId = null),
-        onMapReady: _fitVendors,
+        onMapReady: _fitMap,
       ),
       children: [
         TileLayer(
@@ -361,6 +419,14 @@ class _MapPageState extends State<MapPage> {
         ),
         MarkerLayer(
           markers: [
+            if (_myLocation != null)
+              Marker(
+                point: _myLocation!,
+                width: 78,
+                height: 78,
+                alignment: Alignment.center,
+                child: const _MyLocationPin(),
+              ),
             for (final vendor in items)
               Marker(
                 point: LatLng(vendor.mapLatitude, vendor.mapLongitude),
@@ -483,6 +549,50 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
+}
+
+class _MyLocationPin extends StatelessWidget {
+  const _MyLocationPin();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'You',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            shadows: [Shadow(color: Colors.black, blurRadius: 6)],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF2F80FF).withValues(alpha: 0.22),
+            border: Border.all(color: const Color(0xFF2F80FF), width: 2),
+          ),
+          child: Center(
+            child: Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF2F80FF),
+                border: Border.all(color: Colors.white, width: 2.5),
+                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _MapPin extends StatelessWidget {

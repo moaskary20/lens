@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorType;
 use Illuminate\Http\UploadedFile;
+use App\Notifications\PasswordResetCode;
 use App\Support\AppClient;
 use App\Support\AppPassword;
 use App\Support\Egypt;
@@ -18,11 +19,13 @@ use App\Support\VendorAppProfile;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -73,6 +76,8 @@ class AuthController extends Controller
             ]);
         }
 
+        $picture = trim((string) ($google['picture'] ?? ''));
+
         if (! $user) {
             $role = ($data['role'] ?? 'client') === 'vendor' ? 'vendor' : 'client';
             $user = User::query()->create([
@@ -84,6 +89,7 @@ class AuthController extends Controller
                 'is_active' => true,
                 'locale' => 'en',
                 'email_verified_at' => now(),
+                'avatar' => $picture !== '' ? $picture : null,
             ]);
 
             if ($role === 'vendor') {
@@ -109,12 +115,242 @@ class AuthController extends Controller
             if ($name !== '' && $user->name === '') {
                 $updates['name'] = $name;
             }
+            if ($picture !== '' && blank($user->avatar)) {
+                $updates['avatar'] = $picture;
+            }
             if ($updates !== []) {
                 $user->update($updates);
             }
         }
 
         return response()->json($this->presentUser($user->fresh()->load('vendor.vendorType')));
+    }
+
+    public function facebook(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'access_token' => ['required', 'string'],
+            'role' => ['nullable', Rule::in(['client', 'vendor'])],
+        ]);
+
+        $facebook = $this->verifyFacebookAccessToken($data['access_token']);
+        $email = mb_strtolower(trim((string) ($facebook['email'] ?? '')));
+        $facebookId = (string) ($facebook['id'] ?? '');
+        $name = trim((string) ($facebook['name'] ?? ''));
+        if ($facebookId === '') {
+            throw ValidationException::withMessages([
+                'access_token' => 'Invalid Facebook sign-in token.',
+            ]);
+        }
+        if ($email === '') {
+            throw ValidationException::withMessages([
+                'access_token' => 'Facebook account is missing an email. Allow email access and try again.',
+            ]);
+        }
+
+        $user = User::query()->where('facebook_id', $facebookId)->first()
+            ?? User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if ($user && ! $user->is_active) {
+            throw ValidationException::withMessages([
+                'access_token' => 'This account is disabled.',
+            ]);
+        }
+
+        $picture = '';
+        $pictureData = $facebook['picture'] ?? null;
+        if (is_array($pictureData)) {
+            $picture = trim((string) (data_get($pictureData, 'data.url') ?? ''));
+        } elseif (is_string($pictureData)) {
+            $picture = trim($pictureData);
+        }
+
+        if (! $user) {
+            $role = ($data['role'] ?? 'client') === 'vendor' ? 'vendor' : 'client';
+            $user = User::query()->create([
+                'name' => $name !== '' ? $name : Str::before($email, '@'),
+                'email' => $email,
+                'facebook_id' => $facebookId,
+                'password' => Str::password(32),
+                'role' => $role,
+                'is_active' => true,
+                'locale' => 'en',
+                'email_verified_at' => now(),
+                'avatar' => $picture !== '' ? $picture : null,
+            ]);
+
+            if ($role === 'vendor') {
+                $type = VendorType::query()->where('slug', 'photographer')->first()
+                    ?? VendorType::query()->orderBy('sort_order')->first();
+                Vendor::query()->create([
+                    'user_id' => $user->id,
+                    'vendor_type_id' => $type?->id,
+                    'display_name' => $user->name,
+                    'verification_status' => 'pending',
+                    'is_active' => true,
+                    'contact_email' => $email,
+                ]);
+            }
+        } else {
+            $updates = [];
+            if (! filled($user->facebook_id)) {
+                $updates['facebook_id'] = $facebookId;
+            }
+            if (! filled($user->email_verified_at)) {
+                $updates['email_verified_at'] = now();
+            }
+            if ($name !== '' && $user->name === '') {
+                $updates['name'] = $name;
+            }
+            if ($picture !== '' && blank($user->avatar)) {
+                $updates['avatar'] = $picture;
+            }
+            if ($updates !== []) {
+                $user->update($updates);
+            }
+        }
+
+        return response()->json($this->presentUser($user->fresh()->load('vendor.vendorType')));
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $email = mb_strtolower(trim((string) $data['email']));
+        $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        $generic = [
+            'message' => 'If that email is registered, a reset code is on its way.',
+            'sent' => true,
+        ];
+
+        if (! $user || ! $user->is_active) {
+            return response()->json($generic);
+        }
+
+        $code = (string) random_int(100000, 999999);
+
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $email],
+            [
+                'token' => Hash::make($code),
+                'created_at' => now(),
+            ],
+        );
+
+        try {
+            $user->notify(new PasswordResetCode($code));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'email' => 'Could not send the reset email. Try again in a moment.',
+            ]);
+        }
+
+        $payload = $generic;
+        if (app()->environment('local', 'testing')) {
+            $payload['debug_code'] = $code;
+        }
+
+        return response()->json($payload);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'code' => ['required', 'string', 'size:6'],
+            'password' => AppPassword::rule(),
+            'password_confirmation' => ['required', 'same:password'],
+        ], array_merge(AppPassword::messages(), [
+            'password_confirmation.same' => 'Password confirmation does not match.',
+            'code.size' => 'Enter the 6-digit code from your email.',
+        ]));
+
+        $email = mb_strtolower(trim((string) $data['email']));
+        $row = DB::table('password_reset_tokens')->where('email', $email)->first();
+        $expireMinutes = (int) config('auth.passwords.users.expire', 60);
+
+        if (
+            ! $row
+            || ! Hash::check((string) $data['code'], (string) $row->token)
+            || now()->subMinutes($expireMinutes)->greaterThan($row->created_at)
+        ) {
+            throw ValidationException::withMessages([
+                'code' => 'That reset code is invalid or has expired.',
+            ]);
+        }
+
+        $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+        if (! $user || ! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => 'No active account was found for that email.',
+            ]);
+        }
+
+        $user->forceFill([
+            'password' => $data['password'],
+        ])->save();
+
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return response()->json([
+            'message' => 'Password updated. You can sign in with your new password.',
+            'reset' => true,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function verifyFacebookAccessToken(string $accessToken): array
+    {
+        $query = [
+            'fields' => 'id,name,email,picture.type(large)',
+            'access_token' => $accessToken,
+        ];
+        $appId = trim((string) config('services.facebook.app_id'));
+        $appSecret = trim((string) config('services.facebook.app_secret'));
+        if ($appId !== '' && $appSecret !== '') {
+            $query['appsecret_proof'] = hash_hmac('sha256', $accessToken, $appSecret);
+        }
+
+        $response = Http::timeout(12)->get('https://graph.facebook.com/me', $query);
+
+        if (! $response->successful()) {
+            throw ValidationException::withMessages([
+                'access_token' => 'Invalid Facebook sign-in token.',
+            ]);
+        }
+
+        /** @var array<string, mixed> $payload */
+        $payload = $response->json() ?: [];
+        if ($appId !== '' && $appSecret !== '') {
+            $debug = Http::timeout(12)->get('https://graph.facebook.com/debug_token', [
+                'input_token' => $accessToken,
+                'access_token' => $appId.'|'.$appSecret,
+            ]);
+            if ($debug->successful()) {
+                $data = $debug->json('data') ?? [];
+                if (($data['is_valid'] ?? false) !== true) {
+                    throw ValidationException::withMessages([
+                        'access_token' => 'Facebook token is not valid.',
+                    ]);
+                }
+                $tokenApp = (string) ($data['app_id'] ?? '');
+                if ($tokenApp !== '' && $tokenApp !== $appId) {
+                    throw ValidationException::withMessages([
+                        'access_token' => 'Facebook token was issued for another app.',
+                    ]);
+                }
+            }
+        }
+
+        return $payload;
     }
 
     /**
@@ -221,7 +457,7 @@ class AuthController extends Controller
                 'years_experience' => max(0, (int) ($data['years_experience'] ?? 0)),
                 'bio' => $data['bio'] ?? null,
                 'contact_phone' => $data['contact_phone'] ?? $data['phone'] ?? null,
-                'contact_email' => $data['contact_email'] ?? $user->email,
+                'contact_email' => $user->email,
                 'whatsapp' => $data['whatsapp'] ?? null,
                 'instagram' => $data['instagram'] ?? null,
                 'instagram_followers' => $data['instagram_followers'] ?? null,
@@ -281,7 +517,16 @@ class AuthController extends Controller
     {
         $user = AppClient::requireUser()->load('vendor');
 
-        $query = Booking::query()->with(['vendor.vendorType', 'vendor.city', 'vendor.badges', 'vendor.user', 'client', 'category', 'dispute']);
+        $query = Booking::query()->with([
+            'vendor.vendorType',
+            'vendor.city',
+            'vendor.badges',
+            'vendor.user',
+            'client',
+            'category',
+            'dispute',
+            'deliverables',
+        ]);
         if ($user->isVendor() && $user->vendor) {
             $query->where('vendor_id', $user->vendor->id);
             $view = 'vendor';
@@ -428,25 +673,45 @@ class AuthController extends Controller
             ?: VendorPhotos::cover($slug, $vendorId);
         $start = $booking->scheduled_at?->timezone(config('app.timezone'));
         $end = $start?->copy()->addHours($booking->durationHours());
-        $group = match ($booking->status) {
+        $disputeOpen = $booking->dispute?->isOpen() === true;
+        // Stale rows can stay "disputed" after admin closes the case — present the restored workflow.
+        $status = $booking->status;
+        if ($status === 'disputed' && ! $disputeOpen) {
+            $status = filled($booking->dispute?->booking_status_before)
+                ? (string) $booking->dispute->booking_status_before
+                : ($booking->relationLoaded('deliverables')
+                    ? ($booking->deliverables->isNotEmpty() ? 'delivered' : 'accepted')
+                    : ($booking->deliverables()->exists() ? 'delivered' : 'accepted'));
+            if (! in_array($status, [
+                'pending', 'accepted', 'checked_in', 'in_progress',
+                'delivered', 'in_revision', 'approved', 'completed',
+            ], true)) {
+                $status = 'accepted';
+            }
+        }
+
+        $group = match ($status) {
             'cancelled', 'rejected', 'failed', 'refunded' => 'canceled',
             'delivered', 'approved', 'completed' => 'completed',
             'disputed' => 'upcoming',
             default => 'upcoming',
         };
         $badge = match (true) {
-            $booking->status === 'disputed' => 'Disputed',
+            $status === 'disputed' || $disputeOpen => 'Disputed',
             $group === 'canceled' => 'Canceled',
             $group === 'completed' => 'Completed',
-            $booking->status === 'pending' => 'Pending',
+            $status === 'pending' => 'Pending',
+            $status === 'in_progress' => 'In progress',
+            $status === 'in_revision' => 'In revision',
+            $status === 'accepted', $status === 'checked_in' => 'Confirmed',
             default => 'Confirmed',
         };
 
         return [
             'id' => $booking->id,
             'reference' => $booking->reference,
-            'status' => $booking->status,
-            'status_label' => self::statusLabel($booking->status),
+            'status' => $status,
+            'status_label' => self::statusLabel($status),
             'badge' => $badge,
             'group' => $group,
             'scheduled_at' => $start?->toIso8601String(),
@@ -462,9 +727,17 @@ class AuthController extends Controller
             'total' => (float) ($booking->total_paid ?: $booking->session_price ?: 0),
             'session_price' => (float) ($booking->session_price ?: 0),
             'counterpart' => $counterpart,
-            'photo' => $view === 'vendor' ? $booking->client?->avatarUrl() : $profileUrl,
+            'photo' => $view === 'vendor'
+                ? $booking->client?->avatarUrl()
+                : $profileUrl,
+            'client' => $view === 'vendor' ? [
+                'id' => $booking->client_id,
+                'name' => $booking->client?->name,
+                'avatar' => $booking->client?->avatarUrl(),
+                'profile_photo_url' => $booking->client?->avatarUrl(),
+            ] : null,
             'vendor_type' => $vendor?->vendorType?->name_en,
-            'role' => $vendor?->vendorType?->name_en,
+            'role' => $view === 'vendor' ? 'Client' : ($vendor?->vendorType?->name_en),
             'project_name' => $booking->project_name ?: ($booking->category?->name_en ? $booking->category->name_en.' session' : 'Creative session'),
             'project_type' => $booking->project_type,
             'client_brief' => $booking->client_brief,

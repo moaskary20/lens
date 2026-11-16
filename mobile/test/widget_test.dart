@@ -794,24 +794,6 @@ void main() {
     await tester.tap(find.text('Wedding'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Select visual style'),
-      240,
-      scrollable: projectScroll,
-    );
-    await tester.tap(find.text('Select visual style'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Natural light'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Select deliverables'),
-      240,
-      scrollable: projectScroll,
-    );
-    await tester.tap(find.text('Select deliverables'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('25 edited photos'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
       find.text('Half-day price (6 hours)'),
       240,
       scrollable: projectScroll,
@@ -874,8 +856,6 @@ void main() {
     );
     expect(find.text('Summer Menu Campaign'), findsOneWidget);
     expect(find.text('Wedding'), findsOneWidget);
-    expect(find.text('Natural light'), findsOneWidget);
-    expect(find.text('25 edited photos'), findsOneWidget);
     expect(find.text('Half-day price (6 hours)'), findsWidgets);
     await tester.scrollUntilVisible(
       find.textContaining('Lifestyle plates'),
@@ -1481,7 +1461,9 @@ void main() {
     await tester.tap(find.text('Kids'));
     await tester.pumpAndSettle();
     expect(find.text('Filter Models (Kids)'), findsOneWidget);
-    expect(find.text('0 - 17 years'), findsOneWidget);
+    expect(find.text('1 - 6 years'), findsOneWidget);
+    expect(find.text('1 year'), findsOneWidget);
+    expect(find.text('6 years'), findsOneWidget);
     expect(find.text('9 - 17'), findsOneWidget);
     await tester.ensureVisible(find.text('Fashion'));
     await tester.tap(find.text('Fashion'));
@@ -1491,10 +1473,10 @@ void main() {
     expect(find.text('Social Media'), findsOneWidget);
     expect(find.text('Age Range'), findsOneWidget);
     expect(find.text('Height (cm)'), findsOneWidget);
-    expect(find.text('Under 160'), findsOneWidget);
-    expect(find.text('Size (Clothes & Shoes)'), findsOneWidget);
-    expect(find.text('T-Shirt / Tops'), findsOneWidget);
-    expect(find.text('Pants / Bottoms (Waist)'), findsOneWidget);
+    expect(find.text('70 - 90'), findsOneWidget);
+    expect(find.text('110 - 130'), findsOneWidget);
+    expect(find.text('T-Shirt / Tops'), findsNothing);
+    expect(find.text('Pants / Bottoms (Waist)'), findsNothing);
     expect(find.text('Shoes (EU)'), findsOneWidget);
     expect(find.text('45+'), findsOneWidget);
     expect(find.text('Search city or area'), findsOneWidget);

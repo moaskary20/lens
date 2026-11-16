@@ -21,23 +21,27 @@ class VendorAppProfile
     public static function rules(bool $required = false): array
     {
         $req = $required ? 'required' : 'nullable';
+        // Social links + followers are required only for Bloggers / Instructors.
+        $socialReq = Rule::requiredIf(
+            fn (): bool => $required && VendorProfile::isFollowersOnlyType(request()->input('vendor_type'))
+        );
 
         return [
             'vendor_type' => [$req, 'string'],
             'display_name' => [$req, 'string', 'max:255'],
             'date_of_birth' => [$req, 'date'],
-            'profession' => [$req, 'string', 'max:255'],
+            'profession' => ['nullable', 'string', 'max:255'],
             'years_experience' => [$req, 'integer', 'min:0', 'max:80'],
             'bio' => [$req, 'string'],
             'contact_phone' => ['nullable', Egypt::mobileRule()],
-            'contact_email' => [$req, 'email'],
+            'contact_email' => ['nullable', 'email'],
             'whatsapp' => [$req, 'string', Egypt::mobileRule()],
-            'instagram' => [$req, 'string', 'max:255'],
-            'instagram_followers' => [$req, 'integer', 'min:0'],
-            'tiktok_url' => [$req, 'string', 'max:255'],
-            'tiktok_followers' => [$req, 'integer', 'min:0'],
-            'facebook_url' => [$req, 'string', 'max:255'],
-            'facebook_followers' => [$req, 'integer', 'min:0'],
+            'instagram' => [$socialReq, 'nullable', 'string', 'max:255'],
+            'instagram_followers' => [$socialReq, 'nullable', 'integer', 'min:0'],
+            'tiktok_url' => [$socialReq, 'nullable', 'string', 'max:255'],
+            'tiktok_followers' => [$socialReq, 'nullable', 'integer', 'min:0'],
+            'facebook_url' => [$socialReq, 'nullable', 'string', 'max:255'],
+            'facebook_followers' => [$socialReq, 'nullable', 'integer', 'min:0'],
             'address' => [$req, 'string', 'max:255'],
             'latitude' => [$req, 'numeric', 'between:-90,90'],
             'longitude' => [$req, 'numeric', 'between:-180,180'],
@@ -196,7 +200,7 @@ class VendorAppProfile
                 : $vendor->years_experience,
             'bio' => $data['bio'] ?? $vendor->bio,
             'contact_phone' => $data['contact_phone'] ?? $vendor->contact_phone,
-            'contact_email' => $data['contact_email'] ?? $vendor->contact_email,
+            'contact_email' => $vendor->user?->email ?: ($data['contact_email'] ?? $vendor->contact_email),
             'whatsapp' => $data['whatsapp'] ?? $vendor->whatsapp,
             'instagram' => array_key_exists('instagram', $data) ? $data['instagram'] : $vendor->instagram,
             'instagram_followers' => array_key_exists('instagram_followers', $data) ? $data['instagram_followers'] : $vendor->instagram_followers,
@@ -495,13 +499,15 @@ class VendorAppProfile
             }
             $groups[$key]['ids'][] = $item->id;
             $kind = self::mediaKind($item);
-            $url = filled($item->path) ? self::publicUrl($item->path) : null;
-            if ($url || $kind === 'link') {
+            $path = filled($item->path) ? (string) $item->path : null;
+            $url = $path ? self::publicUrl($path) : null;
+            // Keep path-backed media even when the public URL cannot be resolved (admin FileUpload uses the path).
+            if ($url || $path || $kind === 'link') {
                 $file = [
                     'id' => $item->id,
-                    'name' => filled($item->path) ? basename((string) $item->path) : ($item->title ?: 'Link'),
+                    'name' => $path ? basename($path) : ($item->title ?: 'Link'),
                     'url' => $url,
-                    'path' => filled($item->path) ? (string) $item->path : null,
+                    'path' => $path,
                     'type' => $item->type,
                     'kind' => $kind,
                     'is_cover' => (bool) $item->is_cover,
@@ -766,24 +772,63 @@ class VendorAppProfile
 
     public static function assertIdentityImages(Request $request, ?Vendor $vendor = null): void
     {
+        self::assertUploadSucceeded($request, [
+            'profile_photo' => 'Personal photo',
+            'national_id_image' => 'National ID card',
+            'cover_image' => 'Cover image',
+        ]);
+
         $messages = [];
         foreach ([
             'profile_photo' => 'Add a personal photo.',
             'national_id_image' => 'Upload your national ID card.',
             'cover_image' => 'Add a cover image.',
         ] as $field => $message) {
-            if (! $request->hasFile($field) && blank($vendor?->{$field})) {
+            if (! $request->hasFile($field) && ! self::hasStoredMedia($vendor?->{$field})) {
                 $messages[$field] = $message;
             }
         }
 
         if ($messages !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages($messages);
+            throw ValidationException::withMessages($messages);
+        }
+    }
+
+    /**
+     * Surface PHP ini upload failures (file too large) instead of silently skipping
+     * the file and leaving admin with empty National ID / Cover fields.
+     *
+     * @param  array<string, string>  $labels
+     */
+    public static function assertUploadSucceeded(Request $request, array $labels): void
+    {
+        $messages = [];
+        foreach ($labels as $field => $label) {
+            // hasFile() is false for UPLOAD_ERR_INI_SIZE — read the bag directly.
+            $file = $request->files->get($field);
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+            if ($file->isValid()) {
+                continue;
+            }
+            $messages[$field] = in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                ? $label.' is too large. Use a smaller photo (under 10 MB) and try again.'
+                : $label.' upload failed. Please try again.';
+        }
+
+        if ($messages !== []) {
+            throw ValidationException::withMessages($messages);
         }
     }
 
     public static function storeIdentityFiles(Request $request, Vendor $vendor): void
     {
+        self::assertUploadSucceeded($request, [
+            'profile_photo' => 'Personal photo',
+            'national_id_image' => 'National ID card',
+            'cover_image' => 'Cover image',
+        ]);
         self::storeImage($request, $vendor, 'profile_photo', 'vendors/photos');
         self::storeImage($request, $vendor, 'national_id_image', 'vendors/ids');
         self::storeImage($request, $vendor, 'cover_image', 'vendors/covers');
@@ -795,18 +840,25 @@ class VendorAppProfile
             return;
         }
 
+        $file = $request->file($field);
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            return;
+        }
+
         $current = $vendor->{$field};
-        if (filled($current) && is_string($current) && ! str_starts_with($current, 'http://') && ! str_starts_with($current, 'https://')) {
+        if (self::hasStoredMedia($current) && is_string($current)
+            && ! str_starts_with($current, 'http://')
+            && ! str_starts_with($current, 'https://')) {
             Storage::disk('public')->delete($current);
         }
 
-        $stored = $request->file($field)->store($directory, 'public');
+        $stored = $file->store($directory, 'public');
         $vendor->{$field} = $stored;
 
         if ($field === 'profile_photo') {
             $user = $vendor->user;
             if ($user) {
-                if (filled($user->avatar) && is_string($user->avatar)
+                if (self::hasStoredMedia($user->avatar) && is_string($user->avatar)
                     && ! str_starts_with($user->avatar, 'http://')
                     && ! str_starts_with($user->avatar, 'https://')
                     && $user->avatar !== $stored) {
@@ -817,14 +869,20 @@ class VendorAppProfile
         }
     }
 
-    public static function publicUrl(?string $path): ?string
+    /**
+     * True when the DB value points at a real public-disk file or an absolute URL.
+     */
+    public static function hasStoredMedia(mixed $path): bool
     {
-        if (! filled($path)) {
-            return null;
+        if (! is_string($path)) {
+            return false;
         }
-
+        $path = trim($path);
+        if ($path === '' || $path === '0') {
+            return false;
+        }
         if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
+            return true;
         }
 
         $relative = ltrim(str_replace('\\', '/', $path), '/');
@@ -832,8 +890,47 @@ class VendorAppProfile
             $relative = substr($relative, strlen('storage/'));
         }
 
-        if (! Storage::disk('public')->exists($relative)) {
+        return $relative !== '' && $relative !== '0' && Storage::disk('public')->exists($relative);
+    }
+
+    /**
+     * Normalize bad Filament/app leftovers ("0", missing files) before admin save.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function scrubIdentityMedia(array $data): array
+    {
+        foreach (['profile_photo', 'national_id_image', 'cover_image'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+            $value = $data[$field];
+            if (is_array($value)) {
+                $value = $value[0] ?? null;
+                $data[$field] = $value;
+            }
+            if (! self::hasStoredMedia($value) && ! ($value instanceof UploadedFile)) {
+                $data[$field] = null;
+            }
+        }
+
+        return $data;
+    }
+
+    public static function publicUrl(?string $path): ?string
+    {
+        if (! self::hasStoredMedia($path)) {
             return null;
+        }
+
+        if (str_starts_with((string) $path, 'http://') || str_starts_with((string) $path, 'https://')) {
+            return $path;
+        }
+
+        $relative = ltrim(str_replace('\\', '/', (string) $path), '/');
+        if (str_starts_with($relative, 'storage/')) {
+            $relative = substr($relative, strlen('storage/'));
         }
 
         return asset('storage/'.$relative);

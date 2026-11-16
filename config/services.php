@@ -47,6 +47,12 @@ return [
         'maps_key' => env('GOOGLE_MAPS_API_KEY', 'AIzaSyDijsR3eTz9oM39y8V0fejOh5LW-IAfPRY'),
     ],
 
+    'facebook' => [
+        // Meta app id — used when verifying access tokens from the mobile SDK.
+        'app_id' => env('FACEBOOK_APP_ID', ''),
+        'app_secret' => env('FACEBOOK_APP_SECRET', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -11,12 +11,15 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/favorites_store.dart';
 import 'package:lens/core/force_update.dart';
 import 'package:lens/core/models/home_data.dart';
+import 'package:lens/core/notice_navigation.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/push_alerts.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/theme/lens_theme.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/home/client_create_flow.dart';
+import 'package:lens/features/auth/auth_nav.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/bookings/bookings_page.dart';
 import 'package:lens/features/home/home_page.dart';
@@ -42,11 +45,16 @@ class AppShell extends StatefulWidget {
 
   static void Function({bool guestPreview})? openBookingsTab;
   static void Function(int index)? selectTab;
+  static VoidCallback? openSideMenu;
   static HomeData? currentHome;
   static Map<String, dynamic>? currentBootstrap;
 
   static bool get bookingsOn => currentHome?.on('bookings') ?? true;
+  static bool get vendorMode => SessionStore.instance.isVendor;
+  /// Client: Search tab. Vendor: Wallet tab (same index).
   static int get searchIndex => bookingsOn ? 2 : 1;
+  static int get walletIndex => searchIndex;
+  static int get messagesIndex => 0;
   static int get profileIndex => bookingsOn ? 3 : 2;
 
   static void showBookings({bool guestPreview = false}) {
@@ -123,6 +131,7 @@ class AppShell extends StatefulWidget {
   }) {
     return LensNavBar.bar(
       bookingsOn: bookingsOn,
+      vendorMode: vendorMode,
       index: index,
       withFab: withFab,
       onCreate: () => create(context),
@@ -164,6 +173,7 @@ class AppShellState extends State<AppShell>
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+    SessionStore.instance.addListener(_onSessionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
@@ -171,12 +181,16 @@ class AppShellState extends State<AppShell>
       FavoritesStore.instance.hydrate(_home);
       NotificationsStore.instance.hydrate(unread: _home.unreadNotifications);
       BookedVendorsStore.instance.hydrate();
-      PushAlerts.instance.start(onOpenInbox: _openInboxFromPush);
+      PushAlerts.instance.start(
+        onOpenInbox: _openInboxFromPush,
+        onOpenNotice: _openNoticeFromPush,
+      );
       _refreshBootstrap();
     });
     AppShell.openBookingsTab = ({bool guestPreview = false}) =>
         openBookings(guestPreview: guestPreview);
     AppShell.selectTab = _selectTab;
+    AppShell.openSideMenu = _openMenu;
     if (widget.openClientCreateOnStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -186,13 +200,27 @@ class AppShellState extends State<AppShell>
     }
   }
 
+  void _onSessionChanged() {
+    if (!mounted) {
+      return;
+    }
+    // Rebuild tabs when role flips to/from vendor (Home/Search ↔ Messages/Wallet).
+    setState(() {
+      if (_index >= ( _home.on('bookings') ? 4 : 3)) {
+        _index = 0;
+      }
+    });
+  }
+
   @override
   void dispose() {
+    SessionStore.instance.removeListener(_onSessionChanged);
     WidgetsBinding.instance.removeObserver(this);
     if (identical(AppShell.currentBootstrap, _bootstrap)) {
       PushAlerts.instance.stop();
       AppShell.openBookingsTab = null;
       AppShell.selectTab = null;
+      AppShell.openSideMenu = null;
       AppShell.currentHome = null;
       AppShell.currentBootstrap = null;
     }
@@ -225,6 +253,15 @@ class AppShellState extends State<AppShell>
       return;
     }
     openNotifications(nav.context, home);
+  }
+
+  void _openNoticeFromPush(AppNotice notice) {
+    final home = AppShell.currentHome ?? _home;
+    final nav = LensApp.navigatorKey.currentState;
+    if (nav == null) {
+      return;
+    }
+    unawaited(openNoticeTarget(nav.context, home, notice));
   }
 
   void _applyBootstrap(Map<String, dynamic> next) {
@@ -400,107 +437,122 @@ class AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
-    final home = _home;
-    AppShell.currentHome = home;
-    final bookingsOn = home.on('bookings');
-    final searchIndex = bookingsOn ? 2 : 1;
-    final pages = [
-      HomePage(
-        data: home,
-        onOpenMenu: _openMenu,
-        onOpenSearch: () => _openSearch(focus: true),
-      ),
-      if (bookingsOn)
-        BookingsPage(
-          home: home,
-          asRoute: _guestBookings,
-          onBack: _handleSystemBack,
-        ),
-      SearchPage(data: home, autofocus: _focusSearch && _index == searchIndex),
-      ProfilePage(
-        data: home,
-        bootstrap: _bootstrap,
-        onOpenBookings: bookingsOn ? () => _selectTab(1) : null,
-      ),
-    ];
+    return ListenableBuilder(
+      listenable: SessionStore.instance,
+      builder: (context, _) {
+        final home = _home;
+        AppShell.currentHome = home;
+        final bookingsOn = home.on('bookings');
+        final vendorMode = SessionStore.instance.isVendor;
+        final secondaryIndex = bookingsOn ? 2 : 1;
+        final pages = [
+          if (vendorMode)
+            MessagesPage(home: home, embedded: true, onOpenMenu: _openMenu)
+          else
+            HomePage(
+              data: home,
+              onOpenMenu: _openMenu,
+              onOpenSearch: () => _openSearch(focus: true),
+            ),
+          if (bookingsOn)
+            BookingsPage(
+              home: home,
+              asRoute: _guestBookings,
+              onBack: _handleSystemBack,
+              onOpenMenu: _openMenu,
+            ),
+          if (vendorMode)
+            WalletPage(home: home, embedded: true, onOpenMenu: _openMenu)
+          else
+            SearchPage(data: home, autofocus: _focusSearch && _index == secondaryIndex),
+          ProfilePage(
+            data: home,
+            bootstrap: _bootstrap,
+            onOpenBookings: bookingsOn ? () => _selectTab(1) : null,
+            onOpenMenu: _openMenu,
+          ),
+        ];
 
-    final visibleIndex = _index.clamp(0, pages.length - 1);
+        final visibleIndex = _index.clamp(0, pages.length - 1);
 
-    final selected = visibleIndex == 0
-        ? 'home'
-        : (bookingsOn && visibleIndex == 1)
-        ? 'bookings'
-        : (visibleIndex == searchIndex)
-        ? 'search'
-        : 'profile';
+        final selected = visibleIndex == 0
+            ? (vendorMode ? 'messages' : 'home')
+            : (bookingsOn && visibleIndex == 1)
+            ? 'bookings'
+            : (visibleIndex == secondaryIndex)
+            ? (vendorMode ? 'wallet' : 'search')
+            : 'profile';
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) {
-          return;
-        }
-        _handleSystemBack();
-      },
-      child: AnimatedBuilder(
-      animation: _menuAnim,
-      builder: (context, child) {
-        final t = _menuAnim.value;
-        final size = MediaQuery.sizeOf(context);
-        final menuWidth = math.min(340.0, size.width * 0.72);
-        final open = t > 0.04;
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) {
+              return;
+            }
+            _handleSystemBack();
+          },
+          child: AnimatedBuilder(
+            animation: _menuAnim,
+            builder: (context, child) {
+              final size = MediaQuery.sizeOf(context);
+              final menuWidth = math.min(340.0, size.width * 0.72);
+              final open = _menuAnim.value > 0.04;
 
-        return ColoredBox(
-          color: const Color(0xFF07080A),
-          child: Stack(
-            children: [
-              IgnorePointer(ignoring: open, child: child),
-              if (open)
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _closeMenu,
-                    child: ColoredBox(
-                      color: Colors.black.withValues(alpha: 0.32),
-                    ),
-                  ),
+              return ColoredBox(
+                color: const Color(0xFF07080A),
+                child: Stack(
+                  children: [
+                    IgnorePointer(ignoring: open, child: child),
+                    if (open)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _closeMenu,
+                          child: ColoredBox(
+                            color: Colors.black.withValues(alpha: 0.32),
+                          ),
+                        ),
+                      ),
+                    if (open)
+                      Positioned(
+                        top: 10,
+                        bottom: 10,
+                        right: 8,
+                        width: menuWidth,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(1, 0),
+                            end: Offset.zero,
+                          ).animate(_menuAnim),
+                          child: _LensMenu(
+                            selected: selected,
+                            home: home,
+                            bookingsOn: bookingsOn,
+                            vendorMode: vendorMode,
+                            onClose: _closeMenu,
+                            onOpen: (id) =>
+                                _openMenuItem(context, home, bookingsOn, id),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              if (open)
-                Positioned(
-                  top: 10,
-                  bottom: 10,
-                  right: 8,
-                  width: menuWidth,
-                  child: SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(1, 0),
-                      end: Offset.zero,
-                    ).animate(_menuAnim),
-                    child: _LensMenu(
-                      selected: selected,
-                      home: home,
-                      bookingsOn: bookingsOn,
-                      onClose: _closeMenu,
-                      onOpen: (id) =>
-                          _openMenuItem(context, home, bookingsOn, id),
-                    ),
-                  ),
-                ),
-            ],
+              );
+            },
+            child: Scaffold(
+              backgroundColor: LensColors.charcoal,
+              body: pages[visibleIndex],
+              bottomNavigationBar: LensNavBar.bar(
+                bookingsOn: bookingsOn,
+                vendorMode: vendorMode,
+                index: visibleIndex,
+                onCreate: () => AppShell.create(context),
+                onSelect: _selectTab,
+              ),
+            ),
           ),
         );
       },
-      child: Scaffold(
-        backgroundColor: LensColors.charcoal,
-        body: pages[visibleIndex],
-        bottomNavigationBar: LensNavBar.bar(
-          bookingsOn: bookingsOn,
-          index: visibleIndex,
-          onCreate: () => AppShell.create(context),
-          onSelect: _selectTab,
-        ),
-      ),
-      ),
     );
   }
 
@@ -527,11 +579,21 @@ class AppShellState extends State<AppShell>
       case 'notifications':
         openNotifications(context, home);
       case 'messages':
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => MessagesPage(home: home)),
-        );
+        if (SessionStore.instance.isVendor) {
+          _selectTab(AppShell.messagesIndex, resetHistory: true);
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => MessagesPage(home: home, onOpenMenu: _openMenu),
+            ),
+          );
+        }
       case 'wallet':
-        openWallet(context, home);
+        if (SessionStore.instance.isVendor) {
+          _selectTab(AppShell.walletIndex);
+        } else {
+          openWallet(context, home);
+        }
       case 'report':
         openReportIssue(context);
       case 'settings':
@@ -539,10 +601,14 @@ class AppShellState extends State<AppShell>
           MaterialPageRoute<void>(builder: (_) => AppSettingsPage(home: home)),
         );
       case 'signin':
-        _selectTab(bookingsOn ? 3 : 2);
+        AuthNav.openLogin(context, bootstrap: widget.bootstrap);
       case 'signout':
         SessionStore.instance.signOut();
-        _selectTab(0, resetHistory: true);
+        AuthNav.openLogin(
+          context,
+          bootstrap: widget.bootstrap,
+          clearStack: true,
+        );
     }
   }
 
@@ -568,6 +634,7 @@ class _LensMenu extends StatelessWidget {
     required this.selected,
     required this.home,
     required this.bookingsOn,
+    required this.vendorMode,
     required this.onClose,
     required this.onOpen,
   });
@@ -575,6 +642,7 @@ class _LensMenu extends StatelessWidget {
   final String selected;
   final HomeData home;
   final bool bookingsOn;
+  final bool vendorMode;
   final VoidCallback onClose;
   final ValueChanged<String> onOpen;
 
@@ -625,13 +693,22 @@ class _LensMenu extends StatelessWidget {
                   const SizedBox(height: 6),
                   const Divider(color: Color(0xFF2A2D34), height: 1),
                   const SizedBox(height: 10),
-                  _item(
-                    id: 'home',
-                    icon: Icons.home_outlined,
-                    label: 'Home',
-                    fontSize: labelSize,
-                  ),
-                  if (home.on('favorites'))
+                  if (vendorMode) ...[
+                    if (home.on('chat'))
+                      _item(
+                        id: 'messages',
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Messages',
+                        fontSize: labelSize,
+                      ),
+                  ] else
+                    _item(
+                      id: 'home',
+                      icon: Icons.home_outlined,
+                      label: 'Home',
+                      fontSize: labelSize,
+                    ),
+                  if (!vendorMode && home.on('favorites'))
                     _item(
                       id: 'favorites',
                       icon: Icons.favorite_border_rounded,
@@ -646,19 +723,27 @@ class _LensMenu extends StatelessWidget {
                       label: 'Bookings',
                       fontSize: labelSize,
                     ),
-                  _item(
-                    id: 'search',
-                    icon: Icons.search,
-                    label: 'Search',
-                    fontSize: labelSize,
-                  ),
+                  if (vendorMode)
+                    _item(
+                      id: 'wallet',
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Wallet',
+                      fontSize: labelSize,
+                    )
+                  else
+                    _item(
+                      id: 'search',
+                      icon: Icons.search,
+                      label: 'Search',
+                      fontSize: labelSize,
+                    ),
                   _item(
                     id: 'profile',
                     icon: Icons.person_outline,
                     label: 'Profile',
                     fontSize: labelSize,
                   ),
-                  if (home.on('wallets'))
+                  if (!vendorMode && home.on('wallets'))
                     _item(
                       id: 'wallet',
                       icon: Icons.account_balance_wallet_outlined,
@@ -676,7 +761,7 @@ class _LensMenu extends StatelessWidget {
                   const SizedBox(height: 8),
                   const Divider(color: Color(0xFF2A2D34), height: 1),
                   const SizedBox(height: 12),
-                  if (home.on('chat'))
+                  if (!vendorMode && home.on('chat'))
                     _item(
                       id: 'messages',
                       icon: Icons.chat_bubble_outline_rounded,
@@ -745,7 +830,7 @@ class _LensMenu extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: TextStyle(
+                    style: LensTheme.text(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: fontSize,
@@ -767,7 +852,7 @@ class _LensMenu extends StatelessWidget {
                       ),
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
-                        style: const TextStyle(
+                        style: LensTheme.text(
                           color: Colors.white,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,

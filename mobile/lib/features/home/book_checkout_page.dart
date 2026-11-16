@@ -9,6 +9,7 @@ import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/home/book_confirmed_page.dart';
 import 'package:lens/features/home/book_draft.dart';
+import 'package:lens/features/home/book_moodboard.dart';
 import 'package:lens/features/home/book_payment_page.dart';
 import 'package:lens/features/home/book_project_catalog.dart';
 
@@ -481,7 +482,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                   textCapitalization: TextCapitalization.characters,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, letterSpacing: 0.6),
                   decoration: InputDecoration(
-                    hintText: 'WELCOME200',
+                    hintText: 'Promo code',
                     hintStyle: const TextStyle(color: Color(0xFF6B6B70), letterSpacing: 0),
                     prefixIcon: const Icon(Icons.sell_outlined, color: Color(0xFF8E8B84)),
                     filled: true,
@@ -641,14 +642,42 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
         'package_type': draft.packageKey,
         'session_price': _session,
         'scheduled_at': draft.scheduledAt?.toIso8601String(),
+        if (draft.availabilityId != null) 'availability_id': draft.availabilityId,
         'duration_hours': draft.packageKey.contains('full') ? 12 : (draft.packageKey.contains('hour') ? 4 : 6),
         'payment_method': draft.paymentMethod,
         'payment_details': draft.payment?.toApi(),
         'promo_code': draft.promoCode,
         'project_details': draft.details,
         'notes': notes,
+        'generate_moodboard': draft.home.moodboardOn || draft.hasMoodboard,
       });
-      return payload['id'] is int ? payload['id'] as int : int.tryParse('${payload['id']}');
+      final bookingId =
+          payload['id'] is int ? payload['id'] as int : int.tryParse('${payload['id']}');
+      draft.bookingId = bookingId;
+      final moodboardPayload = payload['moodboard'];
+      if (moodboardPayload is Map) {
+        final images = draft.moodboard?.images;
+        draft.moodboard = BookMoodboard.fromApi(
+          Map<String, dynamic>.from(moodboardPayload),
+          images: images == null ? null : List<String>.from(images),
+        )..attached = true;
+      } else if (bookingId != null &&
+          bookingId > 0 &&
+          (draft.home.moodboardOn || draft.hasMoodboard)) {
+        try {
+          final board = await ApiClient().postJson('/bookings/$bookingId/moodboard', {
+            'brief': draft.brief,
+          });
+          final images = draft.moodboard?.images;
+          draft.moodboard = BookMoodboard.fromApi(
+            board,
+            images: images == null ? null : List<String>.from(images),
+          )..attached = true;
+        } catch (_) {
+          // Booking already succeeded; moodboard can be regenerated later.
+        }
+      }
+      return bookingId;
     } catch (error) {
       if (!mounted) {
         return null;
