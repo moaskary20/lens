@@ -101,6 +101,7 @@ class IssueReportResource extends Resource
                 TextColumn::make('topic')->label('Topic')->badge()->formatStateUsing(fn (string $state): string => IssueReport::TOPICS[$state] ?? $state),
                 TextColumn::make('subject')->label('Subject')->limit(42)->searchable(),
                 TextColumn::make('name')->label('From')->searchable(),
+                TextColumn::make('phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('email')->label('Email')->toggleable(),
                 TextColumn::make('status')->label('Status')->badge()->color(fn (string $state): string => match ($state) {
                     'resolved' => 'success',
@@ -139,15 +140,20 @@ class IssueReportResource extends Resource
             return;
         }
 
+        $ticketLabel = 'Ticket number '.($issue->reference ?: 'ISS-'.$issue->id);
         $body = filled($issue->staff_reply)
-            ? $issue->staff_reply
-            : 'Status is now '.$issue->status.'.';
+            ? $ticketLabel.'. '.$issue->staff_reply
+            : $ticketLabel.'. Status is now '.$issue->status.'.';
 
         LensNotifier::toUser(
             $user,
             LensNotifier::ISSUE_UPDATED,
-            $issue->reference.' update',
+            $ticketLabel.' update',
             $body,
+            LensNotifier::screenLink('issues', [
+                'issue_id' => $issue->id,
+                'reference' => $issue->reference,
+            ]),
         );
     }
 
@@ -165,7 +171,7 @@ class IssueReportResource extends Resource
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['reference', 'subject', 'email', 'name'];
+        return ['reference', 'subject', 'email', 'name', 'phone'];
     }
 
     public static function getGlobalSearchResultTitle(Model $record): string

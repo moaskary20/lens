@@ -195,14 +195,49 @@ class ClientInboxController extends Controller
     protected function present(DatabaseNotification $item): array
     {
         $data = is_array($item->data) ? $item->data : [];
+        $skip = [
+            'title', 'body', 'event', 'format', 'color', 'icon', 'duration',
+            'actions', 'view', 'viewData', 'status',
+        ];
 
-        return [
+        $payload = [
             'id' => $item->id,
             'title' => (string) ($data['title'] ?? 'Lens'),
             'body' => (string) ($data['body'] ?? ''),
             'event' => (string) ($data['event'] ?? 'general'),
             'read' => $item->read_at !== null,
             'created_at' => $item->created_at?->toIso8601String(),
+            'screen' => $this->screenForEvent((string) ($data['event'] ?? ''), $data),
         ];
+
+        foreach ($data as $key => $value) {
+            if (! is_string($key) || in_array($key, $skip, true)) {
+                continue;
+            }
+            if (is_scalar($value) || $value === null) {
+                $payload[$key] = $value;
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    protected function screenForEvent(string $event, array $data): string
+    {
+        if (filled($data['screen'] ?? null)) {
+            return (string) $data['screen'];
+        }
+
+        return match ($event) {
+            'booking_created', 'booking_accepted', 'booking_status', 'booking_cancelled', 'booking_reminder', 'payment', 'review' => 'bookings',
+            'message' => 'messages',
+            'payout_transfer', 'commission' => 'wallet',
+            'issue_reported', 'issue_updated' => 'issues',
+            'offer' => 'home',
+            default => 'inbox',
+        };
     }
 }

@@ -68,6 +68,7 @@ class ClientInboxTest extends TestCase
         $inbox = $this->withHeaders($headers)->getJson('/api/app/notifications')->assertOk();
         $this->assertGreaterThan(0, $inbox->json('unread'));
         $this->assertNotEmpty($inbox->json('notifications.0.title'));
+        $this->assertNotEmpty($inbox->json('notifications.0.screen'));
 
         $id = $inbox->json('notifications.0.id');
         $this->withHeaders($headers)
@@ -91,6 +92,29 @@ class ClientInboxTest extends TestCase
             ->assertOk()
             ->assertJsonPath('unread', 0)
             ->assertJsonPath('notifications', []);
+    }
+
+    public function test_booking_notification_includes_deep_link_fields(): void
+    {
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
+        $client->notifications()->delete();
+        $booking = \App\Models\Booking::query()->where('client_id', $client->id)->firstOrFail();
+
+        \App\Support\LensNotifier::toUser(
+            $client,
+            \App\Support\LensNotifier::BOOKING_ACCEPTED,
+            'Request accepted',
+            'Deep link test '.$booking->reference,
+            \App\Support\LensNotifier::bookingLink($booking),
+        );
+
+        $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])
+            ->getJson('/api/app/notifications')
+            ->assertOk()
+            ->assertJsonPath('notifications.0.screen', 'bookings')
+            ->assertJsonPath('notifications.0.booking_id', (string) $booking->id)
+            ->assertJsonPath('notifications.0.reference', $booking->reference)
+            ->assertJsonPath('notifications.0.event', 'booking_accepted');
     }
 
     public function test_client_can_register_and_forget_a_device_token(): void

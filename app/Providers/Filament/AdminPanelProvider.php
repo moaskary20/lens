@@ -68,6 +68,7 @@ class AdminPanelProvider extends PanelProvider
                 LensStatsOverview::class,
                 LatestBookings::class,
                 PendingVerifications::class,
+                \App\Filament\Widgets\VendorEditReviews::class,
                 QualityStatsOverview::class,
             ])
             ->databaseNotifications()

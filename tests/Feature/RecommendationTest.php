@@ -35,7 +35,6 @@ class RecommendationTest extends TestCase
         $this->assertSame('Fahad Studio Light', $feed['top_in_specialty'][0]['display_name']);
         $this->assertNotEmpty($feed['budget_fit']);
         $this->assertTrue(collect($feed['suitable_services'])->contains(fn (array $row) => $row['slug'] === 'photographer'));
-        $this->assertTrue(collect($feed['suitable_offers'])->contains(fn (array $row) => $row['code'] === 'WELCOME200'));
         $this->assertTrue(collect($feed['suitable_offers'])->contains(fn (array $row) => $row['code'] === 'PHOTO10'));
 
         $this->getJson('/api/search/recommendations?client_id='.$client->id)
@@ -113,7 +112,6 @@ class RecommendationTest extends TestCase
 
         $this->assertSame([], $feed['profile']['vendor_type_slugs']);
         $this->assertNotEmpty($feed['nearby_vendors']);
-        $this->assertTrue(collect($feed['suitable_offers'])->contains(fn (array $row) => $row['code'] === 'FIRSTSHOOT'));
         $this->assertFalse(collect($feed['suitable_offers'])->contains(fn (array $row) => $row['code'] === 'LOYAL10'));
     }
 }

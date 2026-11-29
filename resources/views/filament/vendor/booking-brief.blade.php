@@ -11,7 +11,16 @@
 
     <div>
         <div class="font-semibold text-gray-950 dark:text-white">Client</div>
-        <div class="text-gray-600 dark:text-gray-300">{{ $booking->client?->name ?: '—' }}</div>
+        <div class="mt-1 flex items-center gap-3 text-gray-600 dark:text-gray-300">
+            @if (filled($booking->client?->avatarUrl()))
+                <img
+                    src="{{ $booking->client->avatarUrl() }}"
+                    alt=""
+                    class="h-12 w-12 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700"
+                >
+            @endif
+            <span>{{ $booking->client?->name ?: '—' }}</span>
+        </div>
     </div>
 
     <div>

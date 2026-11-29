@@ -286,6 +286,26 @@ class DisputeDeskTest extends TestCase
         $this->assertSame(0, $booking->payouts()->count());
     }
 
+    public function test_heal_restores_bookings_stuck_disputed_after_case_closed(): void
+    {
+        $booking = $this->deliveredSession();
+        $dispute = app(DisputeService::class)->open($booking->fresh(), $booking->client_id, 'Temp case.');
+        $this->assertSame('delivered', $dispute->fresh()->booking_status_before);
+
+        // Simulate a legacy close that left the booking on disputed.
+        $dispute->update([
+            'status' => 'closed',
+            'decision' => 'closed',
+            'resolved_at' => now(),
+        ]);
+        $booking->update(['status' => 'disputed']);
+
+        $fixed = app(DisputeService::class)->healStaleDisputedBookings();
+
+        $this->assertGreaterThanOrEqual(1, $fixed);
+        $this->assertSame('delivered', $booking->fresh()->status);
+    }
+
     public function test_close_action_preserves_held_escrow_and_saves_closing_note(): void
     {
         $booking = $this->deliveredSession();

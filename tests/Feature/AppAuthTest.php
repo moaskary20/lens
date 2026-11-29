@@ -121,6 +121,11 @@ class AppAuthTest extends TestCase
             ->assertJsonPath('role', 'vendor');
         $this->assertNotEmpty($vendorBookings->json('bookings'));
         $this->assertEquals('Sarah Bennett', $vendorBookings->json('bookings.0.counterpart'));
+        $clientPhoto = (string) ($vendorBookings->json('bookings.0.photo')
+            ?? $vendorBookings->json('bookings.0.client.avatar')
+            ?? '');
+        $this->assertNotEmpty($clientPhoto);
+        $this->assertTrue(str_starts_with($clientPhoto, 'http://') || str_starts_with($clientPhoto, 'https://'));
     }
 
     public function test_guest_can_register_as_client_or_vendor(): void
@@ -205,8 +210,13 @@ class AppAuthTest extends TestCase
         ]))->assertCreated()->assertJsonPath('role', 'vendor');
 
         $vendor = Vendor::query()->where('display_name', 'Yasmin Studio')->firstOrFail();
+        $this->assertSame('Wedding photographer', $vendor->profession);
         $this->assertSame(5, $vendor->years_experience);
+        $this->assertNotEmpty($vendor->cover_image);
+        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->exists($vendor->cover_image));
+        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->cover_image));
         $this->assertSame('pending', $vendor->verification_status);
+        $this->assertFalse($vendor->isMarketplaceVisible());
         $this->assertSame('wallet', $vendor->payout_method);
         $this->assertSame('vodafone', $vendor->wallet_telecom);
         $this->assertSame('01588887766', $vendor->wallet_phone);

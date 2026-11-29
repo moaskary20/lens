@@ -29,6 +29,8 @@ class LensNotifier
 
     public const BOOKING_CANCELLED = 'booking_cancelled';
 
+    public const BOOKING_REMINDER = 'booking_reminder';
+
     public const REVIEW = 'review';
 
     public const OFFER = 'offer';
@@ -58,6 +60,7 @@ class LensNotifier
         self::MESSAGE => ['label' => 'New message', 'description' => 'The other party is told when chat is posted', 'default' => true],
         self::BOOKING_STATUS => ['label' => 'Booking status', 'description' => 'Client and vendor are told when the session status changes', 'default' => true],
         self::BOOKING_CANCELLED => ['label' => 'Booking cancelled', 'description' => 'Both parties are told when a session is cancelled', 'default' => true],
+        self::BOOKING_REMINDER => ['label' => 'Booking reminder', 'description' => 'Client and vendor are reminded before a session starts', 'default' => true],
         self::REVIEW => ['label' => 'Rating', 'description' => 'Vendor is told when a client leaves stars', 'default' => true],
         self::OFFER => ['label' => 'Offers', 'description' => 'Clients (and the vendor if targeted) are told about coupons and offers', 'default' => true],
         self::COMMISSION => ['label' => 'Commissions', 'description' => 'Vendor is told when platform commission is posted', 'default' => true],
@@ -146,6 +149,37 @@ class LensNotifier
     }
 
     /**
+     * Deep-link payload so the mobile app can open the related screen.
+     *
+     * @return array<string, string>
+     */
+    public static function bookingLink(Booking $booking, string $screen = 'bookings'): array
+    {
+        return array_filter([
+            'screen' => $screen,
+            'booking_id' => (string) $booking->id,
+            'reference' => (string) $booking->reference,
+        ], fn ($value) => filled($value));
+    }
+
+    /**
+     * @param  array<string, scalar|null>  $extra
+     * @return array<string, string>
+     */
+    public static function screenLink(string $screen, array $extra = []): array
+    {
+        $payload = ['screen' => $screen];
+        foreach ($extra as $key => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+            $payload[$key] = is_string($value) ? $value : (string) $value;
+        }
+
+        return $payload;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public static function toUser(?User $user, string $event, string $title, string $body, array $data = []): void
@@ -165,13 +199,65 @@ class LensNotifier
         self::toUser($vendor?->user, $event, $title, $body, $data);
     }
 
-    public static function staff(string $event, string $title, string $body, ?int $exceptUserId = null): void
+    /**
+     * @param  string|null  $adminUrl  Filament page the staff notification opens (shown as an Open button).
+     */
+    public static function staff(string $event, string $title, string $body, ?int $exceptUserId = null, ?string $adminUrl = null): void
     {
+        $data = filled($adminUrl) ? ['admin_url' => $adminUrl] : [];
+
         User::query()
             ->whereIn('role', ['admin', 'supervisor'])
             ->where('is_active', true)
             ->when($exceptUserId, fn ($query) => $query->where('id', '!=', $exceptUserId))
-            ->each(fn (User $user) => self::toUser($user, $event, $title, $body));
+            ->each(fn (User $user) => self::toUser($user, $event, $title, $body, $data));
+    }
+
+    /**
+     * Admin-panel page a staff notification should open. Always returns a URL so
+     * every notification in the admin bell is clickable.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function adminUrl(string $event, array $data = []): string
+    {
+        $explicit = $data['admin_url'] ?? null;
+        if (is_string($explicit) && filled($explicit)) {
+            return $explicit;
+        }
+
+        $id = fn (string $key): ?int => filled($data[$key] ?? null) && is_numeric($data[$key]) ? (int) $data[$key] : null;
+
+        try {
+            if ($record = $id('withdrawal_request_id')) {
+                return \App\Filament\Resources\WithdrawalRequestResource::getUrl('edit', ['record' => $record]);
+            }
+            if ($record = $id('dispute_id')) {
+                return \App\Filament\Resources\DisputeResource::getUrl('edit', ['record' => $record]);
+            }
+            if ($record = $id('issue_id')) {
+                return \App\Filament\Resources\IssueReportResource::getUrl('edit', ['record' => $record]);
+            }
+            if ($record = $id('booking_id')) {
+                return \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $record]);
+            }
+            if ($record = $id('conversation_id')) {
+                return \App\Filament\Resources\ConversationResource::getUrl('edit', ['record' => $record]);
+            }
+
+            return match ($event) {
+                self::ACCOUNT_REGISTERED, self::ACCOUNT_APPROVED, self::ACCOUNT_REJECTED => \App\Filament\Resources\VendorResource::getUrl('index'),
+                self::BOOKING_CREATED, self::BOOKING_ACCEPTED, self::PAYMENT, self::BOOKING_STATUS, self::BOOKING_CANCELLED, self::BOOKING_REMINDER => \App\Filament\Resources\BookingResource::getUrl('index'),
+                self::MESSAGE => \App\Filament\Resources\ConversationResource::getUrl('index'),
+                self::REVIEW => \App\Filament\Resources\ReviewResource::getUrl('index'),
+                self::OFFER => \App\Filament\Resources\CouponResource::getUrl('index'),
+                self::COMMISSION, self::PAYOUT => \App\Filament\Resources\PayoutResource::getUrl('index'),
+                self::ISSUE_REPORTED, self::ISSUE_UPDATED => \App\Filament\Resources\IssueReportResource::getUrl('index'),
+                default => \App\Filament\Resources\NotificationResource::getUrl('index'),
+            };
+        } catch (\Throwable) {
+            return url('/admin');
+        }
     }
 
     public static function payment(Booking $booking): void
@@ -180,8 +266,9 @@ class LensNotifier
         $amount = number_format((float) $booking->total_paid, 2).' '.Finance::currency();
         $body = $booking->reference.' · '.$amount.' held in escrow.';
 
-        self::toUser($booking->client, self::PAYMENT, 'Payment received', 'Your payment for '.$body);
-        self::vendor($booking->vendor, self::PAYMENT, 'Payment received', 'Client paid '.$body);
+        $link = self::bookingLink($booking);
+        self::toUser($booking->client, self::PAYMENT, 'Payment received', 'Your payment for '.$body, $link);
+        self::vendor($booking->vendor, self::PAYMENT, 'Payment received', 'Client paid '.$body, $link);
     }
 
     public static function announceOffer(Coupon $coupon): void

@@ -117,6 +117,7 @@ document.addEventListener('alpine:init', () => {
         packages: Array.isArray(config.packages) ? config.packages : [],
         timeSlots: Array.isArray(config.timeSlots) ? config.timeSlots : ['10:00 AM', '12:00 PM', '2:00 PM', '4:00 PM', '6:00 PM'],
         typeLabel: config.typeLabel || 'Project type',
+        showProjectType: config.showProjectType !== false,
         extraFields: Array.isArray(config.extraFields) ? config.extraFields : [],
         packageType: config.packageType || '',
         packageLabel: config.packageLabel || '',
@@ -242,7 +243,9 @@ document.addEventListener('alpine:init', () => {
             }
             if (step === 2) {
                 if (!String(this.projectName || '').trim()) missing.push('project name');
-                if (!String(this.projectType || '').trim()) missing.push(String(this.typeLabel || 'project type').toLowerCase());
+                if (this.showProjectType && !String(this.projectType || '').trim()) {
+                    missing.push(String(this.typeLabel || 'project type').toLowerCase());
+                }
                 this.extraFields.forEach((field) => {
                     if (field.required && !String(this.details[field.key] || '').trim()) {
                         missing.push(String(field.label || field.key).toLowerCase());
@@ -642,15 +645,14 @@ document.addEventListener('alpine:init', () => {
             'extras.video_quality',
             'extras.video_gear',
             'extras.delivery_formats_notes',
-            'extras.reels_setup',
+            'extras.mobile_type',
+            'extras.light_type',
+            'extras.other_equipments',
             'extras.studio_features',
             'extras.studio_sets',
-            'extras.studio_amenities',
-            'extras.studio_equipment',
-            'extras.model_sizes_notes',
             'extras.model_experience_notes',
-            'extras.ugc_content_notes',
-            'extras.ugc_gear_notes',
+            'extras.ugc_experience',
+            'extras.ugc_about',
             'extras.food_expertise_notes',
             'extras.food_content_notes',
             'extras.addon_notes',
@@ -735,6 +737,94 @@ document.addEventListener('alpine:init', () => {
                 ? current.filter((item) => item !== id)
                 : [...current, id];
             this.lists[key] = next;
+            if (key === 'filter.model_identity') {
+                this.syncModelAgeForGender();
+            }
+        },
+        setChoice(key, id) {
+            this.lists[key] = [id];
+            if (key === 'filter.model_identity') {
+                this.syncModelAgeForGender();
+            }
+            if (key === 'filter.ugc_gender') {
+                this.syncUgcAgeForGender();
+            }
+            if (key === 'filter.model_age') {
+                this.syncModelSizeChoices();
+            }
+        },
+        syncUgcAgeForGender() {
+            this.clearIfNotAllowed('filter.ugc_age', this.fieldOptions({
+                key: 'filter.ugc_age',
+                options: (this.typeFields.find((f) => f.key === 'filter.ugc_age') || {}).options || [],
+            }).map((opt) => opt.id));
+        },
+        kidsAgeIds: ['model-age-1-6', 'model-age-7-12', 'model-age-13-17', 'ugc-age-1-6', 'ugc-age-7-12', 'ugc-age-13-17'],
+        adultAgeIds: ['model-age-18-25', 'model-age-26-35', 'model-age-36-50', 'ugc-age-17-25', 'ugc-age-26-35', 'ugc-age-36-50'],
+        kidsGenderIds: ['model-kids', 'ugc-gender-kids'],
+        adultGenderIds: ['model-male', 'model-female', 'ugc-gender-men', 'ugc-gender-women'],
+        kidsHeightIds: ['model-height-70-90', 'model-height-90-110', 'model-height-110-130', 'model-height-130-150', 'model-height-150-160'],
+        adultHeightIds: ['model-height-150-160', 'model-height-160-170', 'model-height-170-180', 'model-height-180-190', 'model-height-190-200', 'model-height-200-plus'],
+        isKidsAgeContext() {
+            const age = this.listValue('filter.model_age')[0] || this.listValue('filter.ugc_age')[0] || '';
+            const gender = this.listValue('filter.model_identity')[0] || this.listValue('filter.ugc_gender')[0] || '';
+            if (this.kidsAgeIds.includes(age)) return true;
+            if (this.adultAgeIds.includes(age)) return false;
+            return this.kidsGenderIds.includes(gender);
+        },
+        fieldOptions(field) {
+            const options = Array.isArray(field?.options) ? field.options : [];
+            const key = field?.key || '';
+            if (key === 'filter.model_age' || key === 'filter.ugc_age') {
+                const gender = key === 'filter.ugc_age'
+                    ? (this.listValue('filter.ugc_gender')[0] || '')
+                    : (this.listValue('filter.model_identity')[0] || '');
+                if (this.kidsGenderIds.includes(gender)) {
+                    return options.filter((opt) => this.kidsAgeIds.includes(opt.id));
+                }
+                if (this.adultGenderIds.includes(gender)) {
+                    return options.filter((opt) => this.adultAgeIds.includes(opt.id));
+                }
+                return options;
+            }
+            if (key === 'filter.model_height') {
+                const allowed = this.isKidsAgeContext() ? this.kidsHeightIds : this.adultHeightIds;
+                return options.filter((opt) => allowed.includes(opt.id));
+            }
+            if (key === 'filter.model_shoes') {
+                const kids = this.isKidsAgeContext();
+                return options.filter((opt) => {
+                    if (opt.id === 'model-shoe-45-plus') return !kids;
+                    const match = String(opt.id || '').match(/model-shoe-(\d+)/);
+                    if (!match) return true;
+                    const size = Number(match[1]);
+                    return kids ? size <= 35 : size >= 35;
+                });
+            }
+            return options;
+        },
+        syncModelAgeForGender() {
+            this.clearIfNotAllowed('filter.model_age', this.fieldOptions({
+                key: 'filter.model_age',
+                options: (this.typeFields.find((f) => f.key === 'filter.model_age') || {}).options || [],
+            }).map((opt) => opt.id));
+            this.syncModelSizeChoices();
+        },
+        syncModelSizeChoices() {
+            this.clearIfNotAllowed('filter.model_height', this.fieldOptions({
+                key: 'filter.model_height',
+                options: (this.typeFields.find((f) => f.key === 'filter.model_height') || {}).options || [],
+            }).map((opt) => opt.id));
+            this.clearIfNotAllowed('filter.model_shoes', this.fieldOptions({
+                key: 'filter.model_shoes',
+                options: (this.typeFields.find((f) => f.key === 'filter.model_shoes') || {}).options || [],
+            }).map((opt) => opt.id));
+        },
+        clearIfNotAllowed(key, allowed) {
+            const current = this.listValue(key);
+            if (current.length && !allowed.includes(current[0])) {
+                this.lists[key] = [];
+            }
         },
         formName(key) {
             if (key === 'specialties' || key === 'delivery_formats') {
@@ -872,7 +962,7 @@ document.addEventListener('alpine:init', () => {
                 if (this.optionalGear.includes(field.key)) {
                     continue;
                 }
-                if (field.type === 'multi' || field.type === 'tags') {
+                if (field.type === 'multi' || field.type === 'tags' || field.type === 'choice' || field.type === 'select') {
                     if (!this.listValue(field.key).length) {
                         return `Complete every Type profile field (${field.label}).`;
                     }
@@ -890,19 +980,14 @@ document.addEventListener('alpine:init', () => {
             }
             for (const project of filled) {
                 const title = String(project.title || '').trim();
-                if (project.type === 'link' && !String(project.external_url || '').trim()) {
-                    return `Add a link for project “${title}”.`;
-                }
-                if (project.type !== 'link') {
-                    const hasExisting = Array.isArray(project.existing) && project.existing.length > 0;
-                    const hasIds = Array.isArray(project.ids) && project.ids.length > 0;
-                    // New uploads are only in the file input; check matching card input.
-                    const index = projects.indexOf(project);
-                    const input = this.$el.querySelector(`[name="projects[${index}][files][]"]`);
-                    const hasFiles = Boolean(input?.files?.length);
-                    if (!hasExisting && !hasIds && !hasFiles) {
-                        return `Upload media for project “${title}”.`;
-                    }
+                const hasExisting = Array.isArray(project.existing) && project.existing.length > 0;
+                const hasIds = Array.isArray(project.ids) && project.ids.length > 0;
+                // New uploads are only in the file input; check matching card input.
+                const index = projects.indexOf(project);
+                const input = this.$el.querySelector(`[name="projects[${index}][files][]"]`);
+                const hasFiles = Boolean(input?.files?.length);
+                if (!hasExisting && !hasIds && !hasFiles) {
+                    return `Upload media for project “${title}”.`;
                 }
             }
             return null;
@@ -964,62 +1049,80 @@ document.addEventListener('alpine:init', () => {
     }));
 
     Alpine.data('vendorProjects', (config = {}) => ({
+        studioLocations: Array.isArray(config.studioLocations) ? config.studioLocations : [],
         projects: (() => {
             const incoming = Array.isArray(config.projects) ? config.projects : [];
             if (!incoming.length) {
                 return [{
                     type: 'image',
                     title: '',
+                    location: '',
                     completed_on: '',
                     external_url: '',
                     description: '',
                     is_featured: false,
+                    cover_id: null,
+                    cover_url: null,
+                    cover_name: '',
                     ids: [],
                     existing: [],
                 }];
             }
-            return incoming.map((project) => ({
-                type: project.type || 'image',
-                title: project.title || '',
-                completed_on: project.completed_on || '',
-                external_url: project.external_url || '',
-                description: project.description || '',
-                is_featured: Boolean(project.is_featured),
-                ids: Array.isArray(project.ids) ? project.ids : (project.id ? [project.id] : []),
-                existing: Array.isArray(project.files)
-                    ? project.files.map((file) => ({
-                        id: file.id,
-                        name: file.name || 'Media',
-                        url: file.url || null,
-                        kind: file.kind || file.type || 'image',
-                    }))
-                    : [],
-            }));
+            return incoming.map((project) => {
+                const coverId = Number(project.cover_id || 0) || null;
+                const files = Array.isArray(project.files) ? project.files : [];
+                return {
+                    type: project.type === 'video' ? 'video' : 'image',
+                    title: project.title || '',
+                    location: project.location || '',
+                    completed_on: project.completed_on || '',
+                    external_url: project.external_url || '',
+                    description: project.description || '',
+                    is_featured: Boolean(project.is_featured),
+                    cover_id: coverId,
+                    cover_url: project.cover_url || null,
+                    cover_name: coverId ? 'Current photo cover' : '',
+                    ids: Array.isArray(project.ids) ? project.ids : (project.id ? [project.id] : []),
+                    existing: files
+                        .filter((file) => !coverId || Number(file.id) !== coverId)
+                        .map((file) => ({
+                            id: file.id,
+                            name: file.name || 'Media',
+                            url: file.url || null,
+                            kind: file.kind || file.type || 'image',
+                        })),
+                };
+            });
         })(),
-        add() {
-            this.projects.push({
+        parentJoin() {
+            const root = this.$el?.closest?.('section.vendor-join');
+            return root ? window.Alpine.$data(root) : null;
+        },
+        get isStudio() {
+            return this.parentJoin()?.vendorType === 'studio';
+        },
+        emptyProject() {
+            return {
                 type: 'image',
                 title: '',
+                location: '',
                 completed_on: '',
                 external_url: '',
                 description: '',
                 is_featured: false,
+                cover_id: null,
+                cover_url: null,
+                cover_name: '',
                 ids: [],
                 existing: [],
-            });
+            };
+        },
+        add() {
+            this.projects.push(this.emptyProject());
         },
         remove(index) {
             if (this.projects.length <= 1) {
-                this.projects[0] = {
-                    type: 'image',
-                    title: '',
-                    completed_on: '',
-                    external_url: '',
-                    description: '',
-                    is_featured: false,
-                    ids: [],
-                    existing: [],
-                };
+                this.projects[0] = this.emptyProject();
                 return;
             }
             this.projects.splice(index, 1);
@@ -1034,12 +1137,35 @@ document.addEventListener('alpine:init', () => {
                 project.ids = project.ids.filter((id) => Number(id) !== Number(removed.id));
             }
         },
+        onCoverPicked(index, event) {
+            const project = this.projects[index];
+            if (!project) {
+                return;
+            }
+            const file = event?.target?.files?.[0];
+            project.cover_id = null;
+            project.cover_url = null;
+            project.cover_name = file ? file.name : '';
+        },
+        clearCover(index) {
+            const project = this.projects[index];
+            if (!project) {
+                return;
+            }
+            if (project.cover_id) {
+                project.ids = project.ids.filter((id) => Number(id) !== Number(project.cover_id));
+            }
+            project.cover_id = null;
+            project.cover_url = null;
+            project.cover_name = '';
+            const input = this.$el.querySelector(`[name="projects[${index}][cover]"]`);
+            if (input) {
+                input.value = '';
+            }
+        },
         acceptFor(type) {
             if (type === 'video') {
                 return 'video/*';
-            }
-            if (type === 'link') {
-                return '';
             }
             return 'image/*';
         },

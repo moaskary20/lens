@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\VendorResource\RelationManagers;
 
+use App\Models\VendorAvailability;
 use App\Support\VendorProfile;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -19,11 +20,11 @@ class AvailabilitiesRelationManager extends RelationManager
 {
     protected static string $relationship = 'availabilities';
 
-    protected static ?string $title = 'Calendar availability';
+    protected static ?string $title = 'Published slots';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
-        return VendorProfile::calendarTitle($ownerRecord->vendorType?->slug);
+        return 'Published slots';
     }
 
     public function form(Schema $schema): Schema
@@ -35,7 +36,8 @@ class AvailabilitiesRelationManager extends RelationManager
                 'open' => 'Open for booking',
                 'blocked' => 'Blocked / unavailable',
                 'booked' => 'Booked (locked)',
-            ])->default('open')->required(),
+            ])->default('open')->required()
+                ->disabled(fn (?VendorAvailability $record): bool => $record?->status === 'booked'),
             Textarea::make('notes')->label('Notes')->columnSpanFull(),
         ]);
     }
@@ -44,17 +46,28 @@ class AvailabilitiesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('starts_at')
+            ->defaultSort('starts_at')
             ->columns([
-                TextColumn::make('starts_at')->label('Starts')->dateTime('Y-m-d H:i'),
-                TextColumn::make('ends_at')->label('Ends')->dateTime('Y-m-d H:i'),
-                TextColumn::make('status')->label('Status')->badge(),
+                TextColumn::make('starts_at')->label('Starts')->dateTime('D Y-m-d H:i')->sortable(),
+                TextColumn::make('ends_at')->label('Ends')->dateTime('H:i'),
+                TextColumn::make('status')->label('Status')->badge()->formatStateUsing(fn (string $state): string => match ($state) {
+                    'open' => 'Open',
+                    'booked' => 'Booked',
+                    default => 'Blocked',
+                })->color(fn (string $state): string => match ($state) {
+                    'open' => 'success',
+                    'booked' => 'warning',
+                    default => 'danger',
+                }),
+                TextColumn::make('notes')->label('Notes')->limit(40)->toggleable(isToggledHiddenByDefault: true),
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()->label('Add one-off slot'),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ]);
+                EditAction::make()->visible(fn (VendorAvailability $record): bool => $record->status !== 'booked'),
+                DeleteAction::make()->visible(fn (VendorAvailability $record): bool => $record->status !== 'booked'),
+            ])
+            ->description('Generated from the Calendar tab weekly hours. Booked slots stay locked.');
     }
 }

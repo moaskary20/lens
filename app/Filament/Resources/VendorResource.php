@@ -10,6 +10,7 @@ use App\Models\VendorType;
 use App\Services\ReputationService;
 use App\Support\Finance;
 use App\Support\Roles;
+use App\Support\VendorAppProfile;
 use App\Support\VendorProfile;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -17,11 +18,13 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Tabs;
@@ -30,6 +33,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -61,7 +65,7 @@ class VendorResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with('user');
+        $query = parent::getEloquentQuery()->with(['user', 'portfolios']);
         $user = auth()->user();
 
         if ($user?->isVendor()) {
@@ -107,21 +111,53 @@ class VendorResource extends Resource
                         ->relationship(
                             'vendorType',
                             'name_en',
-                            fn ($query) => $query->where('is_active', true)->whereIn('slug', Roles::enabledVendorTypeSlugs()),
+                            fn ($query) => $query->marketplace()->orderBy('sort_order')->orderBy('name_en'),
                         )
                         ->required()
                         ->live()
                         ->native(false)
-                        ->helperText('Choosing a type loads the Type profile tab — the same filter-screen fields clients use in the app.'),
+                        ->searchable()
+                        ->preload()
+                        ->helperText('All active vendor types. Choosing a type loads the Type profile tab — the same filter-screen fields clients use in the app.'),
                     TextInput::make('display_name')->label('Display name')->required(),
+                    ToggleButtons::make('is_active')
+                        ->label('Status')
+                        ->boolean('Active', 'Not active')
+                        ->colors([
+                            true => 'success',
+                            false => 'danger',
+                        ])
+                        ->icons([
+                            true => Heroicon::OutlinedCheckCircle,
+                            false => Heroicon::OutlinedXCircle,
+                        ])
+                        ->inline()
+                        ->default(true)
+                        ->required()
+                        ->helperText('Not active hides the vendor from the marketplace. Verified is still required to appear publicly.'),
                     ...VendorProfile::personalFields(),
                     ...VendorProfile::contactFields(),
                     Select::make('city_id')->label('Home governorate')->relationship('city', 'name_en')->searchable()->preload(),
                     TextInput::make('address')->label('Address'),
                     TextInput::make('latitude')->label('Latitude')->numeric(),
                     TextInput::make('longitude')->label('Longitude')->numeric(),
-                    FileUpload::make('cover_image')->label('Cover image')->image()->directory('vendors/covers')->columnSpanFull(),
-                    Select::make('categories')->label('Services / categories')->relationship('categories', 'name_en')->multiple()->preload(),
+                    Select::make('categories')->label('Services / categories')
+                        ->helperText('Used as Shoot type / project type options when booking this vendor.')
+                        ->relationship(
+                            'categories',
+                            'name_en',
+                            function ($query, Get $get) {
+                                $slug = VendorType::query()->whereKey($get('vendor_type_id'))->value('slug');
+                                if (! $slug) {
+                                    return $query;
+                                }
+
+                                return $query->forVendorType($slug);
+                            },
+                        )
+                        ->multiple()
+                        ->preload()
+                        ->searchable(),
                     Select::make('filterTags')->label('Filter tags')
                         ->helperText('Optional extra tags. The Type profile tab is the same catalog as the mobile filter screens.')
                         ->relationship(
@@ -145,10 +181,16 @@ class VendorResource extends Resource
                         ->searchable(),
                     Select::make('badges')->label('Badges')->relationship('badges', 'name_en')->multiple()->preload(),
                 ])->columns(2),
-                Tab::make('Type profile')->schema(VendorProfile::typeSections())->columns(1),
+                Tab::make('Type profile')
+                    ->visible(fn (Get $get, ?Vendor $record = null): bool => ! VendorProfile::isFollowersOnlyType(VendorProfile::slug($get, $record)))
+                    ->schema(VendorProfile::typeSections())
+                    ->columns(1),
                 Tab::make('Previous projects')->schema([
                     VendorProfile::projectsRepeater()
                         ->helperText('Past jobs the vendor already delivered — photos, reels, UGC clips, or social links.'),
+                ]),
+                Tab::make('Calendar')->schema([
+                    VendorProfile::weeklyHoursRepeater(),
                 ]),
                 Tab::make('Pricing')->schema(VendorProfile::pricingFields())->columns(2),
                 Tab::make('Bank & payouts')->schema(VendorProfile::bankFields())->columns(2),
@@ -156,11 +198,27 @@ class VendorResource extends Resource
                     Select::make('verification_status')->label('Verification')->options([
                         'pending' => 'Pending',
                         'verified' => 'Verified',
+                        'vendor_edit' => 'Vendor edit',
                         'rejected' => 'Rejected',
-                    ])->native(false),
+                    ])->default('pending')->native(false)
+                        ->helperText('Pending = new registration. Vendor edit = verified vendor submitted profile changes awaiting approval.'),
                     Textarea::make('verification_notes')->label('Verification notes'),
-                    Toggle::make('is_active')->label('Account enabled')
-                        ->helperText('Marketplace listing and bookings also require Verification = Verified.'),
+                    Placeholder::make('pending_edits_diff')
+                        ->label('Pending changes')
+                        ->content(function (?Vendor $record): string {
+                            if (! $record || ! $record->hasPendingEdits()) {
+                                return 'No pending profile edits.';
+                            }
+                            $lines = [];
+                            foreach (VendorAppProfile::pendingDiff($record) as $row) {
+                                $lines[] = $row['label'].': '.$row['old'].' → '.$row['new'];
+                            }
+
+                            return $lines !== [] ? implode("\n", $lines) : 'Pending edits submitted (see media / projects).';
+                        })
+                        ->helperText('Shown only while status is Vendor edit. Live marketplace still shows the previous verified profile.')
+                        ->columnSpanFull()
+                        ->visible(fn (?Vendor $record = null): bool => (bool) $record?->hasPendingEdits()),
                     Toggle::make('is_featured')->label('Featured on home'),
                     Toggle::make('accepts_out_of_governorate')->label('Works outside home governorate')
                         ->helperText('If on, a travel fee is added when the booking city is in another governorate.')
@@ -192,15 +250,48 @@ class VendorResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('profile_photo')
+                    ->label('Photo')
+                    ->circular()
+                    ->getStateUsing(fn (Vendor $record): ?string => VendorAppProfile::publicUrl($record->profile_photo)
+                        ?: VendorAppProfile::publicUrl($record->user?->avatar))
+                    ->url(fn (Vendor $record): ?string => VendorAppProfile::publicUrl($record->profile_photo)
+                        ?: VendorAppProfile::publicUrl($record->user?->avatar))
+                    ->openUrlInNewTab(),
+                ImageColumn::make('cover_image')
+                    ->label('Cover')
+                    ->square()
+                    ->getStateUsing(function (Vendor $record): ?string {
+                        $cover = $record->cover_image
+                            ?: $record->portfolios->firstWhere('is_cover', true)?->path
+                            ?: $record->portfolios->firstWhere('is_featured', true)?->path
+                            ?: $record->portfolios->sortBy('sort_order')->first()?->path;
+
+                        return VendorAppProfile::publicUrl(is_string($cover) ? $cover : null);
+                    })
+                    ->url(function (Vendor $record): ?string {
+                        $cover = $record->cover_image
+                            ?: $record->portfolios->firstWhere('is_cover', true)?->path
+                            ?: $record->portfolios->firstWhere('is_featured', true)?->path
+                            ?: $record->portfolios->sortBy('sort_order')->first()?->path;
+
+                        return VendorAppProfile::publicUrl(is_string($cover) ? $cover : null);
+                    })
+                    ->openUrlInNewTab(),
                 TextColumn::make('user.name')->label('Name')->searchable()->sortable()->wrap(),
+                TextColumn::make('user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('contact_phone')->label('Contact phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('wallet_phone')->label('Wallet phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vendorType.name_en')->label('Type')->badge()->color('primary'),
                 TextColumn::make('city.name_en')->label('Governorate'),
                 TextColumn::make('verification_status')->label('Verification')->badge()->formatStateUsing(fn (string $state): string => match ($state) {
                     'verified' => 'Verified',
+                    'vendor_edit' => 'Vendor edit',
                     'rejected' => 'Rejected',
                     default => 'Pending',
                 })->color(fn (string $state): string => match ($state) {
                     'verified' => 'success',
+                    'vendor_edit' => 'info',
                     'rejected' => 'danger',
                     default => 'warning',
                 }),
@@ -217,19 +308,63 @@ class VendorResource extends Resource
                 SelectFilter::make('verification_status')->label('Verification')->options([
                     'pending' => 'Pending',
                     'verified' => 'Verified',
+                    'vendor_edit' => 'Vendor edit',
                     'rejected' => 'Rejected',
                 ]),
+                TernaryFilter::make('is_active')
+                    ->label('Status')
+                    ->placeholder('All')
+                    ->trueLabel('Active')
+                    ->falseLabel('Not active'),
             ])
             ->recordActions([
                 Action::make('verify')
                     ->label('Verify')
                     ->icon(Heroicon::OutlinedCheckBadge)
                     ->color('success')
-                    ->visible(fn (Vendor $record): bool => $record->verification_status !== 'verified' && Roles::staffCan(auth()->user(), 'verify_vendors'))
+                    ->visible(fn (Vendor $record): bool => $record->verification_status === 'pending' && Roles::staffCan(auth()->user(), 'verify_vendors'))
                     ->requiresConfirmation()
                     ->action(function (Vendor $record): void {
                         $record->update(['verification_status' => 'verified']);
                         Notification::make()->title('Vendor verified')->success()->send();
+                    }),
+                Action::make('approveEdits')
+                    ->label('Approve edits')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->visible(fn (Vendor $record): bool => $record->verification_status === 'vendor_edit' && Roles::staffCan(auth()->user(), 'verify_vendors'))
+                    ->requiresConfirmation()
+                    ->modalHeading('Approve pending profile edits')
+                    ->modalDescription(fn (Vendor $record): string => collect(VendorAppProfile::pendingDiff($record))
+                        ->map(fn (array $row): string => $row['label'].': '.$row['old'].' → '.$row['new'])
+                        ->implode("\n") ?: 'Publish the submitted edits to the live marketplace profile.')
+                    ->action(function (Vendor $record): void {
+                        VendorAppProfile::publishPending($record);
+                        Notification::make()->title('Edits approved and published')->success()->send();
+                    }),
+                Action::make('discardEdits')
+                    ->label('Discard edits')
+                    ->icon(Heroicon::OutlinedXCircle)
+                    ->color('danger')
+                    ->visible(fn (Vendor $record): bool => $record->verification_status === 'vendor_edit' && Roles::staffCan(auth()->user(), 'verify_vendors'))
+                    ->requiresConfirmation()
+                    ->modalHeading('Discard pending edits')
+                    ->modalDescription('The live marketplace profile stays as it is. Pending changes are cleared and status returns to Verified.')
+                    ->action(function (Vendor $record): void {
+                        VendorAppProfile::discardPending($record);
+                        Notification::make()->title('Pending edits discarded')->success()->send();
+                    }),
+                Action::make('toggleActive')
+                    ->label(fn (Vendor $record): string => $record->is_active ? 'Set not active' : 'Set active')
+                    ->icon(fn (Vendor $record) => $record->is_active ? Heroicon::OutlinedXCircle : Heroicon::OutlinedCheckCircle)
+                    ->color(fn (Vendor $record): string => $record->is_active ? 'danger' : 'success')
+                    ->requiresConfirmation()
+                    ->action(function (Vendor $record): void {
+                        $record->update(['is_active' => ! $record->is_active]);
+                        Notification::make()
+                            ->title($record->is_active ? 'Vendor set to Active' : 'Vendor set to Not active')
+                            ->success()
+                            ->send();
                     }),
                 Action::make('refreshReputation')
                     ->label('Recalculate reputation')
@@ -252,7 +387,6 @@ class VendorResource extends Resource
     {
         return [
             RelationManagers\PortfoliosRelationManager::class,
-            RelationManagers\AvailabilitiesRelationManager::class,
             RelationManagers\BookingsRelationManager::class,
             RelationManagers\TravelRatesRelationManager::class,
             RelationManagers\ReviewsRelationManager::class,

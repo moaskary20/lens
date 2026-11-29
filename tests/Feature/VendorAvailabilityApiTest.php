@@ -134,6 +134,41 @@ class VendorAvailabilityApiTest extends TestCase
         $this->assertSame(['open'], $statuses);
     }
 
+    public function test_client_booking_can_reserve_an_open_availability_slot(): void
+    {
+        $vendor = Vendor::query()->where('display_name', 'Fahad Studio Light')->firstOrFail();
+        $slot = VendorAvailability::query()->create([
+            'vendor_id' => $vendor->id,
+            'starts_at' => now()->addDays(4)->setTime(10, 0),
+            'ends_at' => now()->addDays(4)->setTime(16, 0),
+            'status' => 'open',
+        ]);
+
+        $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])
+            ->postJson('/api/app/bookings', [
+                'vendor_id' => $vendor->id,
+                'project_name' => 'Slot Locked Shoot',
+                'project_type' => 'Portrait',
+                'client_brief' => 'Book the published calendar slot.',
+                'location_text' => 'Cairo',
+                'package_type' => 'half_day',
+                'session_price' => 1800,
+                'availability_id' => $slot->id,
+                'duration_hours' => 6,
+                'payment_method' => 'wallet',
+                'payment_details' => [
+                    'wallet_phone' => '01011112233',
+                    'wallet_telecom' => 'Vodafone Cash',
+                ],
+                'generate_moodboard' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('availability_id', $slot->id)
+            ->assertJsonStructure(['moodboard' => ['payload', 'title']]);
+
+        $this->assertSame('booked', $slot->fresh()->status);
+    }
+
     public function test_admin_availability_calendar_is_listed(): void
     {
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();

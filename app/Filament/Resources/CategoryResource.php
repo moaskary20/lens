@@ -5,9 +5,12 @@ namespace App\Filament\Resources;
 use App\Filament\Concerns\HasOptionalFeature;
 use App\Filament\Resources\CategoryResource\Pages;
 use App\Models\Category;
+use App\Models\VendorType;
+use App\Support\Roles;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -47,6 +50,18 @@ class CategoryResource extends Resource
             TextInput::make('name_ar')->label('Arabic name'),
             TextInput::make('slug')->label('Slug')->required()->unique(ignoreRecord: true),
             TextInput::make('icon')->label('Icon'),
+            Select::make('vendor_type_slugs')
+                ->label('Vendor types')
+                ->helperText('Leave empty to show this category for every vendor type (including Shoot type / booking).')
+                ->multiple()
+                ->searchable()
+                ->preload()
+                ->options(fn (): array => VendorType::query()
+                    ->where('is_active', true)
+                    ->whereIn('slug', Roles::enabledVendorTypeSlugs())
+                    ->orderBy('sort_order')
+                    ->pluck('name_en', 'slug')
+                    ->all()),
             Toggle::make('is_active')->label('Enabled')->default(true),
             TextInput::make('sort_order')->label('Sort order')->numeric()->default(0),
         ]);
@@ -59,6 +74,17 @@ class CategoryResource extends Resource
             ->columns([
                 TextColumn::make('name_en')->label('Category')->searchable(),
                 TextColumn::make('slug')->label('Slug'),
+                TextColumn::make('vendor_type_slugs')
+                    ->label('Vendor types')
+                    ->formatStateUsing(function ($state): string {
+                        $slugs = is_array($state) ? $state : [];
+                        if ($slugs === []) {
+                            return 'All types';
+                        }
+
+                        return collect($slugs)->map(fn (string $slug): string => ucfirst(str_replace('_', ' ', $slug)))->implode(', ');
+                    })
+                    ->wrap(),
                 IconColumn::make('is_active')->label('Enabled')->boolean(),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()]);

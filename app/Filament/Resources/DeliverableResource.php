@@ -80,6 +80,8 @@ class DeliverableResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('booking.reference')->label('Booking')->searchable(),
+                TextColumn::make('booking.client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('booking.vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('original_name')->label('File'),
                 TextColumn::make('version')->label('Version'),
                 IconColumn::make('is_watermarked')->label('Watermarked')->boolean(),

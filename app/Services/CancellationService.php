@@ -7,6 +7,7 @@ use App\Models\CancellationPolicy;
 use App\Models\EscrowTransaction;
 use App\Models\Payout;
 use App\Support\Feature;
+use App\Support\Finance;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -29,15 +30,33 @@ class CancellationService
         }
 
         $session = (float) $booking->session_price;
+        $clientRefund = round($session * ((float) $policy->client_refund_percent / 100), 2);
         $vendorNet = round($session * ((float) $policy->vendor_payout_percent / 100), 2);
+        $vendorPenalty = round($session * ((float) $policy->vendor_penalty_percent / 100), 2);
+
+        if ($actor === 'client') {
+            // Always withhold the app commission from booking money on client cancel.
+            $platformFee = $this->appCommission($booking, $session);
+            $overflow = round(($clientRefund + $vendorNet + $platformFee) - $session, 2);
+            if ($overflow > 0) {
+                $fromClient = min($clientRefund, $overflow);
+                $clientRefund = round($clientRefund - $fromClient, 2);
+                $overflow = round($overflow - $fromClient, 2);
+                if ($overflow > 0) {
+                    $vendorNet = max(0.0, round($vendorNet - $overflow, 2));
+                }
+            }
+        } else {
+            $platformFee = round($session * ((float) $policy->platform_fee_percent / 100), 2);
+        }
 
         return [
             'policy' => $policy,
             'hours_notice' => $hours,
-            'client_refund' => round($session * ((float) $policy->client_refund_percent / 100), 2),
+            'client_refund' => $clientRefund,
             'vendor_net' => $vendorNet,
-            'platform_fee' => round($session * ((float) $policy->platform_fee_percent / 100), 2),
-            'vendor_penalty' => round($session * ((float) $policy->vendor_penalty_percent / 100), 2),
+            'platform_fee' => $platformFee,
+            'vendor_penalty' => $vendorPenalty,
         ];
     }
 
@@ -66,7 +85,7 @@ class CancellationService
             ]);
 
             $this->ledger($booking, 'refund', $settlement['client_refund'], $settlement['policy']->name.' — client refund');
-            $this->ledger($booking, 'fee', $settlement['platform_fee'], $settlement['policy']->name.' — platform fee');
+            $this->ledger($booking, 'fee', $settlement['platform_fee'], $settlement['policy']->name.' — platform commission');
 
             $travel = (float) $booking->travel_fee;
             if ($travel > 0 && ! $booking->checked_in_at) {
@@ -111,6 +130,21 @@ class CancellationService
         }
 
         return max(0, (int) now()->diffInHours($booking->scheduled_at, false));
+    }
+
+    /**
+     * Platform cut locked on the booking, else Finance vendor commission %.
+     */
+    protected function appCommission(Booking $booking, float $session): float
+    {
+        $stored = (float) ($booking->vendor_commission ?? 0);
+        if ($stored > 0) {
+            return min(round($stored, 2), $session);
+        }
+
+        $percent = (float) (Finance::settings()['vendor_commission_percent'] ?? 20);
+
+        return round($session * max(0.0, $percent) / 100, 2);
     }
 
     protected function ledger(Booking $booking, string $type, float $amount, string $notes): void

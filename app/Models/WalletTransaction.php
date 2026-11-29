@@ -23,10 +23,14 @@ class WalletTransaction extends Model
 
     public const WITHDRAWAL = 'withdrawal';
 
+    public const WITHDRAWAL_HOLD = 'withdrawal_hold';
+
+    public const WITHDRAWAL_HOLD_RELEASE = 'withdrawal_hold_release';
+
     public const TOPUP = 'topup';
 
     protected $fillable = [
-        'wallet_id', 'booking_id', 'payout_id', 'coupon_id', 'type', 'amount',
+        'wallet_id', 'booking_id', 'payout_id', 'withdrawal_request_id', 'coupon_id', 'type', 'amount',
         'available_delta', 'pending_delta', 'coupon_delta', 'status', 'notes', 'processed_by',
     ];
 
@@ -53,6 +57,11 @@ class WalletTransaction extends Model
     public function payout(): BelongsTo
     {
         return $this->belongsTo(Payout::class);
+    }
+
+    public function withdrawalRequest(): BelongsTo
+    {
+        return $this->belongsTo(WithdrawalRequest::class);
     }
 
     public function coupon(): BelongsTo

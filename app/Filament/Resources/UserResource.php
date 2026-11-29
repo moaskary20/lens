@@ -90,7 +90,8 @@ class UserResource extends Resource
                 Select::make('locale')->label('Language')->options(ClientPreferences::languages())->default('en')->live()
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('app_settings.language', $state)),
                 Toggle::make('is_active')->label('Active account')->default(true),
-                FileUpload::make('avatar')->label('Avatar')->image()->directory('avatars')->avatar(),
+                FileUpload::make('avatar')->label('Avatar')->image()->directory('avatars')->avatar()
+                    ->disk('public')->visibility('public'),
             ])->columns(2)
                 ->columnSpan(fn (string $operation): int|string => $operation === 'create' ? 1 : 'full'),
             Section::make('Employee')

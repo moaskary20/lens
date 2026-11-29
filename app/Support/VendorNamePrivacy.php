@@ -47,7 +47,7 @@ class VendorNamePrivacy
 
         return self::$bookedIdsByUser[$userId] = Booking::query()
             ->where('client_id', $userId)
-            ->whereNotIn('status', ['cancelled', 'rejected', 'failed'])
+            ->whereIn('status', Booking::contactUnlockStatuses())
             ->pluck('vendor_id')
             ->map(fn ($id) => (int) $id)
             ->unique()

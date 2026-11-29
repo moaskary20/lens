@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Support\LensNotifier;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -54,10 +55,30 @@ class LensAlert extends Notification
      */
     public function toDatabase(object $notifiable): array
     {
-        $payload = FilamentNotification::make()
+        $notification = FilamentNotification::make()
             ->title($this->title)
-            ->body($this->body)
-            ->getDatabaseMessage();
+            ->body($this->body);
+
+        // Filament database notifications only open through action buttons.
+        $adminUrl = $this->data['admin_url'] ?? null;
+        if (
+            ! filled($adminUrl)
+            && $notifiable instanceof \App\Models\User
+            && $notifiable->isStaff()
+        ) {
+            $adminUrl = LensNotifier::adminUrl($this->event, $this->data);
+        }
+
+        if (is_string($adminUrl) && filled($adminUrl)) {
+            $notification->actions([
+                Action::make('open')
+                    ->label('Open')
+                    ->button()
+                    ->url($adminUrl),
+            ]);
+        }
+
+        $payload = $notification->getDatabaseMessage();
 
         $payload['event'] = $this->event;
 

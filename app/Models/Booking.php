@@ -20,7 +20,7 @@ class Booking extends Model
         'travel_fee', 'client_fee',
         'tax_amount', 'total_paid', 'discount_amount', 'coupon_id', 'payment_method', 'vendor_commission', 'vendor_net', 'escrow_status',
         'payout_status', 'checked_in_at', 'approved_at', 'cancelled_at', 'cancelled_by',
-        'cancellation_reason', 'revision_count', 'notes', 'project_name', 'project_type',
+        'cancellation_reason', 'revision_count', 'notes', 'reminder_sent', 'project_name', 'project_type',
         'client_brief', 'project_details', 'client_project_files',
         'location_lat', 'location_lng', 'payment_details',
     ];
@@ -45,6 +45,7 @@ class Booking extends Model
             'project_details' => 'array',
             'client_project_files' => 'array',
             'payment_details' => 'array',
+            'reminder_sent' => 'array',
         ];
     }
 
@@ -107,11 +108,14 @@ class Booking extends Model
                     'New client request',
                     ($booking->client?->name ?: 'A client').' sent request '.$booking->reference.'. Open Incoming requests to accept or reject.',
                     \App\Support\LensNotifier::BOOKING_CREATED,
+                    \App\Support\LensNotifier::bookingLink($booking),
                 );
                 \App\Support\LensNotifier::staff(
                     \App\Support\LensNotifier::BOOKING_CREATED,
                     'New request',
                     ($booking->client?->name ?: 'A client').' sent '.$booking->reference.'.',
+                    null,
+                    \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $booking]),
                 );
             }
 
@@ -149,12 +153,15 @@ class Booking extends Model
                 $booking->loadMissing(['client', 'vendor.user']);
                 $status = $booking->status;
 
+                $link = \App\Support\LensNotifier::bookingLink($booking);
+
                 if ($status === 'accepted') {
                     \App\Support\LensNotifier::toUser(
                         $booking->client,
                         \App\Support\LensNotifier::BOOKING_ACCEPTED,
                         'Request accepted',
                         $booking->vendor?->display_name.' accepted '.$booking->reference.'.',
+                        $link,
                     );
                 } elseif ($status === 'rejected') {
                     \App\Support\LensNotifier::toUser(
@@ -162,16 +169,17 @@ class Booking extends Model
                         \App\Support\LensNotifier::BOOKING_STATUS,
                         'Request declined',
                         $booking->vendor?->display_name.' declined '.$booking->reference.'.',
+                        $link,
                     );
                 } elseif ($status === 'cancelled') {
                     $body = $booking->reference.' was cancelled'.($booking->cancelled_by ? ' by the '.$booking->cancelled_by : '').'.';
-                    \App\Support\LensNotifier::toUser($booking->client, \App\Support\LensNotifier::BOOKING_CANCELLED, 'Booking cancelled', $body);
-                    \App\Support\LensNotifier::vendor($booking->vendor, \App\Support\LensNotifier::BOOKING_CANCELLED, 'Booking cancelled', $body);
+                    \App\Support\LensNotifier::toUser($booking->client, \App\Support\LensNotifier::BOOKING_CANCELLED, 'Booking cancelled', $body, $link);
+                    \App\Support\LensNotifier::vendor($booking->vendor, \App\Support\LensNotifier::BOOKING_CANCELLED, 'Booking cancelled', $body, $link);
                 } elseif (! in_array($status, ['in_revision', 'pending'], true)) {
                     $label = str_replace('_', ' ', $status);
                     $body = $booking->reference.' is now '.$label.'.';
-                    \App\Support\LensNotifier::toUser($booking->client, \App\Support\LensNotifier::BOOKING_STATUS, 'Session status updated', $body);
-                    \App\Support\LensNotifier::vendor($booking->vendor, \App\Support\LensNotifier::BOOKING_STATUS, 'Session status updated', $body);
+                    \App\Support\LensNotifier::toUser($booking->client, \App\Support\LensNotifier::BOOKING_STATUS, 'Session status updated', $body, $link);
+                    \App\Support\LensNotifier::vendor($booking->vendor, \App\Support\LensNotifier::BOOKING_STATUS, 'Session status updated', $body, $link);
                 }
             }
         });
@@ -233,5 +241,20 @@ class Booking extends Model
     public function isCancellable(): bool
     {
         return ! in_array($this->status, ['cancelled', 'failed', 'approved', 'completed', 'refunded'], true);
+    }
+
+    /**
+     * Active bookings only — cancel / deliver / approve / complete / refund hide contact and allow re-booking.
+     *
+     * @return list<string>
+     */
+    public static function contactUnlockStatuses(): array
+    {
+        return ['pending', 'accepted', 'checked_in', 'in_progress', 'in_revision', 'disputed'];
+    }
+
+    public function unlocksClientContact(): bool
+    {
+        return in_array($this->status, self::contactUnlockStatuses(), true);
     }
 }

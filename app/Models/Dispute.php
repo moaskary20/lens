@@ -8,8 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Dispute extends Model
 {
     protected $fillable = [
-        'booking_id', 'opened_by', 'status', 'kind', 'decision', 'reason', 'client_refund_percent',
-        'vendor_payout_percent', 'platform_fee_percent', 'admin_notes',
+        'booking_id', 'booking_status_before', 'opened_by', 'status', 'kind', 'decision', 'reason',
+        'client_refund_percent', 'vendor_payout_percent', 'platform_fee_percent', 'admin_notes',
         'resolved_at', 'resolved_by',
     ];
 

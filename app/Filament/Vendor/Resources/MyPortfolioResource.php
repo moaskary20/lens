@@ -70,7 +70,9 @@ class MyPortfolioResource extends Resource
                         'link' => 'Social / external link',
                     ])->default('image')->live()->required(),
                     TextInput::make('title')->label('Project title')->required(),
-                    FileUpload::make('path')->label('Photo / video file')->directory('portfolios')
+                    TextInput::make('location')->label('Location')->maxLength(120),
+                    \App\Support\VendorProfile::publicMediaUpload('path')->label('Photo / video file')
+                        ->directory('portfolios')
                         ->visible(fn (Get $get): bool => in_array($get('type'), ['image', 'video'], true))
                         ->acceptedFileTypes(fn (Get $get): array => $get('type') === 'video'
                             ? ['video/mp4', 'video/quicktime', 'video/webm']
@@ -90,7 +92,11 @@ class MyPortfolioResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('path')->label('Preview'),
+                ImageColumn::make('path')
+                    ->label('Preview')
+                    ->disk('public')
+                    ->url(fn ($record): ?string => \App\Support\VendorAppProfile::publicUrl($record->path))
+                    ->openUrlInNewTab(),
                 TextColumn::make('title')->label('Title')->searchable(),
                 TextColumn::make('type')->label('Type')->badge(),
                 TextColumn::make('completed_on')->label('Completed'),

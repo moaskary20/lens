@@ -19,6 +19,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -81,6 +82,10 @@ class VendorRequestResource extends Resource
     {
         return $table
             ->columns([
+                ImageColumn::make('client_avatar')
+                    ->label('')
+                    ->circular()
+                    ->getStateUsing(fn (Booking $record): ?string => $record->client?->avatarUrl()),
                 TextColumn::make('reference')->label('Reference')->searchable(),
                 TextColumn::make('client.name')->label('Client')->searchable(),
                 TextColumn::make('project_name')->label('Project')->limit(24)->toggleable(),

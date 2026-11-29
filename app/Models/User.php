@@ -26,6 +26,7 @@ class User extends Authenticatable implements FilamentUser
         'name',
         'email',
         'google_id',
+        'facebook_id',
         'phone',
         'password',
         'role',
@@ -144,6 +145,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Wallet::class);
     }
 
+    public function withdrawalRequests(): HasMany
+    {
+        return $this->hasMany(WithdrawalRequest::class);
+    }
+
     public function coupons(): HasMany
     {
         return $this->hasMany(Coupon::class);
@@ -211,6 +217,9 @@ class User extends Authenticatable implements FilamentUser
                     'New account',
                     $user->name.' registered as '.$user->role.'.',
                     $user->id,
+                    $user->role === 'client'
+                        ? \App\Filament\Resources\ClientResource::getUrl('edit', ['record' => $user])
+                        : \App\Filament\Resources\VendorResource::getUrl('index'),
                 );
                 LensNotifier::toUser(
                     $user,

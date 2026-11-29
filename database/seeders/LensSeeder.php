@@ -37,6 +37,7 @@ use App\Support\VendorPhotos;
 use App\Services\WalletService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class LensSeeder extends Seeder
 {
@@ -246,14 +247,40 @@ class LensSeeder extends Seeder
         $categories = [
             ['slug' => 'fnb', 'name_ar' => 'طعام ومشروبات', 'name_en' => 'Food & Drinks'],
             ['slug' => 'wedding', 'name_ar' => 'أعراس ومناسبات', 'name_en' => 'Weddings & Parties'],
-            ['slug' => 'events', 'name_ar' => 'فعاليات', 'name_en' => 'Events'],
             ['slug' => 'product', 'name_ar' => 'منتجات وتجارة إلكترونية', 'name_en' => 'Products & E-Commerce'],
-            ['slug' => 'photosession', 'name_ar' => 'جلسة تصوير شخصية', 'name_en' => 'Personal Photoshoot'],
+            ['slug' => 'photosession', 'name_ar' => 'جلسة تصوير شخصية', 'name_en' => 'Personal Shoot'],
+            ['slug' => 'events', 'name_ar' => 'فعاليات', 'name_en' => 'Events'],
             ['slug' => 'corporate', 'name_ar' => 'شركات وأعمال', 'name_en' => 'Corporate & Business'],
+            ['slug' => 'furniture', 'name_ar' => 'أثاث', 'name_en' => 'Furniture'],
+            ['slug' => 'car-trading', 'name_ar' => 'تجارة سيارات', 'name_en' => 'Car Trading'],
+            ['slug' => 'fashion', 'name_ar' => 'موضة', 'name_en' => 'Fashion'],
+            ['slug' => 'jewellery-accessories', 'name_ar' => 'مجوهرات وإكسسوارات', 'name_en' => 'Jewellery & Accessories'],
+            ['slug' => 'export-import', 'name_ar' => 'تصدير واستيراد', 'name_en' => 'Export & Import'],
+            ['slug' => 'factories-industrial', 'name_ar' => 'مصانع وصناعة', 'name_en' => 'Factories & Industrial'],
+            ['slug' => 'real-estate', 'name_ar' => 'عقارات', 'name_en' => 'Real Estate'],
+            ['slug' => 'interior-designs', 'name_ar' => 'تصميمات داخلية', 'name_en' => 'Interior Designs'],
+            ['slug' => 'hotels-hospitality', 'name_ar' => 'فنادق وضيافة', 'name_en' => 'Hotels & Hospitality'],
+            ['slug' => 'gyms-sport-clubs', 'name_ar' => 'جيمات ونوادي رياضية', 'name_en' => 'Gyms & Sport Clubs'],
+            ['slug' => 'medical-healthcare', 'name_ar' => 'طبي ورعاية صحية', 'name_en' => 'Medical & Healthcare'],
+            ['slug' => 'maternity-newborn', 'name_ar' => 'حوامل ومواليد', 'name_en' => 'Maternity & Newborn'],
+            ['slug' => 'graduation', 'name_ar' => 'تخرج', 'name_en' => 'Graduation'],
+            ['slug' => 'pets', 'name_ar' => 'حيوانات أليفة', 'name_en' => 'Pets'],
+            ['slug' => 'sports-fitness', 'name_ar' => 'رياضة ولياقة', 'name_en' => 'Sports & Fitness'],
+            ['slug' => 'travel-tourism', 'name_ar' => 'سفر وسياحة', 'name_en' => 'Travel & Tourism'],
+            ['slug' => 'automotive', 'name_ar' => 'سيارات', 'name_en' => 'Automotive'],
+            ['slug' => 'architecture-interior-design', 'name_ar' => 'عمارة وتصميم داخلي', 'name_en' => 'Architecture & Interior Design'],
+            ['slug' => 'broadcast', 'name_ar' => 'بث', 'name_en' => 'Broadcast'],
+            ['slug' => 'talk', 'name_ar' => 'حوار', 'name_en' => 'Talk'],
         ];
 
+        $shootTypeVendorSlugs = \App\Support\BookProjectCatalog::shootTypeVendorSlugs();
         foreach ($categories as $i => $category) {
-            Category::query()->updateOrCreate(['slug' => $category['slug']], [...$category, 'is_active' => true, 'sort_order' => $i]);
+            Category::query()->updateOrCreate(['slug' => $category['slug']], [
+                ...$category,
+                'vendor_type_slugs' => $shootTypeVendorSlugs,
+                'is_active' => true,
+                'sort_order' => $i,
+            ]);
         }
 
         $groups = [
@@ -265,7 +292,7 @@ class LensSeeder extends Seeder
             ['slug' => 'camera', 'name' => 'Camera type', 'scope' => 'photographer', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['photographer']],
             ['slug' => 'lenses', 'name' => 'Lenses available', 'scope' => 'photographer', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['photographer']],
             ['slug' => 'lighting', 'name' => 'Lighting gear', 'scope' => 'photographer', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['photographer']],
-            ['slug' => 'photo_extras', 'name' => 'Photo extras', 'scope' => 'photographer', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['photographer']],
+            ['slug' => 'photo_extras', 'name' => 'Equipments extras', 'scope' => 'photographer', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['photographer']],
             ['slug' => 'video_quality', 'name' => 'Video quality & formats', 'scope' => 'videographer_reels', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['videographer', 'reels']],
             ['slug' => 'video_gear', 'name' => 'Video gear', 'scope' => 'videographer_reels', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['videographer', 'reels']],
             ['slug' => 'reels', 'name' => 'Mobile reel creators', 'scope' => 'videographer_reels', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['reels']],
@@ -280,8 +307,8 @@ class LensSeeder extends Seeder
             ['slug' => 'search_cities', 'name' => 'Location', 'scope' => 'all', 'facet_level' => 'primary', 'input_type' => 'checkbox', 'vendor_type_slugs' => [], 'is_system' => false, 'description' => 'Egyptian cities and areas shown as chips in the mobile filter.'],
             ['slug' => 'model_identity', 'name' => 'Gender', 'scope' => 'model', 'facet_level' => 'primary', 'input_type' => 'segment', 'vendor_type_slugs' => ['model'], 'description' => 'Men / Women / Kids tabs on Filter Models.'],
             ['slug' => 'model_category', 'name' => 'Category', 'scope' => 'model', 'facet_level' => 'primary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model'], 'description' => 'Fashion, commercial, acting, and other model work types.'],
-            ['slug' => 'model_age', 'name' => 'Age Range', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Ages 9 through 50+ with a 9–50 year slider.'],
-            ['slug' => 'model_height', 'name' => 'Height (cm)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Under 160 through 200+ cm with a 160–200 slider.'],
+            ['slug' => 'model_age', 'name' => 'Age Range', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Kids bands 1–6, 7–12, 13–17, then adult bands through 50+.'],
+            ['slug' => 'model_height', 'name' => 'Height (cm)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Child heights from 70 cm, then adult bands through 200+.'],
             ['slug' => 'model_tops', 'name' => 'T-Shirt / Tops', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model']],
             ['slug' => 'model_pants', 'name' => 'Pants / Bottoms (Waist)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model']],
             ['slug' => 'model_shoes', 'name' => 'Shoes (EU)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model']],
@@ -537,6 +564,9 @@ class LensSeeder extends Seeder
             ['email' => 'client@lens.app'],
             ['name' => 'Sarah Bennett', 'phone' => '01011112233', 'password' => Hash::make('password'), 'role' => 'client', 'city_id' => $cairo?->id, 'is_active' => true, 'locale' => 'en'],
         );
+        if (blank($client->avatar)) {
+            $client->forceFill(['avatar' => $this->seedUserAvatar('sarah-bennett')])->save();
+        }
 
         $vendorUser = User::query()->updateOrCreate(
             ['email' => 'vendor@lens.app'],
@@ -562,7 +592,7 @@ class LensSeeder extends Seeder
                 'default_travel_fee' => 250,
                 'profile_photo' => VendorPhotos::portrait('photographer', 1),
                 'cover_image' => VendorPhotos::cover('photographer', 0),
-                'national_id_image' => 'vendors/ids/fahad-nid.jpg',
+                'national_id_image' => $this->seedVendorImage('vendors/ids/fahad-nid.jpg'),
                 'date_of_birth' => '1992-04-18',
                 'profession' => 'Wedding & product photographer',
                 'contact_phone' => '01022223344',
@@ -659,6 +689,9 @@ class LensSeeder extends Seeder
             ['vendor_id' => $studioVendor->id, 'starts_at' => now()->addDays(5)->setTime(10, 0)],
             ['ends_at' => now()->addDays(5)->setTime(14, 0), 'status' => 'open', 'notes' => 'Kitchen + cyclorama hourly block'],
         );
+
+        // Open bookable windows for every active vendor (Book date calendar).
+        \App\Support\VendorAvailabilitySeeder::seedAll(days: 30, onlyMissing: true);
 
         Portfolio::query()->updateOrCreate(
             ['vendor_id' => $photoVendor->id, 'title' => 'Yasmin Hall wedding', 'sort_order' => 1],
@@ -849,22 +882,6 @@ class LensSeeder extends Seeder
             $wallets->ensure($user);
         }
 
-        $coupon = Coupon::query()->updateOrCreate(
-            ['code' => 'WELCOME200'],
-            [
-                'label' => 'Welcome wallet credit',
-                'campaign' => Coupon::CAMPAIGN_USER,
-                'type' => Coupon::TYPE_WALLET,
-                'amount' => 200,
-                'user_id' => $client->id,
-                'max_uses' => 1,
-                'max_uses_per_user' => 1,
-                'is_active' => true,
-                'auto_apply' => false,
-            ],
-        );
-        $coupon->assignedUsers()->sync([$client->id]);
-
         Coupon::query()->updateOrCreate(
             ['code' => 'SUMMER15'],
             [
@@ -912,20 +929,6 @@ class LensSeeder extends Seeder
         );
 
         Coupon::query()->updateOrCreate(
-            ['code' => 'FIRSTSHOOT'],
-            [
-                'label' => 'First booking',
-                'campaign' => Coupon::CAMPAIGN_FIRST_ORDER,
-                'type' => Coupon::TYPE_AMOUNT,
-                'amount' => 200,
-                'max_uses' => 1000,
-                'max_uses_per_user' => 1,
-                'is_active' => true,
-                'auto_apply' => true,
-            ],
-        );
-
-        Coupon::query()->updateOrCreate(
             ['code' => 'LOYAL10'],
             [
                 'label' => 'Loyal client 10%',
@@ -946,7 +949,7 @@ class LensSeeder extends Seeder
      */
     protected function seedModelMarketplaceFilters(): void
     {
-        FilterGroup::query()->whereIn('slug', ['model_experience', 'model_sizes'])->update(['is_active' => false]);
+        FilterGroup::query()->whereIn('slug', ['model_experience', 'model_sizes', 'model_tops', 'model_pants'])->update(['is_active' => false]);
         FilterGroup::query()->where('slug', 'budget')->update([
             'description' => 'Session slider from 500 EGP to 10,000+ EGP.',
         ]);
@@ -972,14 +975,22 @@ class LensSeeder extends Seeder
                 ['Other', 'أخرى', 'model-other', null, 0, null],
             ],
             'model_age' => [
-                ['9 - 17', '9 - 17', 'model-age-9-17', 'years', 9, 17],
-                ['18 - 25', '18 - 25', 'model-age-18-25', 'years', 18, 25],
+                // Kids (Gender = Kids): 1–6, 7–12, 13–17.
+                ['1 - 6', '1 - 6', 'model-age-1-6', 'years', 1, 6],
+                ['7 - 12', '7 - 12', 'model-age-7-12', 'years', 7, 12],
+                ['13 - 17', '13 - 17', 'model-age-13-17', 'years', 13, 17],
+                // Men / Women: 17–50 with the same adult band steps.
+                ['17 - 25', '17 - 25', 'model-age-18-25', 'years', 17, 25],
                 ['26 - 35', '26 - 35', 'model-age-26-35', 'years', 26, 35],
                 ['36 - 50', '36 - 50', 'model-age-36-50', 'years', 36, 50],
                 ['50+', '50+', 'model-age-50-plus', 'years', 50, null],
             ],
             'model_height' => [
-                ['Under 160', 'أقل من 160', 'model-height-under-160', 'cm', 0, 159],
+                ['70 - 90', '70 - 90', 'model-height-70-90', 'cm', 70, 90],
+                ['90 - 110', '90 - 110', 'model-height-90-110', 'cm', 90, 110],
+                ['110 - 130', '110 - 130', 'model-height-110-130', 'cm', 110, 130],
+                ['130 - 150', '130 - 150', 'model-height-130-150', 'cm', 130, 150],
+                ['150 - 160', '150 - 160', 'model-height-150-160', 'cm', 150, 160],
                 ['160 - 170', '160 - 170', 'model-height-160-170', 'cm', 160, 170],
                 ['170 - 180', '170 - 180', 'model-height-170-180', 'cm', 170, 180],
                 ['180 - 190', '180 - 190', 'model-height-180-190', 'cm', 180, 190],
@@ -1104,6 +1115,17 @@ class LensSeeder extends Seeder
             'model-clothing',
             'model-shoes',
             'model-hair-eye',
+            'model-height-under-160',
+            // Replaced by 1–6 / 7–12 / 13–17 kids bands.
+            'model-age-1',
+            'model-age-2',
+            'model-age-3',
+            'model-age-4',
+            'model-age-5',
+            'model-age-6',
+            'model-age-9-17',
+            'model-age-under-18',
+            'model-height-under-160',
         ])->update(['is_active' => false]);
     }
 
@@ -1301,24 +1323,22 @@ class LensSeeder extends Seeder
                 ['Other', 'أخرى', 'ugc-content-other'],
             ],
             'ugc_gender' => [
-                ['All', 'الكل', 'ugc-gender-all'],
                 ['Men', 'رجال', 'ugc-gender-men'],
                 ['Women', 'نساء', 'ugc-gender-women'],
-                ['Non-binary', 'غير ثنائي', 'ugc-gender-nonbinary'],
+                ['Kids', 'أطفال', 'ugc-gender-kids'],
             ],
             'ugc_age' => [
-                ['All Ages', 'كل الأعمار', 'ugc-age-all'],
-                ['18 - 24', '18 - 24', 'ugc-age-18-24', 'years', 18, 24],
-                ['25 - 34', '25 - 34', 'ugc-age-25-34', 'years', 25, 34],
-                ['35 - 44', '35 - 44', 'ugc-age-35-44', 'years', 35, 44],
-                ['45+', '45+', 'ugc-age-45-plus', 'years', 45, null],
+                ['1 - 6', '1 - 6', 'ugc-age-1-6', 'years', 1, 6],
+                ['7 - 12', '7 - 12', 'ugc-age-7-12', 'years', 7, 12],
+                ['13 - 17', '13 - 17', 'ugc-age-13-17', 'years', 13, 17],
+                ['17 - 25', '17 - 25', 'ugc-age-17-25', 'years', 17, 25],
+                ['26 - 35', '26 - 35', 'ugc-age-26-35', 'years', 26, 35],
+                ['36 - 50', '36 - 50', 'ugc-age-36-50', 'years', 36, 50],
             ],
             'ugc_language' => [
-                ['All Languages', 'كل اللغات', 'ugc-language-all'],
                 ['Arabic', 'العربية', 'ugc-language-arabic'],
                 ['English', 'الإنجليزية', 'ugc-language-english'],
-                ['Bilingual', 'ثنائي اللغة', 'ugc-language-bilingual'],
-                ['Other', 'أخرى', 'ugc-language-other'],
+                ['Khaliji', 'خليجي', 'ugc-language-khaliji'],
             ],
         ];
 
@@ -1476,6 +1496,8 @@ class LensSeeder extends Seeder
             ['email' => 'food.mariam@lens.app', 'phone' => '01055550036', 'name' => 'Chef Mariam', 'slug' => 'food_stylist', 'display' => 'Chef Mariam', 'city' => $alexandriaId, 'rating' => 4.9, 'count' => 23, 'half' => 1600, 'full' => 2800],
             ['email' => 'food.bassem@lens.app', 'phone' => '01055550037', 'name' => 'Bassem Table', 'slug' => 'food_stylist', 'display' => 'Bassem Table', 'city' => $alexandriaId, 'rating' => 4.6, 'count' => 11, 'half' => 1400, 'full' => 2400],
             ['email' => 'food.sara@lens.app', 'phone' => '01055550038', 'name' => 'Sara Styling', 'slug' => 'food_stylist', 'display' => 'Sara Styling', 'city' => $cairoId, 'rating' => 4.7, 'count' => 15, 'half' => 1450, 'full' => 2500],
+            ['email' => 'voice.layla@lens.app', 'phone' => '01055550041', 'name' => 'Layla Voice', 'slug' => 'voice', 'display' => 'Layla Voice', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'half' => 1200, 'full' => 2200],
+            ['email' => 'ai.motion@lens.app', 'phone' => '01055550042', 'name' => 'Nova Motion', 'slug' => 'ai_motion', 'display' => 'Nova Motion', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'per_video' => 1500],
         ];
 
         foreach ($rows as $index => $row) {
@@ -1679,7 +1701,11 @@ class LensSeeder extends Seeder
      */
     protected function seedVendorSocialFollowers(): void
     {
-        foreach (Vendor::query()->orderBy('id')->cursor() as $vendor) {
+        foreach (Vendor::query()->with('vendorType')->orderBy('id')->cursor() as $vendor) {
+            $slug = $vendor->vendorType?->slug;
+            if (! \App\Support\VendorProfile::isFollowersOnlyType($slug)) {
+                continue;
+            }
             $id = (int) $vendor->id;
             $vendor->forceFill([
                 'instagram_followers' => 8000 + (($id * 17359) % 92000),
@@ -1734,6 +1760,25 @@ class LensSeeder extends Seeder
                 }
             }
         }
+    }
+
+    protected function seedUserAvatar(string $slug): string
+    {
+        return $this->seedVendorImage('avatars/'.$slug.'.jpg');
+    }
+
+    protected function seedVendorImage(string $relative): string
+    {
+        if (! Storage::disk('public')->exists($relative)) {
+            $source = public_path('branding/hero-egypt-creators.jpg');
+            if (is_file($source)) {
+                Storage::disk('public')->put($relative, (string) file_get_contents($source));
+            } else {
+                Storage::disk('public')->put($relative, 'seed-image');
+            }
+        }
+
+        return $relative;
     }
 
     protected function seedClientInbox(): void

@@ -49,8 +49,12 @@ class DisputeService
             }
 
             $finance = Finance::settings();
+            $before = $booking->status === 'disputed'
+                ? 'accepted'
+                : $booking->status;
             $dispute = Dispute::query()->create([
                 'booking_id' => $booking->id,
+                'booking_status_before' => $before,
                 'opened_by' => $openedBy,
                 'reason' => $reason,
                 'kind' => $kind === self::KIND_COMPLAINT ? self::KIND_COMPLAINT : self::KIND_DISPUTE,
@@ -201,9 +205,8 @@ class DisputeService
             $this->assertOpen($dispute);
 
             $booking = $dispute->booking;
-            $restore = $booking->deliverables()->exists() ? 'delivered' : 'accepted';
             if (in_array($booking->status, ['disputed'], true) && in_array($booking->escrow_status, ['held', 'none'], true)) {
-                $booking->update(['status' => $restore]);
+                $booking->update(['status' => $this->restoreStatus($booking, $dispute)]);
             }
 
             $dispute->update([
@@ -227,13 +230,61 @@ class DisputeService
             $this->assertOpen($dispute);
 
             $booking = $dispute->booking;
-            $restore = $booking->deliverables()->exists() ? 'delivered' : 'accepted';
             if ($booking->status === 'disputed' && in_array($booking->escrow_status, ['held', 'none'], true)) {
-                $booking->update(['status' => $restore]);
+                $booking->update(['status' => $this->restoreStatus($booking, $dispute)]);
             }
 
             return (bool) $dispute->delete();
         });
+    }
+
+    /**
+     * Bookings stuck on disputed after the case was already closed/resolved.
+     */
+    public function healStaleDisputedBookings(): int
+    {
+        $fixed = 0;
+
+        Booking::query()
+            ->where('status', 'disputed')
+            ->with(['dispute', 'deliverables'])
+            ->orderBy('id')
+            ->each(function (Booking $booking) use (&$fixed): void {
+                $dispute = $booking->dispute;
+                if ($dispute && $dispute->isOpen()) {
+                    return;
+                }
+
+                if (! in_array($booking->escrow_status, ['held', 'none'], true)) {
+                    return;
+                }
+
+                $booking->update([
+                    'status' => $this->restoreStatus($booking, $dispute),
+                ]);
+                $fixed++;
+            });
+
+        return $fixed;
+    }
+
+    protected function restoreStatus(Booking $booking, ?Dispute $dispute = null): string
+    {
+        $before = $dispute?->booking_status_before;
+        $allowed = [
+            'pending', 'accepted', 'checked_in', 'in_progress',
+            'delivered', 'in_revision', 'approved', 'completed',
+        ];
+
+        if (is_string($before) && in_array($before, $allowed, true)) {
+            return $before;
+        }
+
+        if ($booking->deliverables()->exists()) {
+            return 'delivered';
+        }
+
+        return 'accepted';
     }
 
     public function syncOpened(Dispute $dispute): void
@@ -394,7 +445,10 @@ class DisputeService
             'New '.$label,
             $body,
             $openerId ?: null,
+            \App\Filament\Resources\DisputeResource::getUrl('edit', ['record' => $dispute]),
         );
+
+        $link = $booking ? LensNotifier::bookingLink($booking) : LensNotifier::screenLink('bookings');
 
         if ($dispute->opener) {
             LensNotifier::toUser(
@@ -402,6 +456,7 @@ class DisputeService
                 LensNotifier::BOOKING_STATUS,
                 ucfirst($label).' opened',
                 ($booking?->reference ?: 'Your session').' is with Lens support. Escrow stays held until a decision.',
+                $link,
             );
         }
 
@@ -412,6 +467,7 @@ class DisputeService
                 'Dispute opened',
                 $body,
                 LensNotifier::BOOKING_STATUS,
+                $link,
             );
         }
     }

@@ -22,6 +22,7 @@ class VendorRequestStats extends StatsOverviewWidget
 
         $verification = match ($vendor?->verification_status) {
             'verified' => 'Verified',
+            'vendor_edit' => 'Edits under review',
             'rejected' => 'Rejected',
             default => 'Pending',
         };
@@ -31,6 +32,7 @@ class VendorRequestStats extends StatsOverviewWidget
                 ->description($vendor?->vendorType?->name_en ?: 'Vendor type')
                 ->color(match ($vendor?->verification_status) {
                     'verified' => 'success',
+                    'vendor_edit' => 'info',
                     'rejected' => 'danger',
                     default => 'warning',
                 }),

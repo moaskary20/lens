@@ -53,12 +53,14 @@ class PortfolioResource extends Resource
         return $schema->components([
             Select::make('vendor_id')->label('Vendor')->relationship('vendor', 'display_name')->searchable()->preload()->required(),
             Select::make('type')->label('Type')->options(['image' => 'Photo', 'video' => 'Video', 'link' => 'Social / external link'])->default('image')->live(),
-            FileUpload::make('path')->label('File')->directory('portfolios')
+            \App\Support\VendorProfile::publicMediaUpload('path')->label('File')
+                ->directory('portfolios')
                 ->visible(fn (Get $get): bool => in_array($get('type'), ['image', 'video'], true))
                 ->maxSize(fn (Get $get): int => \App\Support\StorageQuota::portfolioMaxSizeKb(
                     \App\Models\Vendor::query()->with('vendorType')->find($get('vendor_id'))?->vendorType?->slug
                 )),
             TextInput::make('title')->label('Title'),
+            TextInput::make('location')->label('Location')->maxLength(120),
             Textarea::make('description')->label('What was delivered')->rows(3),
             TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
             TextInput::make('external_url')->label('External URL')->url()
@@ -72,8 +74,13 @@ class PortfolioResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('path')->label('Preview'),
+                ImageColumn::make('path')
+                    ->label('Preview')
+                    ->disk('public')
+                    ->url(fn ($record): ?string => \App\Support\VendorAppProfile::publicUrl($record->path))
+                    ->openUrlInNewTab(),
                 TextColumn::make('vendor.display_name')->label('Vendor')->searchable(),
+                TextColumn::make('vendor.user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('title')->label('Title'),
                 TextColumn::make('type')->label('Type')->badge(),
                 IconColumn::make('is_featured')->label('Featured')->boolean(),

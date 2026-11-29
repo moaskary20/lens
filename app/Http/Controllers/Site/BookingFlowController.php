@@ -48,11 +48,16 @@ class BookingFlowController extends Controller
             ->values()
             ->all();
 
+        $showProjectType = BookProjectCatalog::showsProjectType($vendorType);
+
         return view('site.book.start', [
             'vendor' => $profile,
             'vendorType' => $vendorType,
+            'showProjectType' => $showProjectType,
             'typeLabel' => BookProjectCatalog::typeLabel($vendorType),
-            'typeOptions' => $remoteTypes !== [] ? $remoteTypes : BookProjectCatalog::typeOptions($vendorType),
+            'typeOptions' => $showProjectType
+                ? ($remoteTypes !== [] ? $remoteTypes : BookProjectCatalog::typeOptions($vendorType))
+                : [],
             'extraFields' => BookProjectCatalog::extraFields($vendorType),
             'timeSlots' => BookProjectCatalog::timeSlots(),
             'quoteUrl' => route('site.book.quote'),

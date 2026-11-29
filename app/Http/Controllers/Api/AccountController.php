@@ -11,7 +11,9 @@ use App\Models\UserPaymentMethod;
 use App\Models\VendorAvailability;
 use App\Models\VendorType;
 use App\Models\WalletTransaction;
+use App\Models\WithdrawalRequest;
 use App\Services\WalletService;
+use LogicException;
 use App\Support\AppClient;
 use App\Support\AppPassword;
 use App\Support\ClientPayment;
@@ -140,6 +142,24 @@ class AccountController extends Controller
             ->values()
             ->all();
 
+        $withdrawals = WithdrawalRequest::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (WithdrawalRequest $request): array => $this->presentWithdrawal($request, $currency))
+            ->values()
+            ->all();
+
+        $openWithdrawalTotal = (float) WithdrawalRequest::query()
+            ->where('user_id', $user->id)
+            ->where('status', WithdrawalRequest::STATUS_PENDING)
+            ->sum('amount');
+
+        $defaultPhone = $user->isVendor()
+            ? ($user->vendor?->wallet_phone ?: $user->phone)
+            : $user->phone;
+
         return response()->json([
             'currency' => $currency,
             'role' => $user->isVendor() ? 'vendor' : 'client',
@@ -153,9 +173,75 @@ class AccountController extends Controller
                 'lifetime_commission' => (float) $wallet->lifetime_commission,
                 'lifetime_paid' => (float) $wallet->lifetime_paid,
                 'lifetime_refunded' => (float) $wallet->lifetime_refunded,
+                'open_withdrawal_total' => $openWithdrawalTotal,
             ],
+            'default_destination_phone' => $defaultPhone,
+            'withdrawals' => $withdrawals,
             'transactions' => $transactions,
         ]);
+    }
+
+    public function withdrawals(): JsonResponse
+    {
+        abort_unless(Feature::enabled('wallets'), 404, 'Wallets are disabled.');
+
+        $user = $this->member();
+        $currency = Finance::currency();
+
+        return response()->json([
+            'currency' => $currency,
+            'withdrawals' => WithdrawalRequest::query()
+                ->where('user_id', $user->id)
+                ->latest('id')
+                ->limit(50)
+                ->get()
+                ->map(fn (WithdrawalRequest $request): array => $this->presentWithdrawal($request, $currency))
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    public function requestWithdrawal(Request $request): JsonResponse
+    {
+        abort_unless(Feature::enabled('wallets'), 404, 'Wallets are disabled.');
+
+        $user = $this->member();
+        $request->merge([
+            'destination_phone' => Egypt::normalizeMobile($request->input('destination_phone')),
+        ]);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1'],
+            'destination_phone' => ['required', 'string', Egypt::mobileRule()],
+            'destination_label' => ['nullable', 'string', 'max:120'],
+        ], [
+            'destination_phone.regex' => Egypt::mobileMessage(),
+        ]);
+
+        try {
+            $withdrawal = app(WalletService::class)->requestWithdrawal($user, (float) $data['amount'], [
+                'destination_phone' => $data['destination_phone'],
+                'destination_label' => $data['destination_label'] ?? null,
+                'method' => 'wallet',
+            ]);
+        } catch (LogicException $exception) {
+            throw ValidationException::withMessages([
+                'amount' => $exception->getMessage(),
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Withdrawal request submitted for admin review.',
+            'withdrawal' => $this->presentWithdrawal($withdrawal, Finance::currency()),
+            'wallet' => [
+                'available' => (float) $user->fresh()->wallet?->available,
+                'pending' => (float) $user->fresh()->wallet?->pending,
+                'open_withdrawal_total' => (float) WithdrawalRequest::query()
+                    ->where('user_id', $user->id)
+                    ->where('status', WithdrawalRequest::STATUS_PENDING)
+                    ->sum('amount'),
+            ],
+        ], 201);
     }
 
     public function profile(): JsonResponse
@@ -166,6 +252,9 @@ class AccountController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $this->member();
+        // Mobile Edit Profile must never change staff Verification.
+        $request->request->remove('verification_status');
+        $request->request->remove('verification_notes');
         $request->merge([
             'phone' => Egypt::normalizeMobile($request->input('phone')),
             'contact_phone' => Egypt::normalizeMobile($request->input('contact_phone')),
@@ -246,7 +335,11 @@ class AccountController extends Controller
                 ]);
             }
             VendorAppProfile::assertIdentityImages($request, $vendor);
-            VendorAppProfile::apply($request, $vendor, $data);
+            if (VendorAppProfile::shouldStageEdits($vendor)) {
+                VendorAppProfile::stagePendingEdit($request, $vendor, $data);
+            } else {
+                VendorAppProfile::apply($request, $vendor, $data);
+            }
         }
 
         return response()->json($this->presentProfile($user->fresh(['vendor.vendorType', 'vendor.filterTags', 'vendor.portfolios', 'city', 'wallet'])));
@@ -431,6 +524,7 @@ class AccountController extends Controller
             'city_id' => $user->city_id,
             'city' => $user->city?->name_en,
             'is_active' => (bool) $user->is_active,
+            'verification_status' => $user->vendor?->verification_status,
             'joined_at' => $user->created_at?->toDateString(),
             'currency' => Finance::currency(),
             'wallet_available' => (float) ($user->wallet?->available ?? 0),
@@ -541,7 +635,7 @@ class AccountController extends Controller
                     ?: VendorPhotos::portrait($vendor?->vendorType?->slug ?? 'photographer', (int) ($vendor?->id ?? 1)),
                 'initials' => mb_strtoupper(mb_substr((string) $vendor?->display_name, 0, 1)),
                 'tags' => [],
-                'verified' => $vendor?->verification_status === 'verified',
+                'verified' => $vendor?->isPubliclyVerified() ?? false,
                 'latitude' => $vendor?->latitude,
                 'longitude' => $vendor?->longitude,
             ];
@@ -603,6 +697,8 @@ class AccountController extends Controller
             WalletTransaction::EARNING_RELEASE => 'Earnings available',
             WalletTransaction::COMMISSION => 'Platform commission',
             WalletTransaction::WITHDRAWAL => 'Withdrawal',
+            WalletTransaction::WITHDRAWAL_HOLD => 'Withdrawal held',
+            WalletTransaction::WITHDRAWAL_HOLD_RELEASE => 'Withdrawal hold released',
             WalletTransaction::TOPUP => 'Top up',
             default => ucfirst(str_replace('_', ' ', (string) $tx->type)),
         };
@@ -629,6 +725,33 @@ class AccountController extends Controller
             'booking_reference' => $tx->booking?->reference,
             'created_at' => $tx->created_at?->toIso8601String(),
             'created_label' => $tx->created_at?->timezone(config('app.timezone'))->format('j M Y · g:i A'),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function presentWithdrawal(WithdrawalRequest $request, string $currency): array
+    {
+        return [
+            'id' => $request->id,
+            'amount' => (float) $request->amount,
+            'currency' => $currency,
+            'status' => $request->status,
+            'status_label' => match ($request->status) {
+                WithdrawalRequest::STATUS_PENDING => 'Pending',
+                WithdrawalRequest::STATUS_PAID => 'Paid',
+                WithdrawalRequest::STATUS_REJECTED => 'Rejected',
+                default => ucfirst((string) $request->status),
+            },
+            'method' => $request->method,
+            'destination_phone' => $request->destination_phone,
+            'destination_label' => $request->destination_label,
+            'admin_notes' => $request->admin_notes,
+            'created_at' => $request->created_at?->toIso8601String(),
+            'created_label' => $request->created_at?->timezone(config('app.timezone'))->format('j M Y · g:i A'),
+            'reviewed_at' => $request->reviewed_at?->toIso8601String(),
+            'paid_at' => $request->paid_at?->toIso8601String(),
         ];
     }
 }

@@ -7,10 +7,13 @@ use App\Models\FilterGroup;
 use App\Models\PricingModelField;
 use App\Models\Vendor;
 use App\Models\VendorType;
+use App\Support\BookProjectCatalog;
 use Carbon\Carbon;
+use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
@@ -21,9 +24,68 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VendorProfile
 {
+    /**
+     * App / API vendor media lives on the public disk. Keep http(s) seed URLs previewable in Filament too.
+     */
+    public static function publicMediaUpload(string $name): FileUpload
+    {
+        $resolveUrl = static function (string $file): ?string {
+            $url = VendorAppProfile::publicUrl($file);
+            if ($url) {
+                return $url;
+            }
+
+            $relative = ltrim(str_replace('\\', '/', $file), '/');
+            if (str_starts_with($relative, 'storage/')) {
+                $relative = substr($relative, strlen('storage/'));
+            }
+
+            $disk = Storage::disk('public');
+            if ($relative === '' || ! $disk->exists($relative)) {
+                return null;
+            }
+
+            return Str::of($disk->url($relative))->toString();
+        };
+
+        return FileUpload::make($name)
+            ->disk('public')
+            ->visibility('public')
+            ->fetchFileInformation(false)
+            ->openable()
+            ->downloadable()
+            ->getOpenableFileUrlUsing(fn (string $file): ?string => $resolveUrl($file))
+            ->getDownloadableFileUrlUsing(fn (string $file): ?string => $resolveUrl($file))
+            ->getUploadedFileUsing(function (BaseFileUpload $component, string $file, string|array|null $storedFileNames) use ($resolveUrl): ?array {
+                $url = $resolveUrl($file);
+                if (! $url) {
+                    return null;
+                }
+
+                $pathName = parse_url($url, PHP_URL_PATH) ?: $file;
+                $relative = ltrim(str_replace('\\', '/', $file), '/');
+                if (str_starts_with($relative, 'storage/')) {
+                    $relative = substr($relative, strlen('storage/'));
+                }
+                $disk = Storage::disk($component->getDiskName());
+                $existsLocally = $relative !== '' && $disk->exists($relative);
+
+                return [
+                    'name' => (is_array($storedFileNames) ? ($storedFileNames[$file] ?? null) : $storedFileNames)
+                        ?? basename((string) $pathName)
+                        ?: 'image.jpg',
+                    'size' => $existsLocally ? $disk->size($relative) : 0,
+                    'type' => $existsLocally ? $disk->mimeType($relative) : 'image/jpeg',
+                    'url' => $url,
+                ];
+            });
+    }
+
     /**
      * @var list<string>
      */
@@ -46,31 +108,28 @@ class VendorProfile
             'camera_type' => 'Camera type',
             'lenses_available' => 'Lenses available',
             'lighting_gear' => 'Lighting gear',
-            'photo_extras' => 'Photo extras',
+            'photo_extras' => 'Equipments extras',
         ],
         'videographer' => [
-            'video_quality' => 'Video quality & formats',
-            'video_gear' => 'Video gear',
-            'delivery_formats_notes' => 'Delivery formats',
+            'video_quality' => 'Camera type',
+            'video_gear' => 'Lights',
+            'delivery_formats_notes' => 'Lenses',
+            'other_equipments' => 'Other equipments',
         ],
         'reels' => [
-            'video_quality' => 'Video quality & formats',
-            'video_gear' => 'Video gear',
-            'reels_setup' => 'Mobile reel setup',
+            'mobile_type' => 'Mobile type',
+            'light_type' => 'Light type',
+            'other_equipments' => 'Other equipments',
         ],
         'studio' => [
             'studio_features' => 'Features & equipment',
-            'studio_sets' => 'Studio sets & decoration',
-            'studio_amenities' => 'Studio amenities',
-            'studio_equipment' => 'Equipment included',
         ],
         'model' => [
-            'model_sizes_notes' => 'Sizes (tops, waist, shoes)',
             'model_experience_notes' => 'Work experience',
         ],
         'ugc' => [
-            'ugc_content_notes' => 'Content type & capabilities',
-            'ugc_gear_notes' => 'Gear & production notes',
+            'ugc_experience' => 'Experience',
+            'ugc_about' => 'About',
         ],
         'food_stylist' => [
             'food_expertise_notes' => 'Expertise & styling',
@@ -88,19 +147,17 @@ class VendorProfile
         'camera_type' => 'Camera type',
         'lenses_available' => 'Lenses available',
         'lighting_gear' => 'Lighting gear',
-        'photo_extras' => 'Photo extras',
-        'video_quality' => 'Video quality & formats',
-        'video_gear' => 'Video gear',
-        'delivery_formats_notes' => 'Delivery formats',
-        'reels_setup' => 'Mobile reel setup',
+        'photo_extras' => 'Equipments extras',
+        'video_quality' => 'Camera type',
+        'video_gear' => 'Lights',
+        'delivery_formats_notes' => 'Lenses',
+        'mobile_type' => 'Mobile type',
+        'light_type' => 'Light type',
+        'other_equipments' => 'Other equipments',
         'studio_features' => 'Features & equipment',
-        'studio_sets' => 'Studio sets & decoration',
-        'studio_amenities' => 'Studio amenities',
-        'studio_equipment' => 'Equipment included',
-        'model_sizes_notes' => 'Sizes (tops, waist, shoes)',
         'model_experience_notes' => 'Work experience',
-        'ugc_content_notes' => 'Content type & capabilities',
-        'ugc_gear_notes' => 'Gear & production notes',
+        'ugc_experience' => 'Experience',
+        'ugc_about' => 'About',
         'food_expertise_notes' => 'Expertise & styling',
         'food_content_notes' => 'Content type',
         'addon_notes' => 'Add-on notes',
@@ -125,7 +182,6 @@ class VendorProfile
         'studio_equipment',
         'model_tops',
         'model_pants',
-        'model_shoes',
         'ugc_content',
         'food_expertise',
         'food_content',
@@ -157,13 +213,81 @@ class VendorProfile
         return $slug !== null && in_array($slug, $slugs, true);
     }
 
-    public static function calendarTitle(?string $slug): string
+    /**
+     * Bloggers / instructors only collect social follower counts (no gear Type profile).
+     */
+    public static function isFollowersOnlyType(?string $slug): bool
     {
-        return match ($slug) {
-            'studio' => 'Hourly slot booking calendar',
-            'model' => 'Availability calendar',
-            default => 'Calendar availability',
-        };
+        return in_array($slug, [
+            'bloggers',
+            'blogger',
+            'instructor',
+            'instructors',
+            'influencer',
+            'influencers',
+        ], true);
+    }
+
+    public static function calendarTitle(?string $slug = null): string
+    {
+        return 'Calendar';
+    }
+
+    /**
+     * Weekly open/close + one or more From/To windows — same model as the mobile app.
+     */
+    public static function weeklyHoursRepeater(): Repeater
+    {
+        return Repeater::make('weekDays')
+            ->label('Weekly hours')
+            ->helperText('Open each weekday and add one or more From → To windows. Saving publishes them for the next '.VendorWeeklyHours::WEEKS_AHEAD.' weeks. Booked slots stay locked.')
+            ->schema([
+                Hidden::make('weekday'),
+                Hidden::make('label'),
+                Toggle::make('open')
+                    ->label(fn (Get $get): string => (string) ($get('label') ?: 'Day'))
+                    ->helperText(fn (Get $get): string => $get('open') ? 'Open for booking' : 'Closed')
+                    ->inline(false)
+                    ->live(),
+                Repeater::make('windows')
+                    ->label('Available times')
+                    ->schema([
+                        Select::make('start')
+                            ->label('From')
+                            ->options(VendorWeeklyHours::timeOptions())
+                            ->native(false)
+                            ->required(),
+                        Select::make('end')
+                            ->label('To')
+                            ->options(VendorWeeklyHours::timeOptions())
+                            ->native(false)
+                            ->required(),
+                    ])
+                    ->columns(2)
+                    ->defaultItems(1)
+                    ->minItems(1)
+                    ->addActionLabel('Add From → To')
+                    ->reorderable(false)
+                    ->visible(fn (Get $get): bool => (bool) $get('open'))
+                    ->columnSpanFull(),
+            ])
+            ->columns(1)
+            ->addable(false)
+            ->deletable(false)
+            ->reorderable(false)
+            ->collapsible(false)
+            ->itemLabel(function (array $state): ?string {
+                $label = (string) ($state['label'] ?? 'Day');
+                if (! ($state['open'] ?? false)) {
+                    return $label.' · Closed';
+                }
+                $windows = is_array($state['windows'] ?? null) ? $state['windows'] : [];
+                $count = count($windows);
+
+                return $label.' · Open · '.$count.' window'.($count === 1 ? '' : 's');
+            })
+            ->default(VendorWeeklyHours::defaults())
+            ->columnSpanFull();
     }
 
     /**
@@ -259,7 +383,12 @@ class VendorProfile
             'rating',
             'search_cities',
             'studio_hourly',
+            'studio_areas',
+            'studio_size',
             'ugc_price',
+            'ugc_cities',
+            'ugc_accent',
+            'ugc_followers',
             'food_price',
             'model_sizes',
             'model_experience',
@@ -279,6 +408,24 @@ class VendorProfile
         }
 
         return self::FREE_TEXT_GEAR_BY_TYPE[$slug] ?? [];
+    }
+
+    /**
+     * Clothing size options for model registration / profile.
+     *
+     * @return array<string, string>
+     */
+    public static function modelSizeOptions(): array
+    {
+        return [
+            'XS' => 'XS',
+            'S' => 'S',
+            'M' => 'M',
+            'Large' => 'Large',
+            'XL' => 'XL',
+            'XXL' => 'XXL',
+            'XXXL' => 'XXXL',
+        ];
     }
 
     /**
@@ -316,6 +463,42 @@ class VendorProfile
         }
 
         $items = [];
+        if ($slug === 'studio') {
+            $locations = $extras['studio_locations'] ?? null;
+            if (is_array($locations)) {
+                $joined = implode(', ', array_values(array_filter(array_map('strval', $locations))));
+                if ($joined !== '') {
+                    $items[] = ['label' => 'Locations', 'value' => $joined];
+                }
+            }
+        }
+        if ($slug === 'model') {
+            $size = $extras['model_size'] ?? $extras['model_sizes_notes'] ?? null;
+            if (is_array($size)) {
+                $size = implode(', ', array_filter(array_map('strval', $size)));
+            }
+            $size = trim((string) $size);
+            if ($size !== '') {
+                $items[] = ['label' => 'Size', 'value' => $size];
+            }
+            foreach (['hair_color' => 'Hair color', 'eye_color' => 'Eye color'] as $key => $label) {
+                $value = trim((string) ($extras[$key] ?? ''));
+                if ($value !== '') {
+                    $items[] = ['label' => $label, 'value' => $value];
+                }
+            }
+        }
+        if ($slug === 'reels') {
+            foreach ([
+                'tiktok_url' => 'TikTok sample link',
+                'instagram_url' => 'Instagram / Reels sample link',
+            ] as $key => $label) {
+                $value = trim((string) ($extras[$key] ?? ''));
+                if ($value !== '') {
+                    $items[] = ['label' => $label, 'value' => $value];
+                }
+            }
+        }
         foreach ($map as $key => $label) {
             $raw = $extras[$key] ?? null;
             if (is_array($raw)) {
@@ -326,6 +509,86 @@ class VendorProfile
                 continue;
             }
             $items[] = ['label' => $label, 'value' => $value];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Type-profile filter groups filled at registration — public vendor profile (not Identity Instagram).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public static function presentFilterProfile(?Vendor $vendor): array
+    {
+        if (! $vendor) {
+            return [];
+        }
+
+        $slug = $vendor->vendorType?->slug;
+        if (self::isFollowersOnlyType($slug)) {
+            return [];
+        }
+
+        $vendor->loadMissing('filterTags.group');
+        $byGroup = [];
+        foreach ($vendor->filterTags as $tag) {
+            $groupSlug = $tag->group?->slug ?: $tag->group_key;
+            if (! $groupSlug || in_array($groupSlug, self::FREE_TEXT_FILTER_SLUGS, true)) {
+                continue;
+            }
+            $label = $tag->group?->name ?: str_replace('_', ' ', (string) $groupSlug);
+            $name = trim((string) ($tag->name_en ?: $tag->name_ar));
+            if ($name === '') {
+                continue;
+            }
+            $byGroup[$groupSlug]['label'] = $label;
+            $byGroup[$groupSlug]['values'][] = $name;
+        }
+
+        $items = [];
+        foreach (self::filterProfileGroups($slug) as $group) {
+            $row = $byGroup[$group->slug] ?? null;
+            if (! $row) {
+                continue;
+            }
+            $values = array_values(array_unique($row['values'] ?? []));
+            if ($values === []) {
+                continue;
+            }
+            $items[] = [
+                'label' => $group->name ?: $row['label'],
+                'value' => implode(', ', $values),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Registration type-profile fields for the public app vendor page (Instagram identity link excluded).
+     *
+     * @return list<array{label: string, value: string}>
+     */
+    public static function presentPublicTypeProfile(?Vendor $vendor): array
+    {
+        if (! $vendor) {
+            return [];
+        }
+
+        $items = array_merge(
+            self::presentFilterProfile($vendor),
+            self::presentFreeTextGear($vendor),
+        );
+
+        if (is_array($vendor->specialties) && $vendor->specialties !== []) {
+            $joined = implode(', ', array_values(array_filter(array_map(
+                fn ($item): string => trim((string) $item),
+                $vendor->specialties,
+            ))));
+            if ($joined !== '') {
+                $items[] = ['label' => 'Primary specialties', 'value' => $joined];
+            }
         }
 
         return $items;
@@ -439,7 +702,9 @@ class VendorProfile
             Section::make('Filter profile')
                 ->description('Marketplace discovery tags clients use on mobile filter screens (gender, city, studio type, etc.). Equipment and gear are written freely in the type extras below.')
                 ->schema(self::filterProfileFields())
-                ->visible(fn (Get $get, ?Vendor $record = null): bool => self::slug($get, $record) !== null && self::filterProfileGroups(self::slug($get, $record))->isNotEmpty()),
+                ->visible(fn (Get $get, ?Vendor $record = null): bool => self::slug($get, $record) !== null
+                    && ! self::isFollowersOnlyType(self::slug($get, $record))
+                    && self::filterProfileGroups(self::slug($get, $record))->isNotEmpty()),
 
             Section::make('Photographer extras')
                 ->description('Write camera, lenses, lighting, and extras freely. Clients see the title and your text on the vendor profile.')
@@ -457,7 +722,7 @@ class VendorProfile
                 ]),
 
             Section::make('Videographer extras')
-                ->description('Write video quality, gear, and delivery formats freely — same style as photographer Camera type.')
+                ->description('Write camera type, lights, lenses, and other equipments freely — same style as photographer Camera type.')
                 ->visible(self::visibleFor('videographer'))
                 ->schema([
                     ...self::freeTextGearFields('videographer'),
@@ -468,13 +733,12 @@ class VendorProfile
                 ]),
 
             Section::make('Mobile Reels extras')
-                ->description('Write reel quality, gear, and setup freely. Sample links stay below.')
+                ->description('Write mobile type, light type, and other equipments freely. Sample links stay below.')
                 ->visible(self::visibleFor('reels'))
                 ->schema([
                     ...self::freeTextGearFields('reels'),
                     TextInput::make('extras.tiktok_url')->label('TikTok sample link')->url()->columnSpanFull(),
                     TextInput::make('extras.instagram_url')->label('Instagram / Reels sample link')->url()->columnSpanFull(),
-                    TextInput::make('extras.standard_session_hours')->label('Standard session length (hours)')->numeric()->minValue(0.5)->step(0.5),
                     Placeholder::make('reels_projects_hint')
                         ->hiddenLabel()
                         ->content('You can also attach more TikTok / Instagram links as Previous projects of type Link.')
@@ -482,31 +746,43 @@ class VendorProfile
                 ]),
 
             Section::make('Studio extras')
-                ->description('Write features, sets, amenities, and included equipment freely.')
+                ->description('Choose studio locations and write features, amenities, and included equipment.')
                 ->visible(self::visibleFor('studio'))
                 ->schema([
+                    CheckboxList::make('extras.studio_locations')
+                        ->label('Locations')
+                        ->options(fn (): array => collect(BookProjectCatalog::studioLocationOptions())->mapWithKeys(fn (string $label): array => [$label => $label])->all())
+                        ->columns(2)
+                        ->bulkToggleable()
+                        ->columnSpanFull()
+                        ->helperText('Same Locations list used when clients book this studio.'),
                     ...self::freeTextGearFields('studio'),
                     Placeholder::make('studio_calendar_hint')
                         ->hiddenLabel()
-                        ->content('Add the studio gallery under Previous projects. After saving, book hourly slots from the Hourly slot booking calendar tab.')
+                        ->content('Add the studio gallery under Previous projects. After saving, set weekly open hours on the Calendar tab (multiple From → To windows per day).')
                         ->columnSpanFull(),
                 ]),
 
             Section::make('Model extras')
-                ->description('Write sizes and experience freely. Gender / category / age / height stay in Filter profile for Men · Women · Kids search.')
+                ->description('Choose size, write experience freely. Gender, category, age, height, and shoe size stay in Filter profile for Men · Women · Kids search.')
                 ->visible(self::visibleFor('model'))
                 ->schema([
+                    Select::make('extras.model_size')
+                        ->label('Size')
+                        ->options(self::modelSizeOptions())
+                        ->native(false)
+                        ->searchable(),
                     ...self::freeTextGearFields('model'),
                     TextInput::make('extras.hair_color')->label('Hair color'),
                     TextInput::make('extras.eye_color')->label('Eye color'),
                     Placeholder::make('model_projects_hint')
                         ->hiddenLabel()
-                        ->content('Upload a polished photo portfolio under Previous projects. After saving, set open dates on the Availability calendar tab.')
+                        ->content('Upload a polished photo portfolio under Previous projects. After saving, set weekly open hours on the Calendar tab.')
                         ->columnSpanFull(),
                 ]),
 
             Section::make('UGC extras')
-                ->description('Write content capabilities and production gear freely.')
+                ->description('Write experience and about freely.')
                 ->visible(self::visibleFor('ugc'))
                 ->schema([
                     ...self::freeTextGearFields('ugc'),
@@ -563,9 +839,6 @@ class VendorProfile
                 ->visible(fn (Get $get, ?Vendor $record = null): bool => (int) self::pricingModelId($get, $record) === (int) $modelId);
         }
 
-        $fields[] = TextInput::make('turnaround_hours')->label('Post-production turnaround (hours)')->numeric()->minValue(1)
-            ->visible(self::visibleFor('videographer', 'reels', 'ugc', 'photographer'));
-
         return $fields;
     }
 
@@ -591,26 +864,32 @@ class VendorProfile
             ->reorderable()
             ->schema([
                 TextInput::make('title')->label('Project title')->required(),
+                Select::make('location')
+                    ->label('Location')
+                    ->options(fn (): array => collect(BookProjectCatalog::studioLocationOptions())->mapWithKeys(fn (string $label): array => [$label => $label])->all())
+                    ->searchable()
+                    ->native(false)
+                    ->visible(self::visibleFor('studio')),
                 TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
-                FileUpload::make('cover')
-                    ->label('Cover image')
+                self::publicMediaUpload('cover')
+                    ->label('Photo cover')
                     ->image()
                     ->directory('portfolios')
                     ->imageEditor()
-                    ->helperText('Shown as the folder thumbnail on the vendor profile portfolio grid.'),
-                FileUpload::make('images')
+                    ->helperText('Shown as the project cover on the vendor profile portfolio grid.'),
+                self::publicMediaUpload('images')
                     ->label('Project photos')
                     ->image()
+                    ->directory('portfolios')
                     ->multiple()
                     ->reorderable()
-                    ->directory('portfolios')
                     ->maxSize($maxKb)
                     ->helperText(fn ($record = null): string => 'Add multiple photos inside this project. Quota up to '.$quotaMb($record).' MB.'),
-                FileUpload::make('videos')
+                self::publicMediaUpload('videos')
                     ->label('Project videos')
+                    ->directory('portfolios')
                     ->multiple()
                     ->reorderable()
-                    ->directory('portfolios')
                     ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm'])
                     ->maxSize($maxKb),
                 TextInput::make('external_url')->label('Sample / social URL')->url(),
@@ -628,9 +907,18 @@ class VendorProfile
     public static function personalFields(): array
     {
         return [
-            FileUpload::make('profile_photo')->label('Personal photo')->image()->directory('vendors/photos')->avatar(),
-            FileUpload::make('national_id_image')->label('National ID card')->image()->directory('vendors/ids')
-                ->helperText('Front of the Egyptian national ID for verification.'),
+            self::publicMediaUpload('profile_photo')->label('Personal photo')->image()
+                ->directory('vendors/photos')
+                ->imagePreviewHeight('160')
+                ->helperText('Click the open icon on the image to preview full size.'),
+            self::publicMediaUpload('national_id_image')->label('National ID card')->image()
+                ->directory('vendors/ids')
+                ->imagePreviewHeight('160')
+                ->helperText('Front of the Egyptian national ID for verification. Click the open icon to preview full size.'),
+            self::publicMediaUpload('cover_image')->label('Cover image')->image()
+                ->directory('vendors/covers')->columnSpanFull()
+                ->imagePreviewHeight('200')
+                ->helperText('Marketplace cover from vendor registration — shown on Home cards and the public profile. Click the open icon to preview full size.'),
             DatePicker::make('date_of_birth')->label('Date of birth')->native(false)->maxDate(now()->subYears(16))->live(),
             Placeholder::make('age_years')->label('Age')
                 ->content(function (Get $get, ?Vendor $record = null): string {
@@ -642,7 +930,7 @@ class VendorProfile
                     return Carbon::parse($dob)->age.' years';
                 }),
             TextInput::make('profession')->label('Profession / job title')
-                ->helperText('Free text. Marketplace category is the vendor type (photographer, studio, …).'),
+                ->helperText('Collected at vendor registration — shown on the public profile.'),
             TextInput::make('years_experience')->label('Years of experience')->numeric()->integer()->minValue(0)->maxValue(80)
                 ->helperText('Shown on the public vendor profile in the app and website.'),
             Textarea::make('bio')->label('About')->rows(3)->columnSpanFull(),
@@ -654,33 +942,56 @@ class VendorProfile
      */
     public static function contactFields(): array
     {
+        $socialReach = fn (Get $get, ?Vendor $record = null): bool => self::isFollowersOnlyType(self::slug($get, $record));
+
         return [
             TextInput::make('contact_phone')->label('Phone')->tel()
                 ->rule(Egypt::mobileRule())
                 ->validationMessages(['regex' => Egypt::mobileMessage()])
                 ->helperText(Egypt::mobileMessage()),
-            TextInput::make('contact_email')->label('Email')->email(),
+            Placeholder::make('account_email')
+                ->label('Email')
+                ->content(fn (?Vendor $record = null): string => $record?->user?->email
+                    ?: $record?->contact_email
+                    ?: 'Uses the account email from signup.'),
             TextInput::make('whatsapp')->label('WhatsApp')->tel()
                 ->rule(Egypt::mobileRule())
                 ->validationMessages(['regex' => Egypt::mobileMessage()]),
-            Section::make('Instagram')
+            TextInput::make('instagram')
+                ->label('Instagram link')
+                ->placeholder('https://instagram.com/studio')
+                ->url()
+                ->columnSpanFull()
+                ->helperText('Admin review only. Other registration fields appear on the public app vendor profile; this Instagram link does not.'),
+            Section::make('Instagram followers')
+                ->description('Follower count — Bloggers & Instructors only.')
+                ->visible($socialReach)
                 ->schema([
-                    TextInput::make('instagram')->label('Link')->placeholder('https://instagram.com/studio'),
-                    TextInput::make('instagram_followers')->label('Followers')->numeric()->minValue(0)->integer(),
+                    TextInput::make('instagram_followers')->label('Followers')->numeric()->minValue(0)->integer()
+                        ->required(),
                 ])
-                ->columns(2)
                 ->columnSpanFull(),
             Section::make('TikTok')
+                ->description('Link and followers — shown for Bloggers & Instructors.')
+                ->visible($socialReach)
                 ->schema([
-                    TextInput::make('tiktok_url')->label('Link')->placeholder('https://tiktok.com/@studio'),
-                    TextInput::make('tiktok_followers')->label('Followers')->numeric()->minValue(0)->integer(),
+                    TextInput::make('tiktok_url')->label('Link')->placeholder('https://tiktok.com/@studio')
+                        ->required()
+                        ->url(),
+                    TextInput::make('tiktok_followers')->label('Followers')->numeric()->minValue(0)->integer()
+                        ->required(),
                 ])
                 ->columns(2)
                 ->columnSpanFull(),
             Section::make('Facebook')
+                ->description('Link and followers — shown for Bloggers & Instructors.')
+                ->visible($socialReach)
                 ->schema([
-                    TextInput::make('facebook_url')->label('Link')->placeholder('https://facebook.com/studio'),
-                    TextInput::make('facebook_followers')->label('Followers')->numeric()->minValue(0)->integer(),
+                    TextInput::make('facebook_url')->label('Link')->placeholder('https://facebook.com/studio')
+                        ->required()
+                        ->url(),
+                    TextInput::make('facebook_followers')->label('Followers')->numeric()->minValue(0)->integer()
+                        ->required(),
                 ])
                 ->columns(2)
                 ->columnSpanFull(),

@@ -49,7 +49,12 @@
 
     @if(session('help_report_ok'))
         <div class="help-success">
-            <strong>We received {{ is_string(session('help_report_ok')) ? session('help_report_ok') : 'your report' }}.</strong>
+            <strong>
+                We received your report.
+                @if(is_string(session('help_report_ok')))
+                    Ticket number {{ session('help_report_ok') }}.
+                @endif
+            </strong>
             <p>{{ session('status') ?: 'Lens support will review it and follow up.' }}</p>
         </div>
     @endif

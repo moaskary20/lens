@@ -92,8 +92,15 @@ class VendorOnboardingController extends Controller
                 }
                 continue;
             }
+            if (is_array($value)) {
+                $lists['extras.'.$key] = array_values(array_filter(array_map('strval', $value)));
+                continue;
+            }
             if (is_scalar($value) || $value === null) {
                 $texts['extras.'.$key] = (string) ($value ?? '');
+                if (filled($value)) {
+                    $lists['extras.'.$key] = [(string) $value];
+                }
             }
         }
         foreach (['half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'turnaround_hours'] as $column) {

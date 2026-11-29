@@ -11,6 +11,7 @@ use App\Support\Feature;
 use App\Support\Finance;
 use App\Support\VendorAppProfile;
 use App\Support\VendorProfile;
+use App\Support\VendorWeeklyHours;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -57,12 +58,14 @@ class MyProfile extends Page
     {
         $vendor = $this->vendor()->loadMissing(['vendorType', 'categories', 'filterTags', 'badges', 'portfolios']);
 
+        $identityMedia = VendorAppProfile::identityMediaForAdminForm($vendor);
+
         $this->form->fill([
             'vendor_type_id' => $vendor->vendor_type_id,
             'display_name' => $vendor->display_name,
-            'cover_image' => $vendor->cover_image,
-            'profile_photo' => $vendor->profile_photo,
-            'national_id_image' => $vendor->national_id_image,
+            'cover_image' => $identityMedia['cover_image'],
+            'profile_photo' => $identityMedia['profile_photo'],
+            'national_id_image' => $identityMedia['national_id_image'],
             'date_of_birth' => $vendor->date_of_birth,
             'profession' => $vendor->profession,
             'years_experience' => $vendor->years_experience,
@@ -86,9 +89,9 @@ class MyProfile extends Page
             'filter_tag_ids' => $vendor->filterTags()->pluck('filter_tags.id')->all(),
             'profile_filters' => VendorProfile::hydrateProfileFilters($vendor),
             'project_groups' => VendorAppProfile::presentProjectsForAdmin($vendor),
+            'weekDays' => VendorWeeklyHours::hydrate($vendor->loadMissing('availabilities')),
             'specialties' => $vendor->specialties,
             'delivery_formats' => $vendor->delivery_formats,
-            'turnaround_hours' => $vendor->turnaround_hours,
             'half_day_price' => $vendor->half_day_price,
             'full_day_price' => $vendor->full_day_price,
             'hourly_price' => $vendor->hourly_price,
@@ -138,7 +141,6 @@ class MyProfile extends Page
                         TextInput::make('address')->label('Address'),
                         TextInput::make('latitude')->label('Latitude')->numeric(),
                         TextInput::make('longitude')->label('Longitude')->numeric(),
-                        FileUpload::make('cover_image')->label('Cover image')->image()->directory('vendors/covers')->columnSpanFull(),
                         Select::make('category_ids')
                             ->label('Services you offer')
                             ->multiple()
@@ -171,7 +173,10 @@ class MyProfile extends Page
                             ->content($vendor->badges->pluck('name_en')->filter()->implode(', ') ?: 'No badges yet')
                             ->visible(fn (): bool => Feature::enabled('badges')),
                     ])->columns(2),
-                    Tab::make('Type profile')->schema(VendorProfile::typeSections())->columns(1),
+                    Tab::make('Type profile')
+                        ->visible(fn (): bool => ! VendorProfile::isFollowersOnlyType($vendor->vendorType?->slug))
+                        ->schema(VendorProfile::typeSections())
+                        ->columns(1),
                     Tab::make('Previous projects')->schema([
                         VendorProfile::projectsRepeater()
                             ->helperText('Past jobs you already delivered — photos, reels, UGC clips, or social links.')
@@ -181,6 +186,11 @@ class MyProfile extends Page
                             ->content('You can also manage the same gallery from Previous work in the sidebar.')
                             ->visible(fn (): bool => Feature::enabled('portfolio') && (bool) auth()->user()?->roleCan('build_portfolio')),
                     ]),
+                    Tab::make('Calendar')
+                        ->visible(fn (): bool => (bool) auth()->user()?->roleCan('set_availability'))
+                        ->schema([
+                            VendorProfile::weeklyHoursRepeater(),
+                        ]),
                     Tab::make('Pricing')->schema(VendorProfile::pricingFields())->columns(2),
                     Tab::make('Bank & payouts')->schema(VendorProfile::bankFields())->columns(2),
                     Tab::make('Verification & quality')->schema([
@@ -188,6 +198,7 @@ class MyProfile extends Page
                             ->label('Verification')
                             ->content(match ($vendor->verification_status) {
                                 'verified' => 'Verified — you can receive bookings.',
+                                'vendor_edit' => 'Edits under review — your live listing stays active until staff approve.',
                                 'rejected' => 'Rejected'.($vendor->verification_notes ? ': '.$vendor->verification_notes : '.'),
                                 default => 'Pending review by Lens staff.',
                             })
@@ -243,11 +254,13 @@ class MyProfile extends Page
         $filterTagIds = $state['filter_tag_ids'] ?? [];
         $profileFilters = is_array($state['profile_filters'] ?? null) ? $state['profile_filters'] : [];
         $projectGroups = is_array($state['project_groups'] ?? null) ? $state['project_groups'] : [];
+        $weekDays = is_array($state['weekDays'] ?? null) ? $state['weekDays'] : [];
         unset(
             $state['category_ids'],
             $state['filter_tag_ids'],
             $state['profile_filters'],
             $state['project_groups'],
+            $state['weekDays'],
             $state['vendor_type_id'],
             $state['portfolios'],
             $state['verification_status'],
@@ -269,6 +282,40 @@ class MyProfile extends Page
         $incomingExtras = is_array($state['extras'] ?? null) ? $state['extras'] : [];
         $existingExtras = $vendor->extras ?? [];
         $state['extras'] = array_replace_recursive($existingExtras, $incomingExtras);
+
+        if (auth()->user()?->roleCan('set_availability')) {
+            try {
+                VendorWeeklyHours::publish($vendor->fresh(['availabilities']), $weekDays);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                Notification::make()
+                    ->title(collect($e->errors())->flatten()->first() ?: 'Check the weekly hours.')
+                    ->danger()
+                    ->send();
+
+                return;
+            }
+        }
+
+        if (VendorAppProfile::shouldStageEdits($vendor)) {
+            $extraIds = Feature::enabled('filters') && auth()->user()?->roleCan('gear_tags')
+                ? $filterTagIds
+                : [];
+            VendorAppProfile::stageFilamentPending(
+                $vendor,
+                $state,
+                $categoryIds,
+                $extraIds,
+                $profileFilters,
+                $projectGroups,
+            );
+            Notification::make()
+                ->title('Edits submitted for review')
+                ->body('Your live listing stays active until staff approve the changes.')
+                ->success()
+                ->send();
+
+            return;
+        }
 
         $vendor->update($state);
         $vendor->categories()->sync($categoryIds);

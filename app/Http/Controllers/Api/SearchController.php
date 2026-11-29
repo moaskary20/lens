@@ -133,7 +133,72 @@ class SearchController extends Controller
 
         $board = $moodboards->generateForBooking($booking, $request->input('brief'));
 
-        return response()->json($board);
+        return response()->json([
+            'locked' => false,
+            'id' => $board?->id,
+            'booking_id' => $booking->id,
+            'brief' => $board?->brief,
+            'provider' => $board?->provider,
+            'payload' => $board?->payload ?? [],
+            'title' => $board?->payload['title'] ?? null,
+            'style' => $board?->payload['style'] ?? null,
+            'mood' => $board?->payload['mood'] ?? null,
+            'visual_direction' => $board?->payload['visual_direction'] ?? null,
+            'colors' => $board?->payload['colors'] ?? [],
+            'shot_list' => $board?->payload['shot_list'] ?? [],
+            'script' => $board?->payload['script'] ?? null,
+            'music_tone' => $board?->payload['music_tone'] ?? null,
+        ]);
+    }
+
+    public function moodboardPreview(Request $request, MoodboardService $moodboards): JsonResponse
+    {
+        if (! Feature::enabled('moodboard')) {
+            return response()->json(['message' => 'Moodboard is disabled.'], 403);
+        }
+
+        $data = $request->validate([
+            'brief' => ['required', 'string', 'max:4000'],
+        ]);
+
+        $client = $this->clientFrom($request);
+        if ($client) {
+            Roles::abortUnlessCan($client, 'use_moodboard', 'Moodboard is disabled for this role.');
+        }
+
+        $mode = SearchEngine::settings()['moodboard_mode'] ?? 'after_payment';
+        $payload = $moodboards->compose($data['brief']);
+
+        if ($mode === 'after_payment') {
+            return response()->json([
+                'locked' => true,
+                'preview' => true,
+                'message' => 'Preview only — the saved moodboard unlocks after payment.',
+                'payload' => $payload,
+                'title' => $payload['title'] ?? null,
+                'style' => $payload['style'] ?? null,
+                'mood' => $payload['mood'] ?? null,
+                'visual_direction' => $payload['visual_direction'] ?? null,
+                'colors' => $payload['colors'] ?? [],
+                'shot_list' => $payload['shot_list'] ?? [],
+                'script' => $payload['script'] ?? null,
+                'music_tone' => $payload['music_tone'] ?? null,
+            ]);
+        }
+
+        return response()->json([
+            'locked' => false,
+            'preview' => true,
+            'payload' => $payload,
+            'title' => $payload['title'] ?? null,
+            'style' => $payload['style'] ?? null,
+            'mood' => $payload['mood'] ?? null,
+            'visual_direction' => $payload['visual_direction'] ?? null,
+            'colors' => $payload['colors'] ?? [],
+            'shot_list' => $payload['shot_list'] ?? [],
+            'script' => $payload['script'] ?? null,
+            'music_tone' => $payload['music_tone'] ?? null,
+        ]);
     }
 
     /**

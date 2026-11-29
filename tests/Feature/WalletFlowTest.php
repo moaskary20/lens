@@ -36,7 +36,7 @@ class WalletFlowTest extends TestCase
 
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $this->actingAs($admin)->get('/admin/wallets')->assertOk()->assertSee('Available / balance');
-        $this->actingAs($admin)->get('/admin/coupons')->assertOk()->assertSee('WELCOME200');
+        $this->actingAs($admin)->get('/admin/coupons')->assertOk()->assertSee('PHOTO10');
     }
 
     public function test_wallet_list_tabs_filter_vendor_and_client_wallets(): void
