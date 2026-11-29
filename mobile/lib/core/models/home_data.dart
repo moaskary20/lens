@@ -1,5 +1,6 @@
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/session_store.dart';
+import 'package:lens/core/support_shortcut.dart';
 
 class HomeData {
   const HomeData({
@@ -28,6 +29,10 @@ class HomeData {
   });
 
   factory HomeData.fromJson(Map<String, dynamic> json) {
+    final rawFeatures = json['features'];
+    if (rawFeatures is Map && rawFeatures.containsKey('issue_reports')) {
+      SupportShortcut.enabled = _asBool(rawFeatures['issue_reports']);
+    }
     return HomeData(
       name: json['name']?.toString() ?? 'Lens',
       logoUrl: json['logo']?.toString(),
@@ -325,8 +330,8 @@ class VendorCard {
       ratingAvg: _asDouble(json['rating_avg']),
       ratingCount: _asInt(json['rating_count']),
       badges: (json['badges'] as List<dynamic>? ?? const []).map((item) => '$item').toList(),
-      coverUrl: json['cover_url']?.toString(),
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
+      coverUrl: _mediaField(json['cover_url']),
+      profilePhotoUrl: _mediaField(json['profile_photo_url']),
       initials: json['initials']?.toString() ?? 'L',
       tags: (json['tags'] as List<dynamic>? ?? const []).map((item) => '$item').where((item) => item.isNotEmpty).toList(),
       startingFrom: json['starting_from'] == null ? null : _asDouble(json['starting_from']),
@@ -405,6 +410,40 @@ class VendorCard {
 
   double get mapLongitude => longitude ?? LensCities.longitude(city);
 
+  VendorCard withMedia({String? coverUrl, String? profilePhotoUrl}) {
+    return VendorCard(
+      id: id,
+      displayName: displayName,
+      vendorTypeName: vendorTypeName,
+      vendorType: vendorType,
+      city: city,
+      location: location,
+      ratingAvg: ratingAvg,
+      ratingCount: ratingCount,
+      badges: badges,
+      coverUrl: coverUrl ?? this.coverUrl,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
+      initials: initials,
+      tags: tags,
+      startingFrom: startingFrom,
+      verified: verified,
+      latitude: latitude,
+      longitude: longitude,
+      filterTags: filterTags,
+      completedSessions: completedSessions,
+      assistedSessions: assistedSessions,
+      yearsExperience: yearsExperience,
+      clientSatisfaction: clientSatisfaction,
+      halfDayPrice: halfDayPrice,
+      fullDayPrice: fullDayPrice,
+      hourlyPrice: hourlyPrice,
+      perVideoPrice: perVideoPrice,
+      instagramFollowers: instagramFollowers,
+      tiktokFollowers: tiktokFollowers,
+      facebookFollowers: facebookFollowers,
+    );
+  }
+
   /// First and last letter of the vendor name (browse privacy).
   String get maskedName {
     final letters = displayName
@@ -440,6 +479,14 @@ class LensCities {
   static double latitude(String? city) => center(city).$1;
 
   static double longitude(String? city) => center(city).$2;
+}
+
+String? _mediaField(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  if (text.isEmpty || text.toLowerCase() == 'null') {
+    return null;
+  }
+  return text;
 }
 
 bool _asBool(Object? value) {

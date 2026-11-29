@@ -207,7 +207,9 @@ class AppAuthTest extends TestCase
                     'is_featured' => true,
                 ],
             ],
-        ]))->assertCreated()->assertJsonPath('role', 'vendor');
+        ]))->assertCreated()
+            ->assertJsonPath('role', 'vendor')
+            ->assertJsonPath('verification_status', 'pending');
 
         $vendor = Vendor::query()->where('display_name', 'Yasmin Studio')->firstOrFail();
         $this->assertSame('Wedding photographer', $vendor->profession);
@@ -217,6 +219,17 @@ class AppAuthTest extends TestCase
         $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->cover_image));
         $this->assertSame('pending', $vendor->verification_status);
         $this->assertFalse($vendor->isMarketplaceVisible());
+
+        // Client cannot self-verify through the register payload.
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => 'selfverify@lens.app',
+            'phone' => '01511112222',
+            'whatsapp' => '01511112222',
+            'wallet_phone' => '01511112222',
+            'display_name' => 'Self Verify Studio',
+            'verification_status' => 'verified',
+        ]))->assertCreated()->assertJsonPath('verification_status', 'pending');
+        $this->assertSame('pending', Vendor::query()->where('display_name', 'Self Verify Studio')->value('verification_status'));
         $this->assertSame('wallet', $vendor->payout_method);
         $this->assertSame('vodafone', $vendor->wallet_telecom);
         $this->assertSame('01588887766', $vendor->wallet_phone);

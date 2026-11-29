@@ -9,6 +9,7 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 
 class RequestEditPage extends StatefulWidget {
   const RequestEditPage({
@@ -165,7 +166,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
           const Expanded(
             child: Center(child: BrandHeader(height: 36)),
           ),
-          const SizedBox(width: 48),
+          const SupportHeaderButton(reserveSpace: true),
         ],
       ),
     );

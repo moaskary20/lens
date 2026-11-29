@@ -603,13 +603,49 @@ class AppShellState extends State<AppShell>
       case 'signin':
         AuthNav.openLogin(context, bootstrap: widget.bootstrap);
       case 'signout':
-        SessionStore.instance.signOut();
-        AuthNav.openLogin(
-          context,
-          bootstrap: widget.bootstrap,
-          clearStack: true,
-        );
+        _confirmSignOut(context);
     }
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final shouldLogOut = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF191A1F),
+        title: const Text(
+          'Log out?',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out of your account?',
+          style: TextStyle(color: Color(0xFFC9C4BB)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: LensColors.primary),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || !context.mounted || shouldLogOut != true) {
+      return;
+    }
+    await SessionStore.instance.signOut();
+    if (!mounted || !context.mounted) {
+      return;
+    }
+    AuthNav.openLogin(
+      context,
+      bootstrap: widget.bootstrap,
+      clearStack: true,
+    );
   }
 
   void openBookings({bool guestPreview = false}) {

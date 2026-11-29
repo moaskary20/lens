@@ -219,76 +219,79 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Widget _stage() {
     final top = MediaQuery.paddingOf(context).top;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (_shots.isEmpty)
-          ColoredBox(
-            color: const Color(0xFF141210),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _loadError ?? 'Waiting for project files.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF8E8B84),
-                        height: 1.4,
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.hardEdge,
+        children: [
+          if (_shots.isEmpty)
+            ColoredBox(
+              color: const Color(0xFF141210),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _loadError ?? 'Waiting for project files.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF8E8B84),
+                          height: 1.4,
+                        ),
                       ),
-                    ),
-                    if (_loadError != null) ...[
-                      const SizedBox(height: 14),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Try again'),
-                      ),
+                      if (_loadError != null) ...[
+                        const SizedBox(height: 14),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Try again'),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-            ),
-          )
-        else
-          PageView.builder(
-            controller: _pager,
-            itemCount: _shots.length,
-            onPageChanged: (index) => setState(() => _index = index),
-            itemBuilder: (context, index) => _photo(_shots[index].url),
-          ),
-        if (_protect && _shots.isNotEmpty) const _LensProtectedWatermark(),
-        Positioned(
-          top: top + 6,
-          left: 16,
-          right: 16,
-          child: Row(
-            children: [
-              _closeButton(),
-              Expanded(
-                child: Text(
-                  '${_shots.isEmpty ? 0 : _index + 1} / ${_shots.isEmpty ? 0 : _shots.length}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
                   ),
                 ),
               ),
-              const SizedBox(width: 40),
-            ],
+            )
+          else
+            PageView.builder(
+              controller: _pager,
+              itemCount: _shots.length,
+              onPageChanged: (index) => setState(() => _index = index),
+              itemBuilder: (context, index) => _photo(_shots[index].url),
+            ),
+          if (_protect && _shots.isNotEmpty) const _LensProtectedWatermark(),
+          Positioned(
+            top: top + 6,
+            left: 16,
+            right: 16,
+            child: Row(
+              children: [
+                _closeButton(),
+                Expanded(
+                  child: Text(
+                    '${_shots.isEmpty ? 0 : _index + 1} / ${_shots.isEmpty ? 0 : _shots.length}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 40),
+              ],
+            ),
           ),
-        ),
-        if (_protect && _shots.isNotEmpty)
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 22,
-            child: Center(child: _LockPill()),
-          ),
-      ],
+          if (_protect && _shots.isNotEmpty)
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 22,
+              child: Center(child: _LockPill()),
+            ),
+        ],
+      ),
     );
   }
 
@@ -440,40 +443,43 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
   Widget _actions() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: _pill(
-              label: 'Refuse',
-              foreground: Colors.white,
-              background: _danger,
-              icon: Icons.cancel,
-              enabled: _canRefuse,
-              onTap: _refuse,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _pill(
+                  label: 'Refuse',
+                  foreground: Colors.white,
+                  background: _danger,
+                  icon: Icons.cancel,
+                  enabled: _canRefuse,
+                  onTap: _refuse,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _pill(
+                  label: 'Approve Delivery',
+                  foreground: Colors.white,
+                  background: LensColors.primary,
+                  enabled: _canApprove,
+                  onTap: _approve,
+                  leading: const _ApproveMark(),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _pill(
-              label: 'Approve Delivery',
-              foreground: Colors.white,
-              background: LensColors.primary,
-              enabled: _canApprove,
-              onTap: _approve,
-              leading: const _ApproveMark(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _pill(
-              label: 'Request Edit',
-              foreground: LensColors.primary,
-              background: Colors.transparent,
-              border: LensColors.primary,
-              icon: Icons.ios_share_rounded,
-              enabled: _canRequestEdit,
-              onTap: _requestEdit,
-            ),
+          const SizedBox(height: 8),
+          _pill(
+            label: 'Request Edit',
+            foreground: LensColors.primary,
+            background: Colors.transparent,
+            border: LensColors.primary,
+            icon: Icons.ios_share_rounded,
+            enabled: _canRequestEdit,
+            onTap: _requestEdit,
           ),
         ],
       ),
@@ -493,8 +499,8 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     final fg = enabled ? foreground : foreground.withValues(alpha: 0.45);
     final bg = enabled ? background : background.withValues(alpha: 0.45);
     final side = border ?? background;
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: Material(
         color: bg,
         shape: StadiumBorder(
@@ -507,21 +513,24 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
           onTap: enabled ? onTap : () => _toast('This action is not available for the current delivery status.'),
           customBorder: const StadiumBorder(),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 leading ?? Icon(icon, color: fg, size: 18),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.visible,
                     style: TextStyle(
                       color: fg,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontSize: 13,
+                      height: 1.15,
                     ),
                   ),
                 ),
@@ -715,9 +724,11 @@ class _LensProtectedWatermark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const IgnorePointer(
-      child: CustomPaint(
-        painter: _WatermarkPainter(),
-        child: SizedBox.expand(),
+      child: ClipRect(
+        child: CustomPaint(
+          painter: _WatermarkPainter(),
+          child: SizedBox.expand(),
+        ),
       ),
     );
   }
@@ -745,6 +756,8 @@ class _WatermarkPainter extends CustomPainter {
       height: 1,
     );
 
+    // Keep tiles inside the photo stage — never bleed into filename / actions.
+    canvas.clipRect(Offset.zero & size);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.rotate(-0.06);

@@ -4,6 +4,7 @@ import 'package:lens/core/favorites_store.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/vendor_profile_page.dart';
@@ -82,6 +83,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                   const Expanded(
                     child: Text('Favorites', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
                   ),
+                  SupportHeaderButton(),
                 ],
               ),
             ),

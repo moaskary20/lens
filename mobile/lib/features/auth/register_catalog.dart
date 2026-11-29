@@ -36,7 +36,7 @@ class RegisterFieldSpec {
   final String? prefix;
   final List<CatalogOption> options;
 
-  bool get isList => type == 'tags' || type == 'multi' || type == 'choice';
+  bool get isList => type == 'tags' || type == 'multi' || type == 'choice' || type == 'select';
 }
 
 class PricingModelSpec {
@@ -225,11 +225,12 @@ class RegisterCatalog {
           slug: 'videographer',
           label: 'Videographer',
           profileTitle: 'Videographer profile',
-          profileDescription: 'Write camera type, lights, and lenses freely — shown on your public vendor profile.',
+          profileDescription: 'Write camera type, lights, lenses, and other equipments freely — shown on your public vendor profile.',
           fields: [
             RegisterFieldSpec(key: 'extras.video_quality', type: 'textarea', label: 'Camera type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.video_gear', type: 'textarea', label: 'Lights', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.delivery_formats_notes', type: 'textarea', label: 'Lenses', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.other_equipments', type: 'textarea', label: 'Other equipments', placeholder: 'Write freely — brands, models, kits, features, or notes'),
           ],
           pricing: _halfFullPricing,
         ),
@@ -237,49 +238,45 @@ class RegisterCatalog {
           slug: 'reels',
           label: 'Mobile Reels Creator',
           profileTitle: 'Mobile Reels Creator profile',
-          profileDescription: 'Write reel quality, gear, and setup freely, then add sample links.',
+          profileDescription: 'Write mobile type, light type, and other equipments freely, then add sample links.',
           fields: [
-            RegisterFieldSpec(key: 'extras.video_quality', type: 'textarea', label: 'Video quality & formats', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.video_gear', type: 'textarea', label: 'Video gear', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.reels_setup', type: 'textarea', label: 'Mobile reel setup', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.mobile_type', type: 'textarea', label: 'Mobile type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.light_type', type: 'textarea', label: 'Light type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.other_equipments', type: 'textarea', label: 'Other equipments', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.tiktok_url', type: 'url', label: 'TikTok sample link'),
             RegisterFieldSpec(key: 'extras.instagram_url', type: 'url', label: 'Instagram / Reels sample link'),
-            RegisterFieldSpec(key: 'extras.standard_session_hours', type: 'number', label: 'Standard session length (hours)'),
           ],
           pricing: _halfFullPricing,
         ),
-      'studio' => const VendorTypeSpec(
+      'studio' => VendorTypeSpec(
           slug: 'studio',
           label: 'Studio',
           profileTitle: 'Studio profile',
-          profileDescription: 'Write features, sets, amenities, and equipment freely. Studio type and area stay as search tags.',
+          profileDescription: 'Choose studio type and locations, then write features & equipment freely.',
           fields: [
             RegisterFieldSpec(key: 'filter.studio_type', type: 'multi', label: 'Studio Type', options: _studioTypes),
-            RegisterFieldSpec(key: 'filter.studio_areas', type: 'multi', label: 'Studio areas', options: _studioAreas),
-            RegisterFieldSpec(key: 'extras.studio_features', type: 'textarea', label: 'Features & equipment', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.studio_sets', type: 'textarea', label: 'Studio sets & decoration', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.studio_amenities', type: 'textarea', label: 'Studio amenities', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.studio_equipment', type: 'textarea', label: 'Equipment included', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'extras.studio_locations', type: 'multi', label: 'Locations', options: _studioLocations),
+            const RegisterFieldSpec(key: 'extras.studio_features', type: 'textarea', label: 'Features & equipment', placeholder: 'Write freely — brands, models, kits, features, or notes'),
           ],
-          pricing: [
+          pricing: const [
             RegisterFieldSpec(key: 'hourly_price', type: 'number', label: 'Price per hour per location', prefix: 'EGP'),
           ],
         ),
-      'model' => const VendorTypeSpec(
+      'model' => VendorTypeSpec(
           slug: 'model',
           label: 'Model',
           profileTitle: 'Model profile',
-          profileDescription: 'Write tops/waist and experience freely. Gender, category, age, height, and shoe size stay as search tags.',
+          profileDescription: 'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.',
           fields: [
             RegisterFieldSpec(key: 'filter.model_identity', type: 'choice', label: 'Gender', options: _modelGenders),
             RegisterFieldSpec(key: 'filter.model_category', type: 'multi', label: 'Category', options: _modelCategories),
             RegisterFieldSpec(key: 'filter.model_age', type: 'choice', label: 'Age Range', options: _modelAges),
-            RegisterFieldSpec(key: 'filter.model_height', type: 'multi', label: 'Height (cm)', options: _modelHeights),
-            RegisterFieldSpec(key: 'filter.model_shoes', type: 'multi', label: 'Shoes (EU)', options: _modelShoes),
-            RegisterFieldSpec(key: 'extras.model_sizes_notes', type: 'textarea', label: 'Sizes (tops, waist)', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.model_experience_notes', type: 'textarea', label: 'Work experience', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.hair_color', type: 'text', label: 'Hair color'),
-            RegisterFieldSpec(key: 'extras.eye_color', type: 'text', label: 'Eye color'),
+            RegisterFieldSpec(key: 'filter.model_height', type: 'select', label: 'Height (cm)', options: _modelHeights),
+            RegisterFieldSpec(key: 'filter.model_shoes', type: 'select', label: 'Shoes (EU)', options: _modelShoes),
+            RegisterFieldSpec(key: 'extras.model_size', type: 'select', label: 'Size', options: _modelSizes),
+            const RegisterFieldSpec(key: 'extras.model_experience_notes', type: 'textarea', label: 'Work experience', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            const RegisterFieldSpec(key: 'extras.hair_color', type: 'text', label: 'Hair color'),
+            const RegisterFieldSpec(key: 'extras.eye_color', type: 'text', label: 'Eye color'),
           ],
           pricing: _halfFullPricing,
         ),
@@ -287,17 +284,17 @@ class RegisterCatalog {
           slug: 'ugc',
           label: 'UGC Creator',
           profileTitle: 'UGC Creator profile',
-          profileDescription: 'Write content capabilities and production notes freely. Niche and city stay as search tags.',
+          profileDescription: 'Choose gender, age range, and language, then write experience and about.',
           fields: [
             RegisterFieldSpec(key: 'filter.ugc_niche', type: 'multi', label: 'Category / Niche', options: _ugcNiches),
-            RegisterFieldSpec(key: 'filter.ugc_cities', type: 'multi', label: 'City (Egypt)', options: _ugcCities),
-            RegisterFieldSpec(key: 'filter.ugc_gender', type: 'multi', label: 'Gender', options: _modelGenders),
-            RegisterFieldSpec(key: 'extras.ugc_content_notes', type: 'textarea', label: 'Content type & capabilities', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.ugc_gear_notes', type: 'textarea', label: 'Gear & production notes', placeholder: 'Write freely — brands, models, kits, features, or notes'),
+            RegisterFieldSpec(key: 'filter.ugc_gender', type: 'choice', label: 'Gender', options: _ugcGenders),
+            RegisterFieldSpec(key: 'filter.ugc_age', type: 'choice', label: 'Age Range', options: _ugcAges),
+            RegisterFieldSpec(key: 'filter.ugc_language', type: 'multi', label: 'Language', options: _ugcLanguages),
+            RegisterFieldSpec(key: 'extras.ugc_experience', type: 'textarea', label: 'Experience', placeholder: 'Write freely about your experience'),
+            RegisterFieldSpec(key: 'extras.ugc_about', type: 'textarea', label: 'About', placeholder: 'Write freely about yourself'),
           ],
           pricing: [
             RegisterFieldSpec(key: 'per_video_price', type: 'number', label: 'Price per video', prefix: 'EGP'),
-            RegisterFieldSpec(key: 'turnaround_hours', type: 'number', label: 'Post-production turnaround (hours)'),
           ],
         ),
       'food_stylist' => const VendorTypeSpec(
@@ -425,23 +422,54 @@ class RegisterCatalog {
     CatalogOption(id: 'cyclorama', label: 'Cyclorama'),
   ];
 
-  static const _studioAreas = [
-    CatalogOption(id: 'cairo', label: 'Cairo'),
-    CatalogOption(id: 'new-cairo', label: 'New Cairo'),
-    CatalogOption(id: 'zamalek', label: 'Zamalek'),
+  static const _studioLocations = [
+    CatalogOption(id: 'Living Room', label: 'Living Room'),
+    CatalogOption(id: 'Bedroom', label: 'Bedroom'),
+    CatalogOption(id: 'Kitchen', label: 'Kitchen'),
+    CatalogOption(id: 'Dining Room', label: 'Dining Room'),
+    CatalogOption(id: 'Bathroom', label: 'Bathroom'),
+    CatalogOption(id: 'Luxury Apartment', label: 'Luxury Apartment'),
+    CatalogOption(id: "Kids' Room", label: "Kids' Room"),
+    CatalogOption(id: 'Dressing Room', label: 'Dressing Room'),
+    CatalogOption(id: 'Home Office', label: 'Home Office'),
+    CatalogOption(id: 'Balcony & Terrace', label: 'Balcony & Terrace'),
+    CatalogOption(id: 'Garden', label: 'Garden'),
+    CatalogOption(id: 'Corporate Office', label: 'Corporate Office'),
+    CatalogOption(id: 'Meeting Room', label: 'Meeting Room'),
+    CatalogOption(id: 'Conference Room', label: 'Conference Room'),
+    CatalogOption(id: 'Reception Area', label: 'Reception Area'),
+    CatalogOption(id: 'Co-working Space', label: 'Co-working Space'),
+    CatalogOption(id: 'Executive Office', label: 'Executive Office'),
+    CatalogOption(id: 'Industrial Office', label: 'Industrial Office'),
+    CatalogOption(id: 'Product Photography Studio', label: 'Product Photography Studio'),
+    CatalogOption(id: 'E-Commerce Studio', label: 'E-Commerce Studio'),
+    CatalogOption(id: 'Fashion Studio', label: 'Fashion Studio'),
+    CatalogOption(id: 'Beauty Studio', label: 'Beauty Studio'),
+    CatalogOption(id: 'Jewellery Photography Setup', label: 'Jewellery Photography Setup'),
+    CatalogOption(id: 'Food Photography Kitchen', label: 'Food Photography Kitchen'),
+    CatalogOption(id: 'Restaurant Setup', label: 'Restaurant Setup'),
+    CatalogOption(id: 'Café Setup', label: 'Café Setup'),
+    CatalogOption(id: 'Retail Store Setup', label: 'Retail Store Setup'),
+    CatalogOption(id: 'Supermarket Setup', label: 'Supermarket Setup'),
+    CatalogOption(id: 'Rooftop', label: 'Rooftop'),
+    CatalogOption(id: 'Private Garden', label: 'Private Garden'),
+    CatalogOption(id: 'Swimming Pool', label: 'Swimming Pool'),
+    CatalogOption(id: 'Beach Setup', label: 'Beach Setup'),
+    CatalogOption(id: 'Farm', label: 'Farm'),
+    CatalogOption(id: 'Industrial Warehouse', label: 'Industrial Warehouse'),
+    CatalogOption(id: 'Villa', label: 'Villa'),
+    CatalogOption(id: 'Luxury Hotel', label: 'Luxury Hotel'),
+    CatalogOption(id: 'Poolside', label: 'Poolside'),
   ];
 
-  static const _studioFeatures = [
-    CatalogOption(id: 'lighting', label: 'Lighting'),
-    CatalogOption(id: 'cyclorama', label: 'Cyclorama'),
-    CatalogOption(id: 'kitchen', label: 'Kitchen'),
-    CatalogOption(id: 'parking', label: 'Parking'),
-  ];
-
-  static const _studioSizes = [
-    CatalogOption(id: 'under-50', label: 'Under 50'),
-    CatalogOption(id: '50-100', label: '50 - 100'),
-    CatalogOption(id: '100-200', label: '100 - 200'),
+  static const _modelSizes = [
+    CatalogOption(id: 'XS', label: 'XS'),
+    CatalogOption(id: 'S', label: 'S'),
+    CatalogOption(id: 'M', label: 'M'),
+    CatalogOption(id: 'Large', label: 'Large'),
+    CatalogOption(id: 'XL', label: 'XL'),
+    CatalogOption(id: 'XXL', label: 'XXL'),
+    CatalogOption(id: 'XXXL', label: 'XXXL'),
   ];
 
   static const _modelGenders = [
@@ -456,19 +484,175 @@ class RegisterCatalog {
     CatalogOption(id: 'acting', label: 'Acting'),
   ];
 
+  static const kidsAgeIds = {
+    'model-age-1-6',
+    'model-age-7-12',
+    'model-age-13-17',
+    'ugc-age-1-6',
+    'ugc-age-7-12',
+    'ugc-age-13-17',
+  };
+
+  static const adultAgeIds = {
+    'model-age-18-25',
+    'model-age-26-35',
+    'model-age-36-50',
+    'ugc-age-17-25',
+    'ugc-age-26-35',
+    'ugc-age-36-50',
+  };
+
   static const _modelAges = [
-    CatalogOption(id: 'model-age-1', label: '1 year'),
-    CatalogOption(id: 'model-age-2', label: '2 years'),
-    CatalogOption(id: 'model-age-3', label: '3 years'),
-    CatalogOption(id: 'model-age-4', label: '4 years'),
-    CatalogOption(id: 'model-age-5', label: '5 years'),
-    CatalogOption(id: 'model-age-6', label: '6 years'),
-    CatalogOption(id: 'model-age-9-17', label: '9 - 17'),
-    CatalogOption(id: 'model-age-18-25', label: '18 - 25'),
+    CatalogOption(id: 'model-age-1-6', label: '1 - 6'),
+    CatalogOption(id: 'model-age-7-12', label: '7 - 12'),
+    CatalogOption(id: 'model-age-13-17', label: '13 - 17'),
+    CatalogOption(id: 'model-age-18-25', label: '17 - 25'),
     CatalogOption(id: 'model-age-26-35', label: '26 - 35'),
     CatalogOption(id: 'model-age-36-50', label: '36 - 50'),
     CatalogOption(id: 'model-age-50-plus', label: '50+'),
   ];
+
+  static const _ugcGenders = [
+    CatalogOption(id: 'ugc-gender-men', label: 'Men'),
+    CatalogOption(id: 'ugc-gender-women', label: 'Women'),
+    CatalogOption(id: 'ugc-gender-kids', label: 'Kids'),
+  ];
+
+  static const _ugcAges = [
+    CatalogOption(id: 'ugc-age-1-6', label: '1 - 6'),
+    CatalogOption(id: 'ugc-age-7-12', label: '7 - 12'),
+    CatalogOption(id: 'ugc-age-13-17', label: '13 - 17'),
+    CatalogOption(id: 'ugc-age-17-25', label: '17 - 25'),
+    CatalogOption(id: 'ugc-age-26-35', label: '26 - 35'),
+    CatalogOption(id: 'ugc-age-36-50', label: '36 - 50'),
+  ];
+
+  static const _ugcLanguages = [
+    CatalogOption(id: 'ugc-language-arabic', label: 'Arabic'),
+    CatalogOption(id: 'ugc-language-english', label: 'English'),
+    CatalogOption(id: 'ugc-language-khaliji', label: 'Khaliji'),
+  ];
+
+  static bool isKidsGender(String? genderId) =>
+      genderId == 'model-kids' || genderId == 'ugc-gender-kids';
+
+  static bool isAdultGender(String? genderId) =>
+      genderId == 'model-male' ||
+      genderId == 'model-female' ||
+      genderId == 'ugc-gender-men' ||
+      genderId == 'ugc-gender-women';
+
+  static List<CatalogOption> agesForGender(String? genderId, {List<CatalogOption>? source}) {
+    final useUgc = (genderId ?? '').startsWith('ugc-');
+    final all = (source == null || source.isEmpty)
+        ? (useUgc ? _ugcAges : _modelAges)
+        : source;
+    if (isKidsGender(genderId)) {
+      return all.where((item) => kidsAgeIds.contains(item.id)).toList();
+    }
+    if (isAdultGender(genderId)) {
+      return all.where((item) => adultAgeIds.contains(item.id)).toList();
+    }
+    return all;
+  }
+
+  static const kidsHeightIds = {
+    'model-height-70-90',
+    'model-height-90-110',
+    'model-height-110-130',
+    'model-height-130-150',
+    'model-height-150-160',
+  };
+
+  static const adultHeightIds = {
+    'model-height-150-160',
+    'model-height-160-170',
+    'model-height-170-180',
+    'model-height-180-190',
+    'model-height-190-200',
+    'model-height-200-plus',
+  };
+
+  /// Kids EU sizes stay smaller; adults start around 35.
+  static const kidsShoeMax = 35;
+  static const adultShoeMin = 35;
+
+  static bool isKidsAgeContext({String? genderId, String? ageId}) {
+    if (ageId != null && ageId.isNotEmpty) {
+      if (kidsAgeIds.contains(ageId)) {
+        return true;
+      }
+      if (adultAgeIds.contains(ageId)) {
+        return false;
+      }
+    }
+    return isKidsGender(genderId);
+  }
+
+  static const kidsHeightLabels = {
+    '70 - 90',
+    '90 - 110',
+    '110 - 130',
+    '130 - 150',
+    '150 - 160',
+  };
+
+  static const adultHeightLabels = {
+    '150 - 160',
+    '160 - 170',
+    '170 - 180',
+    '180 - 190',
+    '190 - 200',
+    '200+',
+  };
+
+  static List<CatalogOption> heightsForAge({
+    String? genderId,
+    String? ageId,
+    List<CatalogOption>? source,
+  }) {
+    final all = (source == null || source.isEmpty) ? _modelHeights : source;
+    final kids = isKidsAgeContext(genderId: genderId, ageId: ageId);
+    final allowedIds = kids ? kidsHeightIds : adultHeightIds;
+    final allowedLabels = kids ? kidsHeightLabels : adultHeightLabels;
+    final filtered = all
+        .where((item) => allowedIds.contains(item.id) || allowedLabels.contains(item.label.trim()))
+        .toList();
+    // Never return an empty select — fall back to the age-appropriate local catalog.
+    if (filtered.isNotEmpty) {
+      return filtered;
+    }
+    return _modelHeights
+        .where((item) => allowedIds.contains(item.id))
+        .toList();
+  }
+
+  static int? _shoeSizeNumber(String id) {
+    final match = RegExp(r'model-shoe-(\d+)').firstMatch(id);
+    if (match == null) {
+      return null;
+    }
+    return int.tryParse(match.group(1)!);
+  }
+
+  static List<CatalogOption> shoesForAge({
+    String? genderId,
+    String? ageId,
+    List<CatalogOption>? source,
+  }) {
+    final all = source ?? _modelShoes;
+    final kids = isKidsAgeContext(genderId: genderId, ageId: ageId);
+    return all.where((item) {
+      if (item.id == 'model-shoe-45-plus') {
+        return !kids;
+      }
+      final size = _shoeSizeNumber(item.id);
+      if (size == null) {
+        return true;
+      }
+      return kids ? size <= kidsShoeMax : size >= adultShoeMin;
+    }).toList();
+  }
 
   static const _modelHeights = [
     CatalogOption(id: 'model-height-70-90', label: '70 - 90'),
@@ -568,6 +752,5 @@ class RegisterCatalog {
   static const _halfFullPricing = [
     RegisterFieldSpec(key: 'half_day_price', type: 'number', label: 'Half-day price (6 hours)', prefix: 'EGP', helper: 'Your rate for a 6-hour booking.'),
     RegisterFieldSpec(key: 'full_day_price', type: 'number', label: 'Full-day price (12 hours)', prefix: 'EGP', helper: 'Your rate for a 12-hour booking.'),
-    RegisterFieldSpec(key: 'turnaround_hours', type: 'number', label: 'Post-production turnaround (hours)'),
   ];
 }

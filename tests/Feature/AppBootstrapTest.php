@@ -88,12 +88,20 @@ class AppBootstrapTest extends TestCase
         $this->assertContains('Half-day price (6 hours)', collect($register['photographer']['pricing'])->pluck('label')->all());
         $this->assertSame('Half day / full day', $register['photographer']['pricing_model']);
         $this->assertNotEmpty($register['photographer']['pricing_models']);
-        $this->assertContains('Studio Type', collect($register['studio']['fields'])->pluck('label')->all());
-        $this->assertContains('Features & equipment', collect($register['studio']['fields'])->pluck('label')->all());
+        $studioFields = collect($register['studio']['fields'])->pluck('label')->all();
+        $this->assertContains('Studio Type', $studioFields);
+        $this->assertContains('Features & equipment', $studioFields);
+        $this->assertNotContains('Studio areas', $studioFields);
+        $this->assertNotContains('Studio Size (m²)', $studioFields);
+        $this->assertNotContains('Studio amenities', $studioFields);
+        $this->assertNotContains('Equipment included', $studioFields);
         $modelGender = collect($register['model']['fields'])->firstWhere('key', 'filter.model_identity');
         $this->assertSame('choice', $modelGender['type'] ?? null);
         $modelAge = collect($register['model']['fields'])->firstWhere('key', 'filter.model_age');
         $this->assertSame('choice', $modelAge['type'] ?? null);
+        $modelSize = collect($register['model']['fields'])->firstWhere('key', 'extras.model_size');
+        $this->assertSame('select', $modelSize['type'] ?? null);
+        $this->assertContains('Large', collect($modelSize['options'] ?? [])->pluck('label')->all());
 
         $popular = collect($payload->json('popular'))->keyBy('slug');
         $this->assertTrue($popular->has('studio'));
@@ -127,7 +135,9 @@ class AppBootstrapTest extends TestCase
         $this->assertContains('Social Media', collect($catalog['model_category']['options'])->pluck('label')->all());
         $this->assertContains('1 year', collect($catalog['model_age']['options'])->pluck('label')->all());
         $this->assertContains('6 years', collect($catalog['model_age']['options'])->pluck('label')->all());
-        $this->assertContains('9 - 17', collect($catalog['model_age']['options'])->pluck('label')->all());
+        $this->assertContains('1 - 6', collect($catalog['model_age']['options'])->pluck('label')->all());
+        $this->assertContains('7 - 12', collect($catalog['model_age']['options'])->pluck('label')->all());
+        $this->assertContains('13 - 17', collect($catalog['model_age']['options'])->pluck('label')->all());
         $this->assertContains('70 - 90', collect($catalog['model_height']['options'])->pluck('label')->all());
         $this->assertContains('110 - 130', collect($catalog['model_height']['options'])->pluck('label')->all());
         $this->assertContains('200+', collect($catalog['model_height']['options'])->pluck('label')->all());

@@ -1233,10 +1233,7 @@ void main() {
       find.widgetWithText(TextField, 'EGP Full-day price (12 hours)'),
       '3200',
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Post-production turnaround (hours)'),
-      '48',
-    );
+    expect(find.text('Post-production turnaround (hours)'), findsNothing);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Bank & payouts'), findsOneWidget);
@@ -1462,9 +1459,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Filter Models (Kids)'), findsOneWidget);
     expect(find.text('1 - 6 years'), findsOneWidget);
-    expect(find.text('1 year'), findsOneWidget);
+    expect(find.text('7 - 12'), findsOneWidget);
     expect(find.text('6 years'), findsOneWidget);
-    expect(find.text('9 - 17'), findsOneWidget);
+    expect(find.text('1 - 6'), findsOneWidget);
     await tester.ensureVisible(find.text('Fashion'));
     await tester.tap(find.text('Fashion'));
     await tester.pumpAndSettle();

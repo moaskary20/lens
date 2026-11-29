@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/config.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_list_page.dart';
@@ -99,6 +100,70 @@ class CategoryCatalog {
         .replaceAll(RegExp(r'^_|_$'), '');
   }
 
+  /// Same photo cards as the website (`/branding/categories/{slug}.jpg`).
+  static String imageUrl(String slug, {String? label}) {
+    final origin = LensConfig.apiBaseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+    final file = _imageFile(slug, label);
+    return '$origin/branding/categories/$file.jpg';
+  }
+
+  static const _knownCategoryImages = {
+    'photographer',
+    'videographer',
+    'reels',
+    'studio',
+    'model',
+    'ugc',
+    'food_stylist',
+    'ai_motion',
+    'voice',
+    'bloggers',
+  };
+
+  static String _imageFile(String slug, [String? label]) {
+    final key = normalizeKey(slug);
+    final labelKey = normalizeKey(label ?? '');
+    final mapped = switch (key) {
+      'ai_video' ||
+      'ai_motion' ||
+      'ai_and_motion_videos' ||
+      'ai_motion_videos' ||
+      'ai_videos_motion' ||
+      'ai_videos_and_motion' =>
+        'ai_motion',
+      'voice' ||
+      'voive' ||
+      'voiceover' ||
+      'voice_over' ||
+      'vo' ||
+      'vo_voice_over' =>
+        'voice',
+      'bloggers' ||
+      'blogger' ||
+      'influencer' ||
+      'influencers' ||
+      'bloggers_and_influencers' ||
+      'blogers_and_infrance' ||
+      'bloggers_and_infrance' =>
+        'bloggers',
+      _ => key,
+    };
+    if (_knownCategoryImages.contains(mapped)) {
+      return mapped;
+    }
+    if (labelKey.contains('voice') || labelKey.contains('voive')) {
+      return 'voice';
+    }
+    if (labelKey.contains('motion') ||
+        (labelKey.contains('ai') && labelKey.contains('video'))) {
+      return 'ai_motion';
+    }
+    if (labelKey.contains('blog') || labelKey.contains('influenc')) {
+      return 'bloggers';
+    }
+    return 'photographer';
+  }
+
   static IconData? _iconFromName(String? name) {
     if (name == null || name.trim().isEmpty) {
       return null;
@@ -139,6 +204,139 @@ class CategoryCatalog {
               .where((section) => section.slug == category.type.slug)
               .expand((section) => section.vendors)
               .toList(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Image category card — same look as Search / website `.srch-type`.
+class CategoryImageCard extends StatelessWidget {
+  const CategoryImageCard({
+    super.key,
+    required this.slug,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.selected = false,
+    this.width = 168,
+    this.height = 96,
+  });
+
+  factory CategoryImageCard.fromEntry({
+    Key? key,
+    required HomeCategoryEntry category,
+    required VoidCallback onTap,
+    bool selected = false,
+    double width = 168,
+    double height = 96,
+  }) {
+    return CategoryImageCard(
+      key: key,
+      slug: category.slug,
+      label: category.slug == 'ugc' ? 'UGC' : category.label,
+      icon: category.icon,
+      onTap: onTap,
+      selected: selected,
+      width: width,
+      height: height,
+    );
+  }
+
+  final String slug;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool selected;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = CategoryCatalog.imageUrl(slug, label: label);
+    final fallbackUrl = CategoryCatalog.imageUrl('photographer');
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected
+                ? const Color(0xB3FF8A50)
+                : const Color(0xFF2A2D34),
+            width: selected ? 1.5 : 1,
+          ),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x40FF8A50),
+                    blurRadius: 0,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(17),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(
+                color: const Color(0xFF141518),
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  errorBuilder: (_, __, ___) => Image.network(
+                    fallbackUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const ColoredBox(
+                      color: Color(0xFF141518),
+                    ),
+                  ),
+                ),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0x2607080B),
+                      Color(0xE007080B),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: Row(
+                  children: [
+                    Icon(icon, color: LensColors.primary, size: 15),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

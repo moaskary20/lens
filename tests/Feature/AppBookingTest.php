@@ -136,7 +136,7 @@ class AppBookingTest extends TestCase
             ->postJson('/api/app/bookings', [
                 'vendor_id' => $vendor->id,
                 'project_name' => 'Half Day From Backend',
-                'project_type' => 'Wedding',
+                'project_type' => 'Weddings & Parties',
                 'client_brief' => 'Ceremony coverage only.',
                 'location_text' => 'Cairo, Egypt',
                 'package_type' => 'half_day',

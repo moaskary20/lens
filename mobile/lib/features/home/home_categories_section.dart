@@ -50,7 +50,11 @@ class HomeCategoriesSection extends StatelessWidget {
                       child: CategoryTile(
                         key: Key('home-category-${category.slug}'),
                         category: category,
-                        onTap: () => CategoryCatalog.open(context, home: home, category: category),
+                        onTap: () => CategoryCatalog.open(
+                          context,
+                          home: home,
+                          category: category,
+                        ),
                       ),
                     ),
                 ],

@@ -6,6 +6,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/lens_header_actions.dart';
+import 'package:lens/core/widgets/photo_viewer.dart';
 import 'package:lens/features/auth/auth_nav.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/auth/role_choice_page.dart';
@@ -44,7 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    // Refresh Active / Inactive from GET /app/account/profile (is_active).
+    // Refresh Verification / Active from GET /app/account/profile.
     SessionStore.instance.refreshProfile();
   }
 
@@ -134,7 +135,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final email = account?.email ?? 'Sign in to manage bookings';
         return Row(
           children: [
-            _avatar(account),
+            _avatar(context, account),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -174,19 +175,15 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _statusChip(SessionAccount? account) {
-    // Driven by API `is_active` on login / register / GET /app/account/profile.
-    final label = account == null ? 'Not signed in' : (account.isActive ? 'Active' : 'Inactive');
-    final color = account == null
-        ? const Color(0xFFF79646)
-        : (account.isActive ? LensColors.success : const Color(0xFFFF4D4F));
-
+    // Vendors: staff Verification. Clients (or guests): Active / Inactive.
+    final status = _profileStatus(account);
     return Container(
-      key: Key(account == null ? 'profile-status-guest' : (account.isActive ? 'profile-status-active' : 'profile-status-inactive')),
+      key: Key(status.key),
       padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: status.color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        border: Border.all(color: status.color.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -194,27 +191,52 @@ class _ProfilePageState extends State<ProfilePage> {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: status.color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w800)),
+          Text(status.label, style: TextStyle(color: status.color, fontSize: 11.5, fontWeight: FontWeight.w800)),
         ],
       ),
     );
   }
 
-  Widget _avatar(SessionAccount? account) {
+  ({String key, String label, Color color}) _profileStatus(SessionAccount? account) {
+    if (account == null) {
+      return (key: 'profile-status-guest', label: 'Not signed in', color: const Color(0xFFF79646));
+    }
+    if (account.isVendor) {
+      return switch (account.verificationStatus) {
+        'verified' => (key: 'profile-status-verified', label: 'Verified', color: LensColors.success),
+        'vendor_edit' => (key: 'profile-status-vendor-edit', label: 'Edits under review', color: const Color(0xFFF79646)),
+        'rejected' => (key: 'profile-status-rejected', label: 'Rejected', color: const Color(0xFFFF4D4F)),
+        _ => (key: 'profile-status-pending', label: 'Pending', color: const Color(0xFFF79646)),
+      };
+    }
+    return account.isActive
+        ? (key: 'profile-status-active', label: 'Active', color: LensColors.success)
+        : (key: 'profile-status-inactive', label: 'Inactive', color: const Color(0xFFFF4D4F));
+  }
+
+  Widget _avatar(BuildContext context, SessionAccount? account) {
     final url = account?.avatarUrl;
-    return CircleAvatar(
+    final hasPhoto = url != null && url.isNotEmpty && LensConfig.useNetwork;
+    final avatar = CircleAvatar(
       radius: 32,
       backgroundColor: LensColors.graphite,
-      backgroundImage: url != null && url.isNotEmpty && LensConfig.useNetwork ? NetworkImage(url) : null,
-      child: url != null && url.isNotEmpty && LensConfig.useNetwork
+      backgroundImage: hasPhoto ? NetworkImage(url) : null,
+      child: hasPhoto
           ? null
           : Text(
               account?.initials ?? 'G',
               style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800, fontSize: 18),
             ),
+    );
+    if (!hasPhoto) {
+      return avatar;
+    }
+    return GestureDetector(
+      onTap: () => openPhotoViewer(context, image: NetworkImage(url), title: account?.name ?? ''),
+      child: avatar,
     );
   }
 
@@ -323,8 +345,40 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  void _logOut(BuildContext context) {
-    SessionStore.instance.signOut();
+  Future<void> _logOut(BuildContext context) async {
+    final shouldLogOut = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF191A1F),
+        title: const Text(
+          'Log out?',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out of your account?',
+          style: TextStyle(color: Color(0xFFC9C4BB)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: LensColors.primary),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || shouldLogOut != true) {
+      return;
+    }
+    await SessionStore.instance.signOut();
+    if (!context.mounted) {
+      return;
+    }
     AuthNav.openLogin(
       context,
       bootstrap: bootstrap,

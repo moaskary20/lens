@@ -49,7 +49,8 @@ class VendorOnboardingTest extends TestCase
             ->assertSee('Studio Type')
             ->assertSee('Features & equipment')
             ->assertSee('Studio sets & decoration')
-            ->assertSee('Hourly slot booking calendar')
+            ->assertSee('Calendar')
+            ->assertSee('Weekly hours')
             ->assertSee('Studio gallery')
             ->assertSee('Price per hour per location');
     }
@@ -60,10 +61,10 @@ class VendorOnboardingTest extends TestCase
         $cityId = Vendor::query()->where('display_name', 'Fahad Studio Light')->value('city_id');
 
         $cases = [
-            'videographer' => ['Camera type', 'Lights', 'Lenses', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'reels' => ['Mobile reel setup', 'TikTok sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'model' => ['Gender', 'Category', 'Height (cm)', 'Shoes (EU)', 'Sizes (tops, waist)', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'ugc' => ['Category / Niche', 'Content type & capabilities', 'Short-form UGC samples', 'Price per video'],
+            'videographer' => ['Camera type', 'Lights', 'Lenses', 'Other equipments', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'reels' => ['Mobile type', 'Light type', 'Other equipments', 'TikTok sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'model' => ['Gender', 'Category', 'Height (cm)', 'Shoes (EU)', 'Size', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'ugc' => ['Category / Niche', 'Gender', 'Age Range', 'Language', 'Experience', 'About', 'Price per video'],
             'food_stylist' => ['Expertise & styling', 'Add-on notes', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
         ];
 
@@ -151,11 +152,15 @@ class VendorOnboardingTest extends TestCase
         $this->assertFalse(VendorProfile::filterProfileGroups('videographer')->contains('slug', 'video_gear'));
         $this->assertFalse(VendorProfile::filterProfileGroups('reels')->contains('slug', 'reels'));
         $this->assertFalse(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_features'));
+        $this->assertFalse(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_areas'));
+        $this->assertFalse(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_size'));
         $this->assertTrue(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_type'));
         $this->assertFalse(VendorProfile::filterProfileGroups('photographer')->contains('slug', 'studio_type'));
         $this->assertFalse(VendorProfile::filterProfileGroups('studio')->contains('slug', 'studio_hourly'));
         $this->assertSame('Lights', VendorProfile::freeTextGearFieldsFor('videographer')['video_gear']);
         $this->assertSame('Features & equipment', VendorProfile::freeTextGearFieldsFor('studio')['studio_features']);
+        $this->assertArrayNotHasKey('studio_amenities', VendorProfile::freeTextGearFieldsFor('studio'));
+        $this->assertArrayNotHasKey('studio_equipment', VendorProfile::freeTextGearFieldsFor('studio'));
 
         $photographer = VendorType::query()->where('slug', 'photographer')->firstOrFail();
         $this->assertSame('photographer', VendorProfile::slugFromId($photographer->id));

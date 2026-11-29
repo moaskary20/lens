@@ -6,6 +6,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/filter_page.dart';
@@ -279,6 +280,7 @@ class _CategoryListPageState extends State<CategoryListPage> {
                     onPressed: () => AppShell.openTab(context, AppShell.searchIndex),
                     icon: const Icon(Icons.search, color: LensColors.cream),
                   ),
+                  const SupportHeaderButton(),
                   if (home.on('notifications'))
                     IconButton(
                       onPressed: () => openNotifications(context, home),

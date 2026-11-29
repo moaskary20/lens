@@ -4,6 +4,7 @@ import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key, this.initialEmail = ''});
@@ -166,7 +167,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
                   ),
                   const Expanded(child: Center(child: BrandHeader(height: 36))),
-                  const SizedBox(width: 48),
+                  const SupportHeaderButton(reserveSpace: true),
                 ],
               ),
             ),

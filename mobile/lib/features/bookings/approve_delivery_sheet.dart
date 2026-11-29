@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 
 Future<bool> showApproveDeliverySheet(
   BuildContext context, {
@@ -111,7 +112,13 @@ class ApproveDeliverySheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const BrandHeader(height: 32),
+                  const Row(
+                    children: [
+                      SizedBox(width: 48),
+                      Expanded(child: Center(child: BrandHeader(height: 32))),
+                      SupportHeaderButton(reserveSpace: true),
+                    ],
+                  ),
                   const SizedBox(height: 14),
                   Expanded(
                     child: SingleChildScrollView(

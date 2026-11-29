@@ -10,6 +10,7 @@ import 'package:lens/core/egypt_phone.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/photo_viewer.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
@@ -475,11 +476,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ),
       child: Column(
         children: [
-          GestureDetector(
-            onTap: _pickAvatar,
-            child: Stack(
-              children: [
-                CircleAvatar(
+          Stack(
+            children: [
+              // Tap the photo to view it full screen; the camera badge changes it.
+              GestureDetector(
+                onTap: () {
+                  final image = _avatarImage();
+                  if (image == null) {
+                    _pickAvatar();
+                    return;
+                  }
+                  openPhotoViewer(context, image: image, title: _name.text.trim());
+                },
+                child: CircleAvatar(
                   radius: 46,
                   backgroundColor: const Color(0xFF24140E),
                   backgroundImage: _avatarImage(),
@@ -487,9 +496,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       ? Text(_initials, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800))
                       : null,
                 ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: _pickAvatar,
                   child: Container(
                     width: 32,
                     height: 32,
@@ -501,8 +513,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 15),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Text(_name.text.trim().isEmpty ? 'Your name' : _name.text.trim(), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),

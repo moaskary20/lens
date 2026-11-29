@@ -10,6 +10,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/book_draft.dart';
 import 'package:lens/features/home/book_map_picker_page.dart';
 import 'package:lens/features/home/book_moodboard_page.dart';
@@ -39,6 +40,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
   VendorCard get vendor => draft.vendor;
 
   String get _typeLabel => BookProjectCatalog.typeLabel(vendor.vendorType);
+  bool get _showProjectType => BookProjectCatalog.showsProjectType(vendor.vendorType);
   List<BookProjectField> get _extras => BookProjectCatalog.extraFields(vendor.vendorType);
 
   @override
@@ -77,11 +79,15 @@ class _BookProjectPageState extends State<BookProjectPage> {
       final fallback = BookProjectCatalog.pricesFor(vendor);
       final nextPrices = remotePrices.isNotEmpty ? remotePrices : fallback;
       setState(() {
-        if (remoteTypes.isNotEmpty) {
+        if (_showProjectType && remoteTypes.isNotEmpty) {
           _typeOptions = remoteTypes;
           if (draft.projectType.isNotEmpty && !_typeOptions.contains(draft.projectType)) {
             draft.projectType = '';
           }
+        }
+        if (!_showProjectType) {
+          draft.projectType = '';
+          _typeOptions = const [];
         }
         _prices = nextPrices;
         _price = _matchPrice(_price?.key ?? draft.packageKey, nextPrices);
@@ -145,14 +151,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
                     icon: Icons.calendar_today_outlined,
                     hint: 'E.g. Summer Menu Campaign',
                   ),
-                  const SizedBox(height: 14),
-                  _label('$_typeLabel *'),
-                  _select(
-                    icon: Icons.widgets_outlined,
-                    value: draft.projectType.isEmpty ? null : draft.projectType,
-                    hint: 'Select $_typeLabel',
-                    onTap: () => _pick('Select $_typeLabel', _typeOptions, draft.projectType, (value) => draft.projectType = value),
-                  ),
+                  if (_showProjectType) ...[
+                    const SizedBox(height: 14),
+                    _label('$_typeLabel *'),
+                    _select(
+                      icon: Icons.widgets_outlined,
+                      value: draft.projectType.isEmpty ? null : draft.projectType,
+                      hint: 'Select $_typeLabel',
+                      onTap: () => _pick('Select $_typeLabel', _typeOptions, draft.projectType, (value) => draft.projectType = value),
+                    ),
+                  ],
                   for (final field in _extras) ...[
                     const SizedBox(height: 14),
                     _label('${field.label}${field.required ? ' *' : ''}'),
@@ -254,7 +262,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
             icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
-          const SizedBox(width: 48),
+          const SupportHeaderButton(reserveSpace: true),
         ],
       ),
     );
@@ -707,7 +715,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
     if (_name.text.trim().isEmpty) {
       missing.add('project name');
     }
-    if (draft.projectType.isEmpty) {
+    if (_showProjectType && draft.projectType.isEmpty) {
       missing.add(_typeLabel.toLowerCase());
     }
     for (final field in _extras.where((item) => item.required)) {

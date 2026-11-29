@@ -35,7 +35,10 @@ class LensStatsOverview extends StatsOverviewWidget
                 ->chart($this->weekSeries(User::class, fn ($query) => $query->where('role', 'client')))
                 ->color('gray'),
             Stat::make('Vendors', Vendor::query()->count())
-                ->description('Pending verification: '.Vendor::query()->where('verification_status', 'pending')->count())
+                ->description(
+                    'Pending registration: '.Vendor::query()->where('verification_status', 'pending')->count()
+                    .' · Vendor edits: '.Vendor::query()->where('verification_status', 'vendor_edit')->count()
+                )
                 ->icon(Heroicon::OutlinedCamera)
                 ->chart($this->weekSeries(Vendor::class))
                 ->color('primary'),

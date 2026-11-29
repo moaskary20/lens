@@ -96,6 +96,7 @@ class IssueController extends Controller
             'New app issue',
             $ticketLabel.' · '.$issue->topicLabel().' · '.$issue->subject,
             $user?->id,
+            \App\Filament\Resources\IssueReportResource::getUrl('edit', ['record' => $issue]),
         );
 
         if ($user) {

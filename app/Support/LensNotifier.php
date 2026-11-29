@@ -199,13 +199,131 @@ class LensNotifier
         self::toUser($vendor?->user, $event, $title, $body, $data);
     }
 
-    public static function staff(string $event, string $title, string $body, ?int $exceptUserId = null): void
+    /**
+     * @param  string|null  $adminUrl  Filament page the staff notification opens (shown as an Open button).
+     * @param  array<string, mixed>  $extra
+     */
+    public static function staff(string $event, string $title, string $body, ?int $exceptUserId = null, ?string $adminUrl = null, array $extra = []): void
     {
+        $data = $extra;
+        if (filled($adminUrl)) {
+            $data['admin_url'] = $adminUrl;
+        }
+
         User::query()
             ->whereIn('role', ['admin', 'supervisor'])
             ->where('is_active', true)
             ->when($exceptUserId, fn ($query) => $query->where('id', '!=', $exceptUserId))
-            ->each(fn (User $user) => self::toUser($user, $event, $title, $body));
+            ->each(fn (User $user) => self::toUser($user, $event, $title, $body, $data));
+    }
+
+    /**
+     * Admin-panel page a staff notification should open. Always returns a URL so
+     * every notification in the admin bell is clickable. Prefers the related record
+     * (e.g. the new booking) over a list page.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function adminUrl(string $event, array $data = []): string
+    {
+        try {
+            if ($url = self::recordAdminUrl($event, $data)) {
+                return $url;
+            }
+
+            $explicit = $data['admin_url'] ?? null;
+            if (is_string($explicit) && filled($explicit) && ! self::isAdminListUrl($explicit)) {
+                return $explicit;
+            }
+
+            return match ($event) {
+                self::ACCOUNT_REGISTERED, self::ACCOUNT_APPROVED, self::ACCOUNT_REJECTED => \App\Filament\Resources\VendorResource::getUrl('index'),
+                self::BOOKING_CREATED, self::BOOKING_ACCEPTED, self::PAYMENT, self::BOOKING_STATUS, self::BOOKING_CANCELLED, self::BOOKING_REMINDER => \App\Filament\Resources\BookingResource::getUrl('index'),
+                self::MESSAGE => \App\Filament\Resources\ConversationResource::getUrl('index'),
+                self::REVIEW => \App\Filament\Resources\ReviewResource::getUrl('index'),
+                self::OFFER => \App\Filament\Resources\CouponResource::getUrl('index'),
+                self::COMMISSION, self::PAYOUT => \App\Filament\Resources\PayoutResource::getUrl('index'),
+                self::ISSUE_REPORTED, self::ISSUE_UPDATED => \App\Filament\Resources\IssueReportResource::getUrl('index'),
+                default => \App\Filament\Resources\NotificationResource::getUrl('index'),
+            };
+        } catch (\Throwable) {
+            return url('/admin');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function recordAdminUrl(string $event, array $data = []): ?string
+    {
+        $id = fn (string $key): ?int => filled($data[$key] ?? null) && is_numeric($data[$key]) ? (int) $data[$key] : null;
+
+        if ($record = $id('withdrawal_request_id')) {
+            return \App\Filament\Resources\WithdrawalRequestResource::getUrl('edit', ['record' => $record]);
+        }
+        if ($record = $id('dispute_id')) {
+            return \App\Filament\Resources\DisputeResource::getUrl('edit', ['record' => $record]);
+        }
+        if ($record = $id('issue_id')) {
+            return \App\Filament\Resources\IssueReportResource::getUrl('edit', ['record' => $record]);
+        }
+        if ($record = $id('conversation_id')) {
+            return \App\Filament\Resources\ConversationResource::getUrl('edit', ['record' => $record]);
+        }
+
+        $bookingId = $id('booking_id');
+        if (! $bookingId && self::isBookingEvent($event)) {
+            $bookingId = self::bookingIdFromPayload($data);
+        }
+        if ($bookingId) {
+            return \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $bookingId]);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function bookingIdFromPayload(array $data): ?int
+    {
+        $reference = $data['reference'] ?? null;
+        if (is_string($reference) && filled($reference)) {
+            $id = Booking::query()->where('reference', $reference)->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        $body = $data['body'] ?? '';
+        if (is_string($body) && preg_match('/sent (?:request )?([A-Za-z0-9-]+)\./', $body, $match) === 1) {
+            $id = Booking::query()->where('reference', $match[1])->value('id');
+            if ($id) {
+                return (int) $id;
+            }
+        }
+
+        return null;
+    }
+
+    public static function isBookingEvent(string $event): bool
+    {
+        return in_array($event, [
+            self::BOOKING_CREATED,
+            self::BOOKING_ACCEPTED,
+            self::PAYMENT,
+            self::BOOKING_STATUS,
+            self::BOOKING_CANCELLED,
+            self::BOOKING_REMINDER,
+            self::COMMISSION,
+        ], true);
+    }
+
+    public static function isAdminListUrl(string $url): bool
+    {
+        $path = rtrim((string) parse_url($url, PHP_URL_PATH), '/');
+
+        return (bool) preg_match('#/admin/(bookings|vendors|conversations|reviews|coupons|payouts|issue-reports|notification-log|withdrawal-requests)?$#', $path);
     }
 
     public static function payment(Booking $booking): void

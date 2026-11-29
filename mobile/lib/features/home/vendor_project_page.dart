@@ -11,12 +11,14 @@ class VendorProjectPage extends StatelessWidget {
     required this.files,
     this.description = '',
     this.completedOn = '',
+    this.location = '',
     this.externalUrl = '',
   });
 
   final String title;
   final String description;
   final String completedOn;
+  final String location;
   final String externalUrl;
   final List<VendorProjectFile> files;
 
@@ -38,6 +40,10 @@ class VendorProjectPage extends StatelessWidget {
         children: [
           if (completedOn.isNotEmpty)
             Text(completedOn, style: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600)),
+          if (location.isNotEmpty) ...[
+            SizedBox(height: completedOn.isEmpty ? 0 : 6),
+            Text(location, style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+          ],
           if (description.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(description, style: const TextStyle(color: Color(0xFFE8E4DC), height: 1.45, fontSize: 14.5)),
@@ -188,12 +194,34 @@ class VendorProjectFile {
         : (type == 'video'
             ? 'video'
             : (type == 'link' ? 'link' : 'image'));
+    final rawUrl = json['url']?.toString().trim() ?? '';
+    final path = json['path']?.toString().trim() ?? '';
     return VendorProjectFile(
       id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
-      url: json['url']?.toString() ?? '',
+      url: _resolveMediaUrl(rawUrl.isNotEmpty ? rawUrl : path) ?? '',
       kind: kind,
       externalUrl: json['external_url']?.toString(),
     );
+  }
+
+  static String? _resolveMediaUrl(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty || value.toLowerCase() == 'null') {
+      return null;
+    }
+    if (value.startsWith('http://') ||
+        value.startsWith('https://') ||
+        value.startsWith('file:')) {
+      return value;
+    }
+    final base = LensConfig.apiBaseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    if (value.startsWith('/')) {
+      return '$base$value';
+    }
+    if (value.startsWith('storage/')) {
+      return '$base/$value';
+    }
+    return '$base/storage/$value';
   }
 
   final int id;

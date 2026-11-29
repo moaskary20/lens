@@ -23,6 +23,7 @@
         packages: @js($packages->all()),
         timeSlots: @js($timeSlots),
         typeLabel: @js($typeLabel),
+        showProjectType: @js(! empty($showProjectType)),
         extraFields: @js($extraFields),
         packageType: @js(old('package_type', $first['key'] ?? $first['type'] ?? '')),
         packageLabel: @js(old('package_label', $first['label'] ?? $first['name'] ?? '')),
@@ -115,15 +116,19 @@
                     <input name="project_name" x-model="projectName" placeholder="E.g. Summer Menu Campaign" required>
                 </label>
 
-                <label class="book-field">
-                    <span>{{ $typeLabel }} *</span>
-                    <select name="project_type" x-model="projectType" required>
-                        <option value="">Select {{ strtolower($typeLabel) }}</option>
-                        @foreach($typeOptions as $option)
-                            <option value="{{ $option }}">{{ $option }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                @if(! empty($showProjectType))
+                    <label class="book-field">
+                        <span>{{ $typeLabel }} *</span>
+                        <select name="project_type" x-model="projectType" required>
+                            <option value="">Select {{ strtolower($typeLabel) }}</option>
+                            @foreach($typeOptions as $option)
+                                <option value="{{ $option }}">{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                @else
+                    <input type="hidden" name="project_type" value="">
+                @endif
 
                 @foreach($extraFields as $field)
                     <label class="book-field">
@@ -210,7 +215,7 @@
                 <div class="book-review-card">
                     <h3>Project</h3>
                     <p><strong x-text="projectName"></strong></p>
-                    <p class="lede"><span x-text="typeLabel"></span>: <span x-text="projectType"></span></p>
+                    <p class="lede" x-show="showProjectType"><span x-text="typeLabel"></span>: <span x-text="projectType"></span></p>
                     <template x-for="field in extraFields" :key="`rev-${field.key}`">
                         <p class="lede" x-show="details[field.key]">
                             <span x-text="field.label"></span>: <span x-text="details[field.key]"></span>

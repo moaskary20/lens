@@ -126,6 +126,17 @@ class NotificationFlowTest extends TestCase
 
         $this->assertTrue($this->saw($vendorUser->fresh(), 'New client request'));
         $this->assertTrue($this->saw($admin->fresh(), 'New request'));
+        $staffNotification = $admin->notifications()
+            ->where('data->title', 'New request')
+            ->latest()
+            ->firstOrFail();
+        $this->assertSame(
+            \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $booking]),
+            $staffNotification->data['actions'][0]['url'] ?? null,
+        );
+        Livewire::test(ListNotifications::class)
+            ->assertCanSeeTableRecords([$staffNotification])
+            ->assertSee('New request');
 
         app(BookingWorkflow::class)->accept($booking->fresh());
         $this->assertTrue($this->saw($client->fresh(), 'Request accepted'));

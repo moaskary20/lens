@@ -445,6 +445,7 @@ class DisputeService
             'New '.$label,
             $body,
             $openerId ?: null,
+            \App\Filament\Resources\DisputeResource::getUrl('edit', ['record' => $dispute]),
         );
 
         $link = $booking ? LensNotifier::bookingLink($booking) : LensNotifier::screenLink('bookings');

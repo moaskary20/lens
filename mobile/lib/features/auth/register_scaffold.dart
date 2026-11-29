@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 
 class RegisterScaffold extends StatelessWidget {
@@ -46,6 +47,7 @@ class RegisterScaffold extends StatelessWidget {
                   const Expanded(
                     child: BrandHeader(),
                   ),
+                  const SupportHeaderButton(),
                 ],
               ),
             ),
@@ -531,34 +533,107 @@ class RegisterDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      // ignore: deprecated_member_use
-      value: options.any((item) => item.id == value) ? value : null,
-      isExpanded: true,
-      items: [
-        for (final option in options)
-          DropdownMenuItem(
-            value: option.id,
-            child: Text(option.label, overflow: TextOverflow.ellipsis),
+    final selected = options.any((item) => item.id == value) ? value : null;
+    // Bottom-sheet picker stays reliable inside scroll views; native dropdowns often fail to open.
+    return InkWell(
+      borderRadius: BorderRadius.circular(99),
+      onTap: options.isEmpty
+          ? null
+          : () async {
+              final picked = await showModalBottomSheet<String>(
+                context: context,
+                backgroundColor: const Color(0xFF141210),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                ),
+                builder: (sheetContext) {
+                  return SafeArea(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 10),
+                        Container(
+                          width: 42,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF3A3A3E),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              hint,
+                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: options.length,
+                            itemBuilder: (context, index) {
+                              final option = options[index];
+                              final active = option.id == selected;
+                              return ListTile(
+                                title: Text(
+                                  option.label,
+                                  style: TextStyle(
+                                    color: active ? LensColors.primary : Colors.white,
+                                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                                  ),
+                                ),
+                                trailing: active
+                                    ? const Icon(Icons.check_rounded, color: LensColors.primary)
+                                    : null,
+                                onTap: () => Navigator.pop(sheetContext, option.id),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+              if (picked != null) {
+                onChanged(picked);
+              }
+            },
+      child: InputDecorator(
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+          filled: true,
+          fillColor: const Color(0xE6121214),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(99),
+            borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
           ),
-      ],
-      onChanged: onChanged,
-      dropdownColor: const Color(0xFF141210),
-      style: const TextStyle(color: Colors.white, fontSize: 15),
-      icon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
-        filled: true,
-        fillColor: const Color(0xE6121214),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(99),
+            borderSide: const BorderSide(color: LensColors.primary),
+          ),
+          suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(99),
-          borderSide: const BorderSide(color: LensColors.primary),
+        child: Text(
+          () {
+            for (final option in options) {
+              if (option.id == selected) {
+                return option.label;
+              }
+            }
+            return hint;
+          }(),
+          style: TextStyle(
+            color: selected == null ? const Color(0xFF8E8B84) : Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

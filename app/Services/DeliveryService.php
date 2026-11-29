@@ -76,6 +76,7 @@ class DeliveryService
             'Revision requested',
             $updated->reference.(filled($note) ? ' · '.Str::limit(trim($note), 120) : ''),
             $updated->client_id,
+            \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $updated]),
         );
 
         return $updated->fresh();

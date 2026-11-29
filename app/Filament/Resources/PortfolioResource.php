@@ -60,6 +60,7 @@ class PortfolioResource extends Resource
                     \App\Models\Vendor::query()->with('vendorType')->find($get('vendor_id'))?->vendorType?->slug
                 )),
             TextInput::make('title')->label('Title'),
+            TextInput::make('location')->label('Location')->maxLength(120),
             Textarea::make('description')->label('What was delivered')->rows(3),
             TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
             TextInput::make('external_url')->label('External URL')->url()
@@ -73,7 +74,11 @@ class PortfolioResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('path')->label('Preview'),
+                ImageColumn::make('path')
+                    ->label('Preview')
+                    ->disk('public')
+                    ->url(fn ($record): ?string => \App\Support\VendorAppProfile::publicUrl($record->path))
+                    ->openUrlInNewTab(),
                 TextColumn::make('vendor.display_name')->label('Vendor')->searchable(),
                 TextColumn::make('vendor.user.phone')->label('Phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('title')->label('Title'),

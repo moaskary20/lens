@@ -24,7 +24,8 @@ class Vendor extends Model
         'paypal_email', 'paypal_name',
         'half_day_price', 'full_day_price', 'hourly_price',
         'per_video_price', 'turnaround_hours', 'delivery_formats', 'equipment',
-        'specialties', 'extras', 'booked_sessions', 'completed_sessions', 'assisted_sessions',
+        'specialties', 'extras', 'pending_profile', 'pending_submitted_at',
+        'booked_sessions', 'completed_sessions', 'assisted_sessions',
         'accepted_sessions', 'rejected_sessions', 'failed_sessions', 'penalty_total',
         'rating_avg', 'rating_count', 'client_satisfaction', 'response_minutes',
     ];
@@ -41,6 +42,8 @@ class Vendor extends Model
             'equipment' => 'array',
             'specialties' => 'array',
             'extras' => 'array',
+            'pending_profile' => 'array',
+            'pending_submitted_at' => 'datetime',
             'half_day_price' => 'decimal:2',
             'full_day_price' => 'decimal:2',
             'hourly_price' => 'decimal:2',
@@ -76,11 +79,23 @@ class Vendor extends Model
             $vendor->loadMissing('user');
 
             if ($vendor->verification_status === 'verified') {
+                $wasEditReview = $vendor->getOriginal('verification_status') === 'vendor_edit';
                 \App\Support\LensNotifier::vendor(
                     $vendor,
                     \App\Support\LensNotifier::ACCOUNT_APPROVED,
-                    'Account approved',
-                    'Your Lens vendor account was verified. You can receive bookings.',
+                    $wasEditReview ? 'Edits approved' : 'Account approved',
+                    $wasEditReview
+                        ? 'Your profile edits were approved and are now live on Lens.'
+                        : 'Your Lens vendor account was verified. You can receive bookings.',
+                );
+            }
+
+            if ($vendor->verification_status === 'vendor_edit') {
+                \App\Support\LensNotifier::vendor(
+                    $vendor,
+                    \App\Support\LensNotifier::ACCOUNT_APPROVED,
+                    'Edits under review',
+                    'Your profile edits were submitted. Your live listing stays active until staff approve the changes.',
                 );
             }
 
@@ -93,6 +108,21 @@ class Vendor extends Model
                 );
             }
         });
+    }
+
+    /**
+     * Verified accounts remain publicly listed while edits are under review.
+     */
+    public function isPubliclyVerified(): bool
+    {
+        return in_array($this->verification_status, ['verified', 'vendor_edit'], true);
+    }
+
+    public function hasPendingEdits(): bool
+    {
+        return $this->verification_status === 'vendor_edit'
+            && is_array($this->pending_profile)
+            && $this->pending_profile !== [];
     }
 
     public function syncEquipmentFromExtras(): void
@@ -215,19 +245,19 @@ class Vendor extends Model
     }
 
     /**
-     * Public marketplace visibility: active + staff-verified only.
+     * Public marketplace visibility: active + staff-verified (or vendor_edit under review).
      * Pending / rejected vendors can still log in and edit their own account.
      */
     public function isMarketplaceVisible(): bool
     {
-        return (bool) $this->is_active && $this->verification_status === 'verified';
+        return (bool) $this->is_active && $this->isPubliclyVerified();
     }
 
     public function scopeMarketplaceVisible(Builder $query): Builder
     {
         return $query
             ->where('is_active', true)
-            ->where('verification_status', 'verified');
+            ->whereIn('verification_status', ['verified', 'vendor_edit']);
     }
 
     public function resolvedPricingModel(): ?PricingModel

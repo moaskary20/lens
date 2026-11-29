@@ -1,11 +1,11 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/device_location.dart';
+import 'package:lens/core/google_places.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/book_draft.dart';
 
@@ -44,6 +44,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   final _map = MapController();
   final _mapBoxKey = GlobalKey();
   late PickedMapLocation _picked;
+  List<GooglePlacePrediction> _predictions = const [];
   List<PickedMapLocation> _suggestions = const [];
   bool _searching = false;
   bool _locating = false;
@@ -51,6 +52,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   bool _geocoding = false;
   LatLng? _dragLockCenter;
   double? _dragLockZoom;
+  Timer? _placeDebounce;
 
   @override
   void initState() {
@@ -97,6 +99,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
 
   @override
   void dispose() {
+    _placeDebounce?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -136,22 +139,31 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                 controller: _search,
                 style: const TextStyle(color: Colors.white),
                 textInputAction: TextInputAction.search,
+                onChanged: _onSearchChanged,
                 onSubmitted: (_) => _lookup(),
                 decoration: InputDecoration(
                   hintText: 'Search Google Maps',
                   hintStyle: const TextStyle(color: Color(0xFF6B6B70)),
                   prefixIcon: const Icon(Icons.search, color: Color(0xFF8E8B84)),
-                  suffixIcon: IconButton(
-                    tooltip: 'Search',
-                    onPressed: _lookup,
-                    icon: _searching
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary))
-                        : const Icon(Icons.arrow_forward, color: LensColors.primary),
-                  ),
+                  suffixIcon: _searching
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary),
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: 'Search',
+                          onPressed: _lookup,
+                          icon: const Icon(Icons.arrow_forward, color: LensColors.primary),
+                        ),
                   filled: true,
                   fillColor: const Color(0xFF141416),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: LensColors.primary)),
                 ),
               ),
             ),
@@ -170,12 +182,20 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                 ],
               ),
             ),
-            if (_suggestions.isNotEmpty)
+            if (_predictions.isNotEmpty || _suggestions.isNotEmpty)
               SizedBox(
-                height: 120,
+                height: 140,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   children: [
+                    for (final place in _predictions)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.place_outlined, color: LensColors.primary),
+                        title: Text(place.description, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+                        onTap: () => _selectPrediction(place),
+                      ),
                     for (final place in _suggestions)
                       ListTile(
                         dense: true,
@@ -427,43 +447,77 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
     );
   }
 
+  void _onSearchChanged(String value) {
+    _placeDebounce?.cancel();
+    final query = value.trim();
+    if (query.length < 2) {
+      setState(() {
+        _predictions = const [];
+        _suggestions = const [];
+        _searching = false;
+      });
+      return;
+    }
+    _placeDebounce = Timer(const Duration(milliseconds: 350), () {
+      _autocomplete(query);
+    });
+  }
+
+  Future<void> _autocomplete(String query) async {
+    setState(() => _searching = true);
+    try {
+      final predictions = await GooglePlaces.autocomplete(query);
+      if (!mounted || _search.text.trim() != query) {
+        return;
+      }
+      setState(() {
+        _predictions = predictions.take(6).toList();
+        _suggestions = const [];
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      final local = _fallbackPlaces
+          .where((place) => place.label.toLowerCase().contains(query.toLowerCase()))
+          .toList();
+      setState(() {
+        _predictions = const [];
+        _suggestions = local;
+        _searching = false;
+      });
+    }
+  }
+
   Future<void> _lookup() async {
     final query = _search.text.trim();
     if (query.isEmpty) {
       return;
     }
+    if (_predictions.isNotEmpty) {
+      await _selectPrediction(_predictions.first);
+      return;
+    }
     setState(() => _searching = true);
     try {
-      final uri = Uri.https('maps.googleapis.com', '/maps/api/place/autocomplete/json', {
-        'input': query,
-        'key': LensConfig.googleMapsApiKey,
-        'components': 'country:eg',
-      });
-      final response = await http.get(uri).timeout(const Duration(seconds: 8));
-      final payload = jsonDecode(response.body) as Map<String, dynamic>;
-      final predictions = (payload['predictions'] as List<dynamic>? ?? const [])
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
-      final places = <PickedMapLocation>[];
-      for (final item in predictions.take(5)) {
-        final placeId = item['place_id']?.toString();
-        final description = item['description']?.toString() ?? query;
-        if (placeId == null) {
-          continue;
-        }
-        final details = await _details(placeId, description);
-        if (details != null) {
-          places.add(details);
-        }
-      }
+      final places = await GooglePlaces.search(query, limit: 5);
       if (!mounted) {
         return;
       }
+      final mapped = [
+        for (final place in places)
+          PickedMapLocation(
+            label: place.label,
+            latitude: place.latitude,
+            longitude: place.longitude,
+          ),
+      ];
       setState(() {
-        _suggestions = places.isEmpty
+        _predictions = const [];
+        _suggestions = mapped.isEmpty
             ? _fallbackPlaces.where((place) => place.label.toLowerCase().contains(query.toLowerCase())).toList()
-            : places;
+            : mapped;
         _searching = false;
       });
       if (_suggestions.isNotEmpty) {
@@ -475,6 +529,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
       }
       final local = _fallbackPlaces.where((place) => place.label.toLowerCase().contains(query.toLowerCase())).toList();
       setState(() {
+        _predictions = const [];
         _suggestions = local;
         _searching = false;
       });
@@ -484,32 +539,32 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
     }
   }
 
-  Future<PickedMapLocation?> _details(String placeId, String fallback) async {
+  Future<void> _selectPrediction(GooglePlacePrediction prediction) async {
+    setState(() => _searching = true);
     try {
-      final uri = Uri.https('maps.googleapis.com', '/maps/api/place/details/json', {
-        'place_id': placeId,
-        'fields': 'geometry,formatted_address,name',
-        'key': LensConfig.googleMapsApiKey,
-      });
-      final response = await http.get(uri).timeout(const Duration(seconds: 8));
-      final payload = jsonDecode(response.body) as Map<String, dynamic>;
-      final result = payload['result'] as Map<String, dynamic>?;
-      final location = result?['geometry'] is Map ? (result!['geometry'] as Map)['location'] : null;
-      if (location is! Map) {
-        return null;
-      }
-      final lat = (location['lat'] as num?)?.toDouble();
-      final lng = (location['lng'] as num?)?.toDouble();
-      if (lat == null || lng == null) {
-        return null;
-      }
-      return PickedMapLocation(
-        label: result?['formatted_address']?.toString() ?? result?['name']?.toString() ?? fallback,
-        latitude: lat,
-        longitude: lng,
+      final place = await GooglePlaces.details(
+        prediction.placeId,
+        fallbackLabel: prediction.description,
       );
+      if (!mounted || place == null) {
+        setState(() => _searching = false);
+        return;
+      }
+      _use(
+        PickedMapLocation(
+          label: place.label,
+          latitude: place.latitude,
+          longitude: place.longitude,
+        ),
+      );
+      setState(() {
+        _search.text = place.label;
+        _searching = false;
+      });
     } catch (_) {
-      return null;
+      if (mounted) {
+        setState(() => _searching = false);
+      }
     }
   }
 
@@ -587,6 +642,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
           latitude: point.latitude,
           longitude: point.longitude,
         );
+        _predictions = const [];
         _suggestions = const [];
       });
       if (moveCamera) {
@@ -596,15 +652,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
 
     var label = '${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}';
     try {
-      final uri = Uri.https('maps.googleapis.com', '/maps/api/geocode/json', {
-        'latlng': '${point.latitude},${point.longitude}',
-        'key': LensConfig.googleMapsApiKey,
-      });
-      final response = await http.get(uri).timeout(const Duration(seconds: 8));
-      final payload = jsonDecode(response.body) as Map<String, dynamic>;
-      final results = (payload['results'] as List<dynamic>? ?? const []).whereType<Map>();
-      final first = results.isEmpty ? null : results.first;
-      final formatted = first?['formatted_address']?.toString();
+      final formatted = await GooglePlaces.reverseGeocode(point.latitude, point.longitude);
       if (formatted != null && formatted.isNotEmpty) {
         label = formatted;
       }
@@ -619,6 +667,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
         latitude: point.latitude,
         longitude: point.longitude,
       );
+      _predictions = const [];
       _suggestions = const [];
     });
     if (moveCamera) {
@@ -629,6 +678,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   void _use(PickedMapLocation place) {
     setState(() {
       _picked = place;
+      _predictions = const [];
       _suggestions = const [];
       _geocoding = false;
     });

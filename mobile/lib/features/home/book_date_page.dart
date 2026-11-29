@@ -5,6 +5,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/book_draft.dart';
 import 'package:lens/features/home/book_project_page.dart';
 import 'package:lens/features/home/favorite_heart.dart';
@@ -31,7 +32,7 @@ class _BookDatePageState extends State<BookDatePage> {
 
   late DateTime _visible;
   late DateTime _selected;
-  String _time = '10:00 AM';
+  String _time = '10:00 AM → 12:00 PM';
   final List<_VendorSlot> _slots = [];
   bool _loadingSlots = false;
   String? _slotsError;
@@ -61,21 +62,35 @@ class _BookDatePageState extends State<BookDatePage> {
   }
 
   DateTime get _scheduledAt {
-    final selected = _selectedSlot;
-    if (selected != null) {
-      return selected.startsAt;
+    final slot = _selectedSlot ?? _selectedWindow;
+    if (slot != null) {
+      return slot.startsAt;
     }
-    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$').firstMatch(_time);
+    final parsed = _parseAmPm(_time);
+    return DateTime(_selected.year, _selected.month, _selected.day, parsed.$1, parsed.$2);
+  }
+
+  _VendorSlot? get _selectedWindow {
+    for (final slot in _windowOptions) {
+      if (slot.rangeLabel == _time) {
+        return slot;
+      }
+    }
+    return null;
+  }
+
+  (int, int) _parseAmPm(String label) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false).firstMatch(label.trim());
     var hour = int.tryParse(match?.group(1) ?? '') ?? 10;
     final minute = int.tryParse(match?.group(2) ?? '') ?? 0;
-    final meridiem = match?.group(3);
+    final meridiem = (match?.group(3) ?? 'AM').toUpperCase();
     if (meridiem == 'PM' && hour < 12) {
       hour += 12;
     }
     if (meridiem == 'AM' && hour == 12) {
       hour = 0;
     }
-    return DateTime(_selected.year, _selected.month, _selected.day, hour, minute);
+    return (hour, minute);
   }
 
   _VendorSlot? get _selectedSlot {
@@ -92,15 +107,24 @@ class _BookDatePageState extends State<BookDatePage> {
       ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
   }
 
-  List<String> get _timeOptions {
-    final daySlots = _slotsForSelectedDay;
-    if (_live && daySlots.isNotEmpty) {
-      return daySlots.map((slot) => slot.label).toList();
-    }
+  /// Booking options match vendor weekly windows: From → To per open slot.
+  List<_VendorSlot> get _windowOptions {
     if (_live) {
-      return const [];
+      return _slotsForSelectedDay;
     }
-    return _fallbackTimes;
+    return [
+      for (final label in _fallbackTimes)
+        _VendorSlot(
+          id: 0,
+          startsAt: _scheduledFromLabel(label),
+          endsAt: _scheduledFromLabel(label).add(const Duration(hours: 2)),
+        ),
+    ];
+  }
+
+  DateTime _scheduledFromLabel(String label) {
+    final parsed = _parseAmPm(label);
+    return DateTime(_selected.year, _selected.month, _selected.day, parsed.$1, parsed.$2);
   }
 
   String get _availabilityHint {
@@ -208,7 +232,7 @@ class _BookDatePageState extends State<BookDatePage> {
       final first = _slots.first;
       _selected = DateTime(first.startsAt.year, first.startsAt.month, first.startsAt.day);
       _selectedSlotId = first.id;
-      _time = first.label;
+      _time = first.rangeLabel;
       if (first.startsAt.month != _visible.month || first.startsAt.year != _visible.year) {
         _visible = DateTime(first.startsAt.year, first.startsAt.month);
       }
@@ -223,7 +247,7 @@ class _BookDatePageState extends State<BookDatePage> {
     }
     final chosen = match ?? daySlots.first;
     _selectedSlotId = chosen.id;
-    _time = chosen.label;
+    _time = chosen.rangeLabel;
   }
 
   bool _isAvailable(DateTime date) {
@@ -256,21 +280,17 @@ class _BookDatePageState extends State<BookDatePage> {
           return;
         }
         _selectedSlotId = daySlots.first.id;
-        _time = daySlots.first.label;
+        _time = daySlots.first.rangeLabel;
       }
     });
   }
 
-  void _selectTime(String label) {
+  void _selectWindow(_VendorSlot slot) {
     setState(() {
-      _time = label;
-      if (_live) {
-        for (final slot in _slotsForSelectedDay) {
-          if (slot.label == label) {
-            _selectedSlotId = slot.id;
-            break;
-          }
-        }
+      _selectedSlotId = slot.id == 0 ? null : slot.id;
+      _time = slot.rangeLabel;
+      if (!_live) {
+        _selected = DateTime(slot.startsAt.year, slot.startsAt.month, slot.startsAt.day);
       }
     });
   }
@@ -394,6 +414,7 @@ class _BookDatePageState extends State<BookDatePage> {
             icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
+          const SupportHeaderButton(),
           FavoriteHeart(vendor: vendor, size: 22),
           IconButton(
             onPressed: () {
@@ -669,7 +690,7 @@ class _BookDatePageState extends State<BookDatePage> {
               Text('Available Times', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
               SizedBox(height: 4),
               Text(
-                'Select a time for your session',
+                'Same From → To windows the creator opened',
                 style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w500),
               ),
             ],
@@ -694,7 +715,7 @@ class _BookDatePageState extends State<BookDatePage> {
   }
 
   Widget _timeGrid() {
-    final options = _timeOptions;
+    final options = _windowOptions;
     if (_live && options.isEmpty) {
       return Container(
         width: double.infinity,
@@ -712,34 +733,88 @@ class _BookDatePageState extends State<BookDatePage> {
         ),
       );
     }
-    return GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 2.45,
+    return Column(
       children: [
-        for (final slot in options)
-          GestureDetector(
-            onTap: () => _selectTime(slot),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: slot == _time ? LensColors.primary : const Color(0xFF141416),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: slot == _time ? LensColors.primary : const Color(0xFF3A3A3E), width: 1.2),
-              ),
-              child: Text(
-                slot,
-                style: TextStyle(
-                  color: slot == _time ? const Color(0xFF1A0E08) : const Color(0xFFE8E4DC),
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Builder(
+            builder: (context) {
+              final slot = options[i];
+              final selected = _live ? slot.id == _selectedSlotId : slot.rangeLabel == _time;
+              return GestureDetector(
+                onTap: () => _selectWindow(slot),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: selected ? LensColors.primary : const Color(0xFF141416),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: selected ? LensColors.primary : const Color(0xFF3A3A3E),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'From',
+                          style: TextStyle(
+                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          slot.fromLabel,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFFE8E4DC),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '→',
+                        style: TextStyle(
+                          color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          slot.toLabel,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFFE8E4DC),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'To',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
+        ],
       ],
     );
   }
@@ -811,9 +886,17 @@ class _VendorSlot {
   final DateTime startsAt;
   final DateTime endsAt;
 
-  String get label {
-    final hour = startsAt.hour;
-    final minute = startsAt.minute.toString().padLeft(2, '0');
+  String get fromLabel => _formatAmPm(startsAt);
+
+  String get toLabel => _formatAmPm(endsAt);
+
+  String get rangeLabel => '$fromLabel → $toLabel';
+
+  String get label => rangeLabel;
+
+  static String _formatAmPm(DateTime value) {
+    final hour = value.hour;
+    final minute = value.minute.toString().padLeft(2, '0');
     final h12 = hour % 12 == 0 ? 12 : hour % 12;
     final meridiem = hour >= 12 ? 'PM' : 'AM';
     return '$h12:$minute $meridiem';

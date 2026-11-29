@@ -247,14 +247,40 @@ class LensSeeder extends Seeder
         $categories = [
             ['slug' => 'fnb', 'name_ar' => 'طعام ومشروبات', 'name_en' => 'Food & Drinks'],
             ['slug' => 'wedding', 'name_ar' => 'أعراس ومناسبات', 'name_en' => 'Weddings & Parties'],
-            ['slug' => 'events', 'name_ar' => 'فعاليات', 'name_en' => 'Events'],
             ['slug' => 'product', 'name_ar' => 'منتجات وتجارة إلكترونية', 'name_en' => 'Products & E-Commerce'],
-            ['slug' => 'photosession', 'name_ar' => 'جلسة تصوير شخصية', 'name_en' => 'Personal Photoshoot'],
+            ['slug' => 'photosession', 'name_ar' => 'جلسة تصوير شخصية', 'name_en' => 'Personal Shoot'],
+            ['slug' => 'events', 'name_ar' => 'فعاليات', 'name_en' => 'Events'],
             ['slug' => 'corporate', 'name_ar' => 'شركات وأعمال', 'name_en' => 'Corporate & Business'],
+            ['slug' => 'furniture', 'name_ar' => 'أثاث', 'name_en' => 'Furniture'],
+            ['slug' => 'car-trading', 'name_ar' => 'تجارة سيارات', 'name_en' => 'Car Trading'],
+            ['slug' => 'fashion', 'name_ar' => 'موضة', 'name_en' => 'Fashion'],
+            ['slug' => 'jewellery-accessories', 'name_ar' => 'مجوهرات وإكسسوارات', 'name_en' => 'Jewellery & Accessories'],
+            ['slug' => 'export-import', 'name_ar' => 'تصدير واستيراد', 'name_en' => 'Export & Import'],
+            ['slug' => 'factories-industrial', 'name_ar' => 'مصانع وصناعة', 'name_en' => 'Factories & Industrial'],
+            ['slug' => 'real-estate', 'name_ar' => 'عقارات', 'name_en' => 'Real Estate'],
+            ['slug' => 'interior-designs', 'name_ar' => 'تصميمات داخلية', 'name_en' => 'Interior Designs'],
+            ['slug' => 'hotels-hospitality', 'name_ar' => 'فنادق وضيافة', 'name_en' => 'Hotels & Hospitality'],
+            ['slug' => 'gyms-sport-clubs', 'name_ar' => 'جيمات ونوادي رياضية', 'name_en' => 'Gyms & Sport Clubs'],
+            ['slug' => 'medical-healthcare', 'name_ar' => 'طبي ورعاية صحية', 'name_en' => 'Medical & Healthcare'],
+            ['slug' => 'maternity-newborn', 'name_ar' => 'حوامل ومواليد', 'name_en' => 'Maternity & Newborn'],
+            ['slug' => 'graduation', 'name_ar' => 'تخرج', 'name_en' => 'Graduation'],
+            ['slug' => 'pets', 'name_ar' => 'حيوانات أليفة', 'name_en' => 'Pets'],
+            ['slug' => 'sports-fitness', 'name_ar' => 'رياضة ولياقة', 'name_en' => 'Sports & Fitness'],
+            ['slug' => 'travel-tourism', 'name_ar' => 'سفر وسياحة', 'name_en' => 'Travel & Tourism'],
+            ['slug' => 'automotive', 'name_ar' => 'سيارات', 'name_en' => 'Automotive'],
+            ['slug' => 'architecture-interior-design', 'name_ar' => 'عمارة وتصميم داخلي', 'name_en' => 'Architecture & Interior Design'],
+            ['slug' => 'broadcast', 'name_ar' => 'بث', 'name_en' => 'Broadcast'],
+            ['slug' => 'talk', 'name_ar' => 'حوار', 'name_en' => 'Talk'],
         ];
 
+        $shootTypeVendorSlugs = \App\Support\BookProjectCatalog::shootTypeVendorSlugs();
         foreach ($categories as $i => $category) {
-            Category::query()->updateOrCreate(['slug' => $category['slug']], [...$category, 'is_active' => true, 'sort_order' => $i]);
+            Category::query()->updateOrCreate(['slug' => $category['slug']], [
+                ...$category,
+                'vendor_type_slugs' => $shootTypeVendorSlugs,
+                'is_active' => true,
+                'sort_order' => $i,
+            ]);
         }
 
         $groups = [
@@ -281,7 +307,7 @@ class LensSeeder extends Seeder
             ['slug' => 'search_cities', 'name' => 'Location', 'scope' => 'all', 'facet_level' => 'primary', 'input_type' => 'checkbox', 'vendor_type_slugs' => [], 'is_system' => false, 'description' => 'Egyptian cities and areas shown as chips in the mobile filter.'],
             ['slug' => 'model_identity', 'name' => 'Gender', 'scope' => 'model', 'facet_level' => 'primary', 'input_type' => 'segment', 'vendor_type_slugs' => ['model'], 'description' => 'Men / Women / Kids tabs on Filter Models.'],
             ['slug' => 'model_category', 'name' => 'Category', 'scope' => 'model', 'facet_level' => 'primary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model'], 'description' => 'Fashion, commercial, acting, and other model work types.'],
-            ['slug' => 'model_age', 'name' => 'Age Range', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Child ages 1–6 by year, then 9–17 and adult bands through 50+.'],
+            ['slug' => 'model_age', 'name' => 'Age Range', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Kids bands 1–6, 7–12, 13–17, then adult bands through 50+.'],
             ['slug' => 'model_height', 'name' => 'Height (cm)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'range', 'vendor_type_slugs' => ['model'], 'description' => 'Child heights from 70 cm, then adult bands through 200+.'],
             ['slug' => 'model_tops', 'name' => 'T-Shirt / Tops', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model']],
             ['slug' => 'model_pants', 'name' => 'Pants / Bottoms (Waist)', 'scope' => 'model', 'facet_level' => 'secondary', 'input_type' => 'checkbox', 'vendor_type_slugs' => ['model']],
@@ -949,14 +975,12 @@ class LensSeeder extends Seeder
                 ['Other', 'أخرى', 'model-other', null, 0, null],
             ],
             'model_age' => [
-                ['1 year', 'سنة واحدة', 'model-age-1', 'years', 1, 1],
-                ['2 years', 'سنتان', 'model-age-2', 'years', 2, 2],
-                ['3 years', '3 سنوات', 'model-age-3', 'years', 3, 3],
-                ['4 years', '4 سنوات', 'model-age-4', 'years', 4, 4],
-                ['5 years', '5 سنوات', 'model-age-5', 'years', 5, 5],
-                ['6 years', '6 سنوات', 'model-age-6', 'years', 6, 6],
-                ['9 - 17', '9 - 17', 'model-age-9-17', 'years', 9, 17],
-                ['18 - 25', '18 - 25', 'model-age-18-25', 'years', 18, 25],
+                // Kids (Gender = Kids): 1–6, 7–12, 13–17.
+                ['1 - 6', '1 - 6', 'model-age-1-6', 'years', 1, 6],
+                ['7 - 12', '7 - 12', 'model-age-7-12', 'years', 7, 12],
+                ['13 - 17', '13 - 17', 'model-age-13-17', 'years', 13, 17],
+                // Men / Women: 17–50 with the same adult band steps.
+                ['17 - 25', '17 - 25', 'model-age-18-25', 'years', 17, 25],
                 ['26 - 35', '26 - 35', 'model-age-26-35', 'years', 26, 35],
                 ['36 - 50', '36 - 50', 'model-age-36-50', 'years', 36, 50],
                 ['50+', '50+', 'model-age-50-plus', 'years', 50, null],
@@ -1091,6 +1115,16 @@ class LensSeeder extends Seeder
             'model-clothing',
             'model-shoes',
             'model-hair-eye',
+            'model-height-under-160',
+            // Replaced by 1–6 / 7–12 / 13–17 kids bands.
+            'model-age-1',
+            'model-age-2',
+            'model-age-3',
+            'model-age-4',
+            'model-age-5',
+            'model-age-6',
+            'model-age-9-17',
+            'model-age-under-18',
             'model-height-under-160',
         ])->update(['is_active' => false]);
     }
@@ -1289,24 +1323,22 @@ class LensSeeder extends Seeder
                 ['Other', 'أخرى', 'ugc-content-other'],
             ],
             'ugc_gender' => [
-                ['All', 'الكل', 'ugc-gender-all'],
                 ['Men', 'رجال', 'ugc-gender-men'],
                 ['Women', 'نساء', 'ugc-gender-women'],
-                ['Non-binary', 'غير ثنائي', 'ugc-gender-nonbinary'],
+                ['Kids', 'أطفال', 'ugc-gender-kids'],
             ],
             'ugc_age' => [
-                ['All Ages', 'كل الأعمار', 'ugc-age-all'],
-                ['18 - 24', '18 - 24', 'ugc-age-18-24', 'years', 18, 24],
-                ['25 - 34', '25 - 34', 'ugc-age-25-34', 'years', 25, 34],
-                ['35 - 44', '35 - 44', 'ugc-age-35-44', 'years', 35, 44],
-                ['45+', '45+', 'ugc-age-45-plus', 'years', 45, null],
+                ['1 - 6', '1 - 6', 'ugc-age-1-6', 'years', 1, 6],
+                ['7 - 12', '7 - 12', 'ugc-age-7-12', 'years', 7, 12],
+                ['13 - 17', '13 - 17', 'ugc-age-13-17', 'years', 13, 17],
+                ['17 - 25', '17 - 25', 'ugc-age-17-25', 'years', 17, 25],
+                ['26 - 35', '26 - 35', 'ugc-age-26-35', 'years', 26, 35],
+                ['36 - 50', '36 - 50', 'ugc-age-36-50', 'years', 36, 50],
             ],
             'ugc_language' => [
-                ['All Languages', 'كل اللغات', 'ugc-language-all'],
                 ['Arabic', 'العربية', 'ugc-language-arabic'],
                 ['English', 'الإنجليزية', 'ugc-language-english'],
-                ['Bilingual', 'ثنائي اللغة', 'ugc-language-bilingual'],
-                ['Other', 'أخرى', 'ugc-language-other'],
+                ['Khaliji', 'خليجي', 'ugc-language-khaliji'],
             ],
         ];
 
@@ -1464,6 +1496,8 @@ class LensSeeder extends Seeder
             ['email' => 'food.mariam@lens.app', 'phone' => '01055550036', 'name' => 'Chef Mariam', 'slug' => 'food_stylist', 'display' => 'Chef Mariam', 'city' => $alexandriaId, 'rating' => 4.9, 'count' => 23, 'half' => 1600, 'full' => 2800],
             ['email' => 'food.bassem@lens.app', 'phone' => '01055550037', 'name' => 'Bassem Table', 'slug' => 'food_stylist', 'display' => 'Bassem Table', 'city' => $alexandriaId, 'rating' => 4.6, 'count' => 11, 'half' => 1400, 'full' => 2400],
             ['email' => 'food.sara@lens.app', 'phone' => '01055550038', 'name' => 'Sara Styling', 'slug' => 'food_stylist', 'display' => 'Sara Styling', 'city' => $cairoId, 'rating' => 4.7, 'count' => 15, 'half' => 1450, 'full' => 2500],
+            ['email' => 'voice.layla@lens.app', 'phone' => '01055550041', 'name' => 'Layla Voice', 'slug' => 'voice', 'display' => 'Layla Voice', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'half' => 1200, 'full' => 2200],
+            ['email' => 'ai.motion@lens.app', 'phone' => '01055550042', 'name' => 'Nova Motion', 'slug' => 'ai_motion', 'display' => 'Nova Motion', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'per_video' => 1500],
         ];
 
         foreach ($rows as $index => $row) {

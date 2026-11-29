@@ -47,10 +47,14 @@ class MyAvailabilityResource extends Resource
 
     public static function canAccess(): bool
     {
-        return Feature::enabled('bookings')
-            && (bool) auth()->user()?->isVendor()
-            && auth()->user()?->roleCan('set_availability')
-            && auth()->user()?->vendor;
+        // Weekly hours live on My profile → Calendar. Keep this resource for booked/open
+        // slot records only when staff debugging; hide from vendor navigation.
+        return false;
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
     }
 
     public static function getEloquentQuery(): Builder

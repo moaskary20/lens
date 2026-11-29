@@ -8,6 +8,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/book_checkout_page.dart';
 import 'package:lens/features/home/book_draft.dart';
 import 'package:lens/features/home/book_project_catalog.dart';
@@ -175,7 +176,7 @@ class BookReviewPage extends StatelessWidget {
             icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
-          const SizedBox(width: 48),
+          const SupportHeaderButton(reserveSpace: true),
         ],
       ),
     );

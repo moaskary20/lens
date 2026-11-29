@@ -122,11 +122,9 @@ class VendorChecklistTest extends TestCase
             ->assertOk()
             ->assertSee('Studio Type')
             ->assertSee('Features & equipment')
-            ->assertSee('Pending review by Lens staff.');
-        $this->actingAs($studio)->get('/vendor/availability')
-            ->assertOk()
-            ->assertSee('Hourly slot booking calendar')
-            ->assertSee('Kitchen + cyclorama hourly block');
+            ->assertSee('Pending review by Lens staff.')
+            ->assertSee('Calendar')
+            ->assertSee('Weekly hours');
     }
 
     public function test_vendor_is_notified_for_requests_revisions_reviews_and_payouts(): void

@@ -217,6 +217,9 @@ class User extends Authenticatable implements FilamentUser
                     'New account',
                     $user->name.' registered as '.$user->role.'.',
                     $user->id,
+                    $user->role === 'client'
+                        ? \App\Filament\Resources\ClientResource::getUrl('edit', ['record' => $user])
+                        : \App\Filament\Resources\VendorResource::getUrl('index'),
                 );
                 LensNotifier::toUser(
                     $user,

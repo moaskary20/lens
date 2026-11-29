@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Portfolio extends Model
 {
     protected $fillable = [
-        'vendor_id', 'type', 'path', 'title', 'description', 'completed_on',
+        'vendor_id', 'type', 'path', 'title', 'location', 'description', 'completed_on',
         'external_url', 'is_featured', 'is_cover', 'sort_order',
     ];
 

@@ -114,6 +114,9 @@ class Booking extends Model
                     \App\Support\LensNotifier::BOOKING_CREATED,
                     'New request',
                     ($booking->client?->name ?: 'A client').' sent '.$booking->reference.'.',
+                    null,
+                    \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $booking]),
+                    \App\Support\LensNotifier::bookingLink($booking),
                 );
             }
 

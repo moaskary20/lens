@@ -20,6 +20,7 @@ class SessionAccount {
     this.cityName,
     this.locale = 'en',
     this.isActive = true,
+    this.verificationStatus,
     this.joinedAt,
   });
 
@@ -28,6 +29,7 @@ class SessionAccount {
     final vendor = json['vendor'] is Map ? Map<String, dynamic>.from(json['vendor'] as Map) : null;
     final avatar = json['avatar']?.toString();
     final vendorPhoto = vendor?['profile_photo']?.toString();
+    final verification = (json['verification_status'] ?? vendor?['verification_status'])?.toString();
     return SessionAccount(
       name: json['name']?.toString() ?? 'Lens member',
       email: json['email']?.toString() ?? '',
@@ -40,6 +42,7 @@ class SessionAccount {
       cityName: json['city']?.toString(),
       locale: json['locale']?.toString() == 'ar' ? 'ar' : 'en',
       isActive: _asActive(json['is_active']),
+      verificationStatus: _asVerification(verification),
       joinedAt: json['joined_at']?.toString(),
     );
   }
@@ -55,6 +58,8 @@ class SessionAccount {
   final String? cityName;
   final String locale;
   final bool isActive;
+  /// Vendor staff review: pending | verified | rejected. Null for clients.
+  final String? verificationStatus;
   final String? joinedAt;
 
   bool get isVendor => role == 'vendor';
@@ -82,6 +87,7 @@ class SessionAccount {
       'city': cityName,
       'locale': locale,
       'is_active': isActive,
+      'verification_status': verificationStatus,
       'joined_at': joinedAt,
     };
   }
@@ -100,6 +106,14 @@ class SessionAccount {
     return raw != '0' && raw != 'false' && raw != 'inactive' && raw != 'no';
   }
 
+  static String? _asVerification(String? value) {
+    final raw = value?.trim().toLowerCase() ?? '';
+    return switch (raw) {
+      'pending' || 'verified' || 'rejected' || 'vendor_edit' => raw,
+      _ => null,
+    };
+  }
+
   SessionAccount copyWith({
     String? name,
     String? email,
@@ -112,6 +126,7 @@ class SessionAccount {
     String? cityName,
     String? locale,
     bool? isActive,
+    String? verificationStatus,
     String? joinedAt,
   }) {
     return SessionAccount(
@@ -126,6 +141,7 @@ class SessionAccount {
       cityName: cityName ?? this.cityName,
       locale: locale ?? this.locale,
       isActive: isActive ?? this.isActive,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
       joinedAt: joinedAt ?? this.joinedAt,
     );
   }
@@ -311,7 +327,7 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pull the latest account payload (including `is_active`) from the API.
+  /// Pull the latest account payload (including `is_active` / verification) from the API.
   Future<void> refreshProfile() async {
     if (!LensConfig.useNetwork || _account == null || isGuest) {
       return;
@@ -408,6 +424,7 @@ class SessionStore extends ChangeNotifier {
         cityId: 1,
         cityName: 'Cairo',
         locale: 'en',
+        verificationStatus: 'verified',
       );
     }
     if (email == 'studio@lens.app') {
@@ -416,6 +433,7 @@ class SessionStore extends ChangeNotifier {
         email: 'studio@lens.app',
         role: 'vendor',
         vendorName: 'Noor Studio',
+        verificationStatus: 'verified',
         phone: '01033334455',
         cityId: 3,
         cityName: 'Alexandria',

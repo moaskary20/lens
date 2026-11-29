@@ -42,6 +42,9 @@ class ListVendors extends ListRecords
             'pending' => Tab::make('Vendor Pending')
                 ->badge(fn (): int => Vendor::query()->where('verification_status', 'pending')->count())
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('verification_status', 'pending')),
+            'vendor_edit' => Tab::make('Vendor edit')
+                ->badge(fn (): int => Vendor::query()->where('verification_status', 'vendor_edit')->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('verification_status', 'vendor_edit')),
             'rejected' => Tab::make('Vendor Rejected')
                 ->badge(fn (): int => Vendor::query()->where('verification_status', 'rejected')->count())
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('verification_status', 'rejected')),

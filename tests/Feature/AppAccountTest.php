@@ -264,9 +264,15 @@ class AppAccountTest extends TestCase
             ],
         ];
 
+        $liveName = $vendor->display_name;
+
         $this->withHeaders($headers)
             ->postJson('/api/app/account/profile', $vendorPayload)
             ->assertOk()
+            ->assertJsonPath('verification_status', 'vendor_edit')
+            ->assertJsonPath('vendor.verification_status', 'vendor_edit')
+            ->assertJsonPath('vendor.has_pending_edits', true)
+            // Owner present() overlays pending draft.
             ->assertJsonPath('vendor.display_name', 'Fahad Light Desk')
             ->assertJsonPath('vendor.payout_method', 'paypal')
             ->assertJsonPath('vendor.half_day_price', 2100)
@@ -279,7 +285,24 @@ class AppAccountTest extends TestCase
             ->assertJsonPath('vendor.facebook_followers', 30000)
             ->assertJsonPath('vendor.latitude', 30.0626);
 
+        $vendor->refresh();
+        $this->assertSame('vendor_edit', $vendor->verification_status);
+        $this->assertSame($liveName, $vendor->display_name);
+        $this->assertNotSame('paypal', $vendor->payout_method);
+        $this->assertSame('Fahad Light Desk', data_get($vendor->pending_profile, 'display_name'));
+        $this->assertTrue($vendor->isMarketplaceVisible());
+        $this->assertTrue($vendor->portfolios()->where('title', 'Gouna editorial')->doesntExist());
+
         Storage::fake('public');
+        Storage::disk('public')->put('vendors/ids/fahad-nid.jpg', 'nid');
+        $vendor->forceFill([
+            'national_id_image' => 'vendors/ids/fahad-nid.jpg',
+            'cover_image' => 'vendors/covers/fahad-cover.jpg',
+            'profile_photo' => 'vendors/photos/fahad.jpg',
+        ])->save();
+        Storage::disk('public')->put('vendors/covers/fahad-cover.jpg', 'cover');
+        Storage::disk('public')->put('vendors/photos/fahad.jpg', 'photo');
+
         $this->withHeaders($headers)
             ->post('/api/app/account/profile', array_merge($vendorPayload, [
                 'cover_image' => UploadedFile::fake()->image('cover.jpg'),
@@ -289,24 +312,28 @@ class AppAccountTest extends TestCase
             ->assertOk();
 
         $vendor->refresh();
+        $this->assertSame('vendors/covers/fahad-cover.jpg', $vendor->cover_image);
+        $this->assertNotEmpty(data_get($vendor->pending_profile, 'cover_image'));
+        $this->assertTrue(Storage::disk('public')->exists(data_get($vendor->pending_profile, 'cover_image')));
+
+        \App\Support\VendorAppProfile::publishPending($vendor->fresh());
+        $vendor->refresh();
+        $this->assertSame('verified', $vendor->verification_status);
         $this->assertSame('Fahad Light Desk', $vendor->display_name);
         $this->assertSame('paypal', $vendor->payout_method);
         $this->assertEquals(2100.0, (float) $vendor->half_day_price);
         $this->assertEqualsCanonicalizing(['wedding', 'editorial'], $vendor->specialties);
         $this->assertTrue($vendor->portfolios()->where('title', 'Gouna editorial')->exists());
-        $this->assertSame('Zamalek, Cairo', $vendor->address);
-        $this->assertEquals(30.0626, (float) $vendor->latitude);
-        $this->assertEquals(31.2197, (float) $vendor->longitude);
-        $this->assertNotEmpty($vendor->cover_image);
-        $this->assertNotEmpty($vendor->national_id_image);
-        $this->assertNotEmpty($vendor->profile_photo);
-        $this->assertTrue(Storage::disk('public')->exists($vendor->cover_image));
-        $this->assertTrue(Storage::disk('public')->exists($vendor->national_id_image));
-        $this->assertTrue(Storage::disk('public')->exists($vendor->profile_photo));
-        $this->assertNotEmpty($vendor->user?->fresh()->avatar);
-        $this->assertNotEmpty($vendor->user?->fresh()->avatarUrl());
-        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->cover_image));
-        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->national_id_image));
+        $this->assertNull($vendor->pending_profile);
+
+        // Admin empty FileUpload must not wipe app-stored National ID / Cover.
+        $kept = \App\Support\VendorAppProfile::scrubIdentityMedia([
+            'national_id_image' => '0',
+            'cover_image' => false,
+            'profile_photo' => null,
+        ], $vendor->fresh());
+        $this->assertArrayNotHasKey('national_id_image', $kept);
+        $this->assertArrayNotHasKey('cover_image', $kept);
 
         // Broken leftovers ("0") must not count as stored media for app/admin.
         $vendor->forceFill(['cover_image' => '0', 'national_id_image' => '0'])->save();

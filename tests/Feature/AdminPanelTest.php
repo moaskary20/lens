@@ -68,7 +68,7 @@ class AdminPanelTest extends TestCase
             ->assertDontSee('Filter options', false)
             ->assertDontSee('Marketplace loop', false)
             ->assertDontSee('Previous work', false)
-            ->assertSee('Availability calendar', false)
+            ->assertDontSee('Hourly slot booking calendar', false)
             ->assertSee('Operations', false)
             ->assertSee('class="fi dark"', false)
             ->assertDontSee('fi-theme-switcher', false);

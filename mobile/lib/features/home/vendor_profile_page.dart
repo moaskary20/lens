@@ -7,12 +7,15 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
+import 'package:lens/core/support_shortcut.dart';
+import 'package:lens/core/widgets/photo_viewer.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/home/book_date_page.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/vendor_chat_page.dart';
 import 'package:lens/features/home/vendor_project_page.dart';
+import 'package:lens/features/profile/report_issue_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
 void openVendorProfile(BuildContext context, VendorCard vendor, HomeData home, {bool booked = false}) {
   Navigator.of(context).push(
@@ -32,7 +35,7 @@ class VendorProfilePage extends StatefulWidget {
 }
 
 class _VendorProfilePageState extends State<VendorProfilePage> {
-  static const _tabs = ['About', 'Specialties', 'Equipment', 'Portfolio', 'Packages', 'Reviews'];
+  static const _allTabs = ['About', 'Specialties', 'Equipment', 'Portfolio', 'Packages', 'Reviews'];
 
   late String _tab;
   late String _filter;
@@ -43,7 +46,6 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   late String _tagline;
   late String _response;
   late int _projects;
-  late int _assisted;
   late String _years;
   late int _satisfaction;
   late List<String> _equipment;
@@ -120,10 +122,12 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     _projectsGallery = inventPlaceholders ? _projectsFor(vendor) : const [];
     _profession = vendor.vendorTypeName;
     _equipmentDetails = const [];
+    if (type == 'model' && _tab == 'Equipment') {
+      _tab = 'Portfolio';
+    }
 
     if (inventPlaceholders) {
       _projects = vendor.completedSessions;
-      _assisted = vendor.assistedSessions;
       _years = vendor.yearsExperience > 0 ? '${vendor.yearsExperience}+' : '—';
       _satisfaction = vendor.clientSatisfaction;
       _specialties = vendor.tags.isEmpty ? _filters.skip(1).take(3).toList() : vendor.tags;
@@ -153,12 +157,11 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
           '${vendor.displayName} is a ${vendor.vendorTypeName.toLowerCase()} based in ${vendor.city.isEmpty ? 'Cairo' : vendor.city}, creating booked work across ${vendor.tags.isEmpty ? 'campaigns' : vendor.tags.join(', ')}.';
       _tagline = _taglineFor(type);
       _response = 'Responds in 1 hour';
-      _equipment = _equipmentFor(type);
+      _equipment = type == 'model' ? const [] : _equipmentFor(type);
     } else {
       // Online: wait for GET /app/vendors/:id — listing card stats/prices often
       // differ from the profile payload and caused a wrong→correct flash.
       _projects = 0;
-      _assisted = 0;
       _years = '—';
       _satisfaction = 0;
       _specialties = const [];
@@ -204,7 +207,15 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   void _applyApiProfile(Map<String, dynamic> payload) {
-    _profile = VendorCard.fromJson(payload);
+    final next = VendorCard.fromJson(payload);
+    // Keep listing-card media when the detail payload omits / blanks them.
+    final cover = (next.coverUrl != null && next.coverUrl!.trim().isNotEmpty)
+        ? next.coverUrl
+        : widget.vendor.coverUrl;
+    final photo = (next.profilePhotoUrl != null && next.profilePhotoUrl!.trim().isNotEmpty)
+        ? next.profilePhotoUrl
+        : widget.vendor.profilePhotoUrl;
+    _profile = next.withMedia(coverUrl: cover, profilePhotoUrl: photo);
     _bio = payload['bio']?.toString().isNotEmpty == true
         ? payload['bio'].toString()
         : _bio;
@@ -228,28 +239,39 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       _response = '';
     }
     _projects = int.tryParse('${payload['completed_sessions']}') ?? _profile.completedSessions;
-    _assisted = int.tryParse('${payload['assisted_sessions']}') ?? _profile.assistedSessions;
     final years = int.tryParse('${payload['years_experience']}') ?? _profile.yearsExperience;
     _years = '$years+';
     _satisfaction = payload['client_satisfaction'] is num
         ? (payload['client_satisfaction'] as num).toInt()
         : _profile.clientSatisfaction;
-    _equipment = _stringList(payload['equipment']);
-    _equipmentDetails = (payload['equipment_details'] as List<dynamic>? ?? const [])
+    _equipmentDetails = (payload['equipment_details'] as List<dynamic>? ?? payload['profile_details'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => _EquipmentDetail.fromJson(Map<String, dynamic>.from(item)))
         .where((item) => item.label.isNotEmpty && item.value.isNotEmpty)
         .toList();
+    if (_profile.vendorType == 'model') {
+      // Models have no Equipment tab — details render under About.
+      _equipment = const [];
+      if (_tab == 'Equipment') {
+        _tab = 'Portfolio';
+      }
+    } else {
+      _equipment = _stringList(payload['equipment']);
+    }
     _specialties = _stringList(payload['specialties']);
     final filters = _stringList(payload['portfolio_filters']);
     _filters = filters.isNotEmpty ? filters : const ['All'];
     if (!_filters.contains(_filter)) {
       _filter = _filters.first;
     }
+    // Admin "Previous projects" → API `projects` → Portfolio tab.
     final apiProjects = (payload['projects'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => _PortfolioProject.fromJson(Map<String, dynamic>.from(item)))
-        .where((item) => item.coverUrl.isNotEmpty || item.files.isNotEmpty)
+        .where((item) =>
+            item.coverUrl.isNotEmpty ||
+            item.files.isNotEmpty ||
+            item.title.trim().isNotEmpty)
         .toList();
     if (apiProjects.isNotEmpty) {
       _projectsGallery = apiProjects;
@@ -285,7 +307,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       final social = (payload['social'] as List<dynamic>? ?? const [])
           .whereType<Map>()
           .map((item) => _SocialStat.fromJson(Map<String, dynamic>.from(item)))
-          .where((item) => item.followers != null)
+          .where((item) => item.followers != null || (item.url != null && item.url!.trim().isNotEmpty))
           .toList();
       if (social.isNotEmpty) {
         _social = social;
@@ -312,6 +334,13 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   bool get _showsFollowers => RegisterCatalog.isFollowersOnlyType(vendor.vendorType);
+
+  List<String> get _tabs {
+    if (vendor.vendorType == 'model') {
+      return _allTabs.where((tab) => tab != 'Equipment').toList();
+    }
+    return _allTabs;
+  }
 
   List<_PortfolioProject> get _visibleProjects {
     if (_filter == 'All') {
@@ -375,22 +404,17 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   Widget _hero() {
-    // While loading, skip listing thumbnails — they often differ from the profile
-    // cover and caused a wrong-image → correct-image flash.
-    final cover = _loadingProfile
-        ? ''
-        : ((vendor.coverUrl != null && vendor.coverUrl!.isNotEmpty)
-            ? vendor.coverUrl!
-            : (LensConfig.useNetwork
-                ? ''
-                : VendorPhotos.cover(vendor.vendorType, vendor.id)));
+    // Prefer real listing/API cover immediately — blanking while loading hid both
+    // cover and avatar. Only invent stock photos offline.
+    final cover = _mediaUrl(vendor.coverUrl) ??
+        (LensConfig.useNetwork ? null : VendorPhotos.cover(vendor.vendorType, vendor.id));
 
     return SizedBox(
       height: 292,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _photo(cover),
+          _photo(cover ?? ''),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -409,6 +433,10 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
               children: [
                 _roundIcon(Icons.chevron_left_rounded, () => Navigator.of(context).pop()),
                 const Spacer(),
+                if (SupportShortcut.enabled) ...[
+                  _roundIcon(Icons.headset_mic_outlined, () => openReportIssue(context)),
+                  const SizedBox(width: 8),
+                ],
                 _roundIcon(Icons.ios_share_rounded, () {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile link copied')));
                 }),
@@ -658,7 +686,10 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   }
 
   Widget _socialFollowerTile(_SocialStat item) {
-    return Row(
+    final url = item.url?.trim() ?? '';
+    final canOpen = url.isNotEmpty && !item.label.toLowerCase().contains('instagram');
+    final followers = item.followers;
+    final tile = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -669,7 +700,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                _formatFollowers(item.followers!),
+                followers != null ? _formatFollowers(followers) : (canOpen ? 'Open' : '—'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -680,11 +711,11 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                   height: 1.1,
                 ),
               ),
-              const Text(
-                'Followers',
+              Text(
+                followers != null ? 'Followers' : item.label,
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   color: Color(0xFF8E8B84),
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -695,6 +726,19 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
           ),
         ),
       ],
+    );
+    if (!canOpen) {
+      return tile;
+    }
+    return InkWell(
+      onTap: () {
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          ContactLaunch.open(uri);
+        }
+      },
+      borderRadius: BorderRadius.circular(10),
+      child: tile,
     );
   }
 
@@ -756,13 +800,11 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
 
   Widget _avatar() {
     const size = 108.0;
-    final photo = _loadingProfile
-        ? ''
-        : ((vendor.profilePhotoUrl != null && vendor.profilePhotoUrl!.isNotEmpty)
-            ? vendor.profilePhotoUrl!
-            : (LensConfig.useNetwork ? '' : VendorPhotos.portrait(vendor.vendorType, vendor.id)));
+    final photo = _mediaUrl(vendor.profilePhotoUrl) ??
+        (LensConfig.useNetwork ? null : VendorPhotos.portrait(vendor.vendorType, vendor.id));
+    final hasPhoto = LensConfig.useNetwork && photo != null && photo.isNotEmpty;
 
-    return Container(
+    final avatar = Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -770,7 +812,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         borderRadius: BorderRadius.circular(24),
       ),
       clipBehavior: Clip.antiAlias,
-      child: LensConfig.useNetwork && photo.isNotEmpty
+      child: hasPhoto
           ? Image.network(
               photo,
               width: size,
@@ -782,6 +824,13 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
               errorBuilder: (context, error, stackTrace) => _avatarFallback(),
             )
           : _avatarFallback(),
+    );
+    if (!hasPhoto) {
+      return avatar;
+    }
+    return GestureDetector(
+      onTap: () => openPhotoViewer(context, image: NetworkImage(photo), title: _visibleName),
+      child: avatar,
     );
   }
 
@@ -874,8 +923,6 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       child: Row(
         children: [
           _stat('$_projects', 'Projects Completed'),
-          _statDivider(),
-          _stat('$_assisted', 'Assisted'),
           _statDivider(),
           _stat(_years, 'Years Experience'),
           _statDivider(),
@@ -1014,13 +1061,22 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     return switch (_tab) {
       'About' => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            _visibleBio.isEmpty ? 'No bio listed yet.' : _visibleBio,
-            style: TextStyle(
-              color: _visibleBio.isEmpty ? _muted : _creamText,
-              height: 1.45,
-              fontSize: 14,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _visibleBio.isEmpty ? 'No bio listed yet.' : _visibleBio,
+                style: TextStyle(
+                  color: _visibleBio.isEmpty ? _muted : _creamText,
+                  height: 1.45,
+                  fontSize: 14,
+                ),
+              ),
+              if (vendor.vendorType == 'model' && _equipmentDetails.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                for (final item in _equipmentDetails) _detailCard(item),
+              ],
+            ],
           ),
         ),
       'Specialties' => _specialties.isEmpty
@@ -1036,25 +1092,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
       'Equipment' => _equipmentDetails.isNotEmpty
           ? Column(
               children: [
-                for (final item in _equipmentDetails)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141518),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF2A2D34)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(item.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
-                        const SizedBox(height: 6),
-                        Text(item.value, style: const TextStyle(color: _creamText, height: 1.4, fontSize: 13.5)),
-                      ],
-                    ),
-                  ),
+                for (final item in _equipmentDetails) _detailCard(item),
               ],
             )
           : (_equipment.isEmpty
@@ -1160,6 +1198,45 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         ),
       _ => _masonry(),
     };
+  }
+
+  Widget _detailCard(_EquipmentDetail item) {
+    final value = item.value.trim();
+    final uri = Uri.tryParse(value);
+    final isLink = uri != null && (uri.scheme == 'http' || uri.scheme == 'https');
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141518),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF2A2D34)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(item.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+          const SizedBox(height: 6),
+          if (isLink)
+            InkWell(
+              onTap: () => ContactLaunch.open(uri),
+              child: Text(
+                value,
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  height: 1.4,
+                  fontSize: 13.5,
+                  decoration: TextDecoration.underline,
+                  decorationColor: LensColors.primary,
+                ),
+              ),
+            )
+          else
+            Text(value, style: const TextStyle(color: _creamText, height: 1.4, fontSize: 13.5)),
+        ],
+      ),
+    );
   }
 
   Widget _sectionLoading() {
@@ -1275,6 +1352,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
           title: project.title.isEmpty ? 'Project' : project.title,
           description: project.description,
           completedOn: project.completedOn,
+          location: project.location,
           externalUrl: project.externalUrl,
           files: project.files,
         ),
@@ -1301,13 +1379,35 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     _openProject(videoProject);
   }
 
+  String? _mediaUrl(String? raw) {
+    final value = raw?.trim() ?? '';
+    if (value.isEmpty || value.toLowerCase() == 'null') {
+      return null;
+    }
+    if (value.startsWith('http://') ||
+        value.startsWith('https://') ||
+        value.startsWith('file:')) {
+      return value;
+    }
+    final base = LensConfig.apiBaseUrl.replaceAll(RegExp(r'/api/?$'), '');
+    if (value.startsWith('/')) {
+      return '$base$value';
+    }
+    if (value.startsWith('storage/')) {
+      return '$base/$value';
+    }
+    return '$base/storage/$value';
+  }
+
   Widget _photo(String url) {
-    if (!LensConfig.useNetwork || url.isEmpty) {
+    final resolved = _mediaUrl(url) ?? '';
+    if (!LensConfig.useNetwork || resolved.isEmpty) {
       return const ColoredBox(color: Color(0xFF1C1D22));
     }
     return Image.network(
-      url,
+      resolved,
       fit: BoxFit.cover,
+      gaplessPlayback: true,
       errorBuilder: (context, error, stackTrace) => const ColoredBox(color: Color(0xFF1C1D22)),
     );
   }
@@ -1611,6 +1711,7 @@ class _PortfolioProject {
     required this.files,
     this.description = '',
     this.completedOn = '',
+    this.location = '',
     this.externalUrl = '',
     this.mediaCount = 0,
     this.photoCount = 0,
@@ -1621,9 +1722,11 @@ class _PortfolioProject {
     final files = (json['files'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => VendorProjectFile.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => item.url.isNotEmpty || item.kind == 'link' || (item.externalUrl ?? '').isNotEmpty)
         .toList();
-    var cover = json['cover_url']?.toString() ?? '';
-    if (cover.isEmpty) {
+    var cover = json['cover_url']?.toString().trim() ?? '';
+    if (cover.isEmpty || cover.toLowerCase() == 'null') {
+      cover = '';
       for (final file in files) {
         if (file.kind == 'image' && file.url.isNotEmpty) {
           cover = file.url;
@@ -1634,14 +1737,31 @@ class _PortfolioProject {
     if (cover.isEmpty && files.isNotEmpty) {
       cover = files.first.url;
     }
+    // Resolve relative storage paths the same way as identity media.
+    if (cover.isNotEmpty &&
+        !cover.startsWith('http://') &&
+        !cover.startsWith('https://') &&
+        !cover.startsWith('file:')) {
+      final base = LensConfig.apiBaseUrl.replaceAll(RegExp(r'/api/?$'), '');
+      if (cover.startsWith('/')) {
+        cover = '$base$cover';
+      } else if (cover.startsWith('storage/')) {
+        cover = '$base/$cover';
+      } else {
+        cover = '$base/storage/$cover';
+      }
+    }
+    final category = json['category']?.toString().trim() ?? '';
     return _PortfolioProject(
       id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
       title: json['title']?.toString() ?? 'Featured work',
       coverUrl: cover,
-      category: json['category']?.toString() ?? '',
+      // Empty category = show under every Portfolio chip (admin Previous projects).
+      category: category.isEmpty || category == 'All' ? '' : category,
       tall: json['tall'] == true || ((json['id'] is int ? json['id'] as int : 0) % 3 == 0),
       description: json['description']?.toString() ?? '',
       completedOn: json['completed_on']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
       externalUrl: json['external_url']?.toString() ?? '',
       files: files,
       mediaCount: json['media_count'] is num
@@ -1679,6 +1799,7 @@ class _PortfolioProject {
   final bool tall;
   final String description;
   final String completedOn;
+  final String location;
   final String externalUrl;
   final List<VendorProjectFile> files;
   final int mediaCount;

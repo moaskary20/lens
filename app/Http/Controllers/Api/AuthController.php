@@ -394,6 +394,9 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $isVendor = $request->input('role') === 'vendor';
+        // App clients cannot self-verify — staff sets Verification in admin.
+        $request->request->remove('verification_status');
+        $request->request->remove('verification_notes');
         $request->merge([
             'phone' => Egypt::normalizeMobile($request->input('phone')),
             'contact_phone' => Egypt::normalizeMobile($request->input('contact_phone')),
@@ -590,42 +593,7 @@ class AuthController extends Controller
      */
     protected function storeProjects(Request $request, Vendor $vendor, array $projects): void
     {
-        foreach (array_values($projects) as $index => $project) {
-            $uploads = $request->file('projects.'.$index.'.files') ?? [];
-            if ($uploads instanceof UploadedFile) {
-                $uploads = [$uploads];
-            }
-            if ($uploads === []) {
-                $vendor->portfolios()->create([
-                    'type' => $project['type'],
-                    'path' => '',
-                    'title' => $project['title'],
-                    'completed_on' => $project['completed_on'] ?? null,
-                    'external_url' => $project['external_url'] ?? null,
-                    'description' => $project['description'] ?? null,
-                    'is_featured' => (bool) ($project['is_featured'] ?? false),
-                    'sort_order' => $index,
-                ]);
-
-                continue;
-            }
-
-            foreach (array_values($uploads) as $order => $file) {
-                if (! $file instanceof UploadedFile) {
-                    continue;
-                }
-                $vendor->portfolios()->create([
-                    'type' => $project['type'],
-                    'path' => $file->store('portfolios', 'public'),
-                    'title' => $project['title'],
-                    'completed_on' => $project['completed_on'] ?? null,
-                    'external_url' => $project['external_url'] ?? null,
-                    'description' => $project['description'] ?? null,
-                    'is_featured' => (bool) ($project['is_featured'] ?? false),
-                    'sort_order' => ($index * 100) + $order,
-                ]);
-            }
-        }
+        VendorAppProfile::syncProjects($request, $vendor, $projects);
     }
 
     /**
@@ -769,7 +737,7 @@ class AuthController extends Controller
                 'profile_photo_url' => $profileUrl,
                 'initials' => mb_strtoupper(mb_substr((string) ($vendor?->display_name ?: 'C'), 0, 1)),
                 'tags' => [],
-                'verified' => $vendor?->verification_status === 'verified',
+                'verified' => $vendor?->isPubliclyVerified() ?? false,
                 'latitude' => $vendor?->latitude,
                 'longitude' => $vendor?->longitude,
             ] : null,

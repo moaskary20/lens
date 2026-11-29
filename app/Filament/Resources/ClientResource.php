@@ -69,7 +69,9 @@ class ClientResource extends Resource
                 Select::make('locale')->label('Language')->options(ClientPreferences::languages())->default('en')->live()
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('app_settings.language', $state)),
                 Toggle::make('is_active')->label('Active account')->default(true),
-                FileUpload::make('avatar')->label('Avatar')->image()->directory('avatars')->avatar(),
+                // App uploads save to the public disk; the default disk is `local` on the server, which hid the photo.
+                FileUpload::make('avatar')->label('Avatar')->image()->directory('avatars')->avatar()
+                    ->disk('public')->visibility('public'),
             ])->columns(2),
             Section::make('App settings')
                 ->description('Client preferences applied in the mobile app after the next refresh.')

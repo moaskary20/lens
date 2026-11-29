@@ -6,6 +6,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/bookings/bookings_page.dart';
 import 'package:lens/features/home/vendor_chat_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
@@ -52,8 +53,14 @@ class BookConfirmedPage extends StatelessWidget {
         child: Column(
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Center(child: BrandHeader(height: 36)),
+              padding: EdgeInsets.fromLTRB(16, 8, 8, 0),
+              child: Row(
+                children: [
+                  SizedBox(width: 48),
+                  Expanded(child: Center(child: BrandHeader(height: 36))),
+                  SupportHeaderButton(reserveSpace: true),
+                ],
+              ),
             ),
             Expanded(
               child: ListView(

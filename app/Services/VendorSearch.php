@@ -95,7 +95,7 @@ class VendorSearch
         $reasons = [];
         $score = 0.0;
 
-        if ($query->verifiedOnly && $vendor->verification_status !== 'verified') {
+        if ($query->verifiedOnly && ! $vendor->isPubliclyVerified()) {
             return null;
         }
 
@@ -150,7 +150,7 @@ class VendorSearch
             $reasons[] = 'Calendar has an open slot';
         }
 
-        if ($settings['rank_verified'] && $vendor->verification_status === 'verified') {
+        if ($settings['rank_verified'] && $vendor->isPubliclyVerified()) {
             $score += 3;
         }
 

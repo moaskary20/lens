@@ -42,7 +42,8 @@ class VendorAvailabilityResource extends Resource
 
     protected static function showsInNavigation(): bool
     {
-        return true;
+        // Weekly hours are managed in the mobile app; hide the old slot desk.
+        return false;
     }
 
     public static function form(Schema $schema): Schema

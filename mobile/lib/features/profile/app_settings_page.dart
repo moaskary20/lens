@@ -6,6 +6,7 @@ import 'package:lens/core/push_alerts.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/profile/policies_page.dart';
 import 'package:lens/features/profile/profile_scaffold.dart';
 
@@ -122,9 +123,16 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
         ),
         border: Border.all(color: const Color(0x55FF5A1F)),
       ),
-      child: const Align(
-        alignment: Alignment.centerLeft,
-        child: BrandHeader(),
+      child: const Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: BrandHeader(),
+            ),
+          ),
+          SupportHeaderButton(),
+        ],
       ),
     );
   }

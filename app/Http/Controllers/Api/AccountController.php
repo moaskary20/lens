@@ -252,6 +252,9 @@ class AccountController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $this->member();
+        // Mobile Edit Profile must never change staff Verification.
+        $request->request->remove('verification_status');
+        $request->request->remove('verification_notes');
         $request->merge([
             'phone' => Egypt::normalizeMobile($request->input('phone')),
             'contact_phone' => Egypt::normalizeMobile($request->input('contact_phone')),
@@ -332,7 +335,11 @@ class AccountController extends Controller
                 ]);
             }
             VendorAppProfile::assertIdentityImages($request, $vendor);
-            VendorAppProfile::apply($request, $vendor, $data);
+            if (VendorAppProfile::shouldStageEdits($vendor)) {
+                VendorAppProfile::stagePendingEdit($request, $vendor, $data);
+            } else {
+                VendorAppProfile::apply($request, $vendor, $data);
+            }
         }
 
         return response()->json($this->presentProfile($user->fresh(['vendor.vendorType', 'vendor.filterTags', 'vendor.portfolios', 'city', 'wallet'])));
@@ -517,6 +524,7 @@ class AccountController extends Controller
             'city_id' => $user->city_id,
             'city' => $user->city?->name_en,
             'is_active' => (bool) $user->is_active,
+            'verification_status' => $user->vendor?->verification_status,
             'joined_at' => $user->created_at?->toDateString(),
             'currency' => Finance::currency(),
             'wallet_available' => (float) ($user->wallet?->available ?? 0),
@@ -627,7 +635,7 @@ class AccountController extends Controller
                     ?: VendorPhotos::portrait($vendor?->vendorType?->slug ?? 'photographer', (int) ($vendor?->id ?? 1)),
                 'initials' => mb_strtoupper(mb_substr((string) $vendor?->display_name, 0, 1)),
                 'tags' => [],
-                'verified' => $vendor?->verification_status === 'verified',
+                'verified' => $vendor?->isPubliclyVerified() ?? false,
                 'latitude' => $vendor?->latitude,
                 'longitude' => $vendor?->longitude,
             ];

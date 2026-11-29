@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/device_location.dart';
+import 'package:lens/core/google_places.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/favorite_heart.dart';
 import 'package:lens/features/home/filter_page.dart';
 import 'package:lens/features/home/inbox.dart';
@@ -36,9 +40,16 @@ class _MapPageState extends State<MapPage> {
   String _sort = 'location';
   String _chip = 'All Types';
   final MapController _map = MapController();
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode();
   int? _selectedId;
   LatLng? _myLocation;
+  LatLng? _searchPin;
+  String? _searchLabel;
+  List<GooglePlacePrediction> _placeSuggestions = const [];
   bool _locating = false;
+  bool _searchingPlaces = false;
+  Timer? _placeDebounce;
 
   @override
   void initState() {
@@ -49,6 +60,9 @@ class _MapPageState extends State<MapPage> {
 
   @override
   void dispose() {
+    _placeDebounce?.cancel();
+    _search.dispose();
+    _searchFocus.dispose();
     _map.dispose();
     super.dispose();
   }
@@ -185,6 +199,121 @@ class _MapPageState extends State<MapPage> {
     _map.move(_map.camera.center, (_map.camera.zoom + delta).clamp(4, 18));
   }
 
+  void _onPlaceQueryChanged(String value) {
+    _placeDebounce?.cancel();
+    final query = value.trim();
+    if (query.length < 2) {
+      setState(() {
+        _placeSuggestions = const [];
+        _searchingPlaces = false;
+      });
+      return;
+    }
+    setState(() {});
+    _placeDebounce = Timer(const Duration(milliseconds: 350), () {
+      _lookupPlaces(query);
+    });
+  }
+
+  Future<void> _lookupPlaces(String query) async {
+    setState(() => _searchingPlaces = true);
+    try {
+      final predictions = await GooglePlaces.autocomplete(query);
+      if (!mounted || _search.text.trim() != query) {
+        return;
+      }
+      setState(() {
+        _placeSuggestions = predictions.take(6).toList();
+        _searchingPlaces = false;
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _placeSuggestions = const [];
+        _searchingPlaces = false;
+      });
+    }
+  }
+
+  Future<void> _selectPlace(GooglePlacePrediction prediction) async {
+    setState(() => _searchingPlaces = true);
+    try {
+      final place = await GooglePlaces.details(
+        prediction.placeId,
+        fallbackLabel: prediction.description,
+      );
+      if (!mounted || place == null) {
+        return;
+      }
+      final point = LatLng(place.latitude, place.longitude);
+      setState(() {
+        _search.text = place.label;
+        _searchPin = point;
+        _searchLabel = place.label;
+        _placeSuggestions = const [];
+        _searchingPlaces = false;
+        _selectedId = null;
+      });
+      _searchFocus.unfocus();
+      _map.move(point, 14);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _searchingPlaces = false);
+      }
+    }
+  }
+
+  Future<void> _submitPlaceSearch() async {
+    final query = _search.text.trim();
+    if (query.isEmpty) {
+      return;
+    }
+    if (_placeSuggestions.isNotEmpty) {
+      await _selectPlace(_placeSuggestions.first);
+      return;
+    }
+    setState(() => _searchingPlaces = true);
+    try {
+      final places = await GooglePlaces.search(query, limit: 1);
+      if (!mounted) {
+        return;
+      }
+      if (places.isEmpty) {
+        setState(() => _searchingPlaces = false);
+        return;
+      }
+      final place = places.first;
+      final point = LatLng(place.latitude, place.longitude);
+      setState(() {
+        _search.text = place.label;
+        _searchPin = point;
+        _searchLabel = place.label;
+        _placeSuggestions = const [];
+        _searchingPlaces = false;
+        _selectedId = null;
+      });
+      _searchFocus.unfocus();
+      _map.move(point, 14);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _searchingPlaces = false);
+      }
+    }
+  }
+
+  void _clearPlaceSearch() {
+    _placeDebounce?.cancel();
+    setState(() {
+      _search.clear();
+      _placeSuggestions = const [];
+      _searchPin = null;
+      _searchLabel = null;
+      _searchingPlaces = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _visible;
@@ -199,6 +328,7 @@ class _MapPageState extends State<MapPage> {
             _titleRow(),
             _modePills(),
             _searchRow(),
+            if (_placeSuggestions.isNotEmpty) _placeSuggestionsPanel(),
             _chipRow(),
             Expanded(flex: 11, child: _mapStack(items)),
             _listHeader(items.length),
@@ -221,6 +351,7 @@ class _MapPageState extends State<MapPage> {
             onPressed: () => AppShell.openTab(context, AppShell.searchIndex),
             icon: const Icon(Icons.search, color: LensColors.cream),
           ),
+          const SupportHeaderButton(),
           if (widget.home.on('notifications'))
             IconButton(
               onPressed: () => openNotifications(context, widget.home),
@@ -290,20 +421,55 @@ class _MapPageState extends State<MapPage> {
       child: Row(
         children: [
           Expanded(
-            child: Container(
+            child: SizedBox(
               height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF121316),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFF2A2D34)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.search, color: LensColors.slate, size: 20),
-                  SizedBox(width: 8),
-                  Text('Search in this area', style: TextStyle(color: LensColors.slate, fontSize: 14)),
-                ],
+              child: TextField(
+                controller: _search,
+                focusNode: _searchFocus,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                textInputAction: TextInputAction.search,
+                onChanged: _onPlaceQueryChanged,
+                onSubmitted: (_) => _submitPlaceSearch(),
+                decoration: InputDecoration(
+                  hintText: 'Search Google Maps',
+                  hintStyle: const TextStyle(color: LensColors.slate, fontSize: 14),
+                  prefixIcon: const Icon(Icons.search, color: LensColors.slate, size: 20),
+                  suffixIcon: _searchingPlaces
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary),
+                          ),
+                        )
+                      : (_search.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Clear',
+                              onPressed: _clearPlaceSearch,
+                              icon: const Icon(Icons.close_rounded, color: LensColors.slate, size: 18),
+                            )
+                          : IconButton(
+                              tooltip: 'Search',
+                              onPressed: _submitPlaceSearch,
+                              icon: const Icon(Icons.arrow_forward_rounded, color: LensColors.primary, size: 20),
+                            )),
+                  filled: true,
+                  fillColor: const Color(0xFF121316),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: const BorderSide(color: Color(0xFF2A2D34)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: const BorderSide(color: Color(0xFF2A2D34)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: const BorderSide(color: LensColors.primary),
+                  ),
+                ),
               ),
             ),
           ),
@@ -313,6 +479,38 @@ class _MapPageState extends State<MapPage> {
             onTap: _goToMyLocation,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _placeSuggestionsPanel() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      constraints: const BoxConstraints(maxHeight: 180),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141518),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF2A2D34)),
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemCount: _placeSuggestions.length,
+        separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF22242A)),
+        itemBuilder: (context, index) {
+          final place = _placeSuggestions[index];
+          return ListTile(
+            dense: true,
+            leading: const Icon(Icons.place_outlined, color: LensColors.primary, size: 20),
+            title: Text(
+              place.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 13.5),
+            ),
+            onTap: () => _selectPlace(place),
+          );
+        },
       ),
     );
   }
@@ -426,6 +624,17 @@ class _MapPageState extends State<MapPage> {
                 height: 78,
                 alignment: Alignment.center,
                 child: const _MyLocationPin(),
+              ),
+            if (_searchPin != null)
+              Marker(
+                point: _searchPin!,
+                width: 44,
+                height: 52,
+                alignment: Alignment.bottomCenter,
+                child: Tooltip(
+                  message: _searchLabel ?? 'Search result',
+                  child: const Icon(Icons.location_on_rounded, color: LensColors.primary, size: 40),
+                ),
               ),
             for (final vendor in items)
               Marker(

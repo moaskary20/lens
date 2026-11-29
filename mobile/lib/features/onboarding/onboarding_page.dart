@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/auth/user_register_page.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
@@ -110,10 +111,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: Column(
                   children: [
                     const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: BrandHeader(),
+                      padding: EdgeInsets.fromLTRB(20, 8, 8, 0),
+                      child: Row(
+                        children: [
+                          Expanded(child: Align(alignment: Alignment.centerLeft, child: BrandHeader())),
+                          SupportHeaderButton(),
+                        ],
                       ),
                     ),
                     Expanded(

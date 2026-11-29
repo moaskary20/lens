@@ -4,6 +4,7 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/vendor_profile_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
 
@@ -285,6 +286,7 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
             onPressed: _reset,
             icon: const Icon(Icons.refresh_rounded, color: LensColors.cream),
           ),
+          const SupportHeaderButton(),
         ],
       ),
     );

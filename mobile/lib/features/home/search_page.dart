@@ -9,6 +9,7 @@ import 'package:lens/core/favorites_store.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/features/home/ai_search_page.dart';
 import 'package:lens/features/home/category_catalog.dart';
@@ -457,6 +458,7 @@ class _SearchPageState extends State<SearchPage> {
               ],
             ),
           ),
+          const SupportHeaderButton(),
           if (widget.data.on('notifications'))
             IconButton(
               onPressed: () => openNotifications(context, widget.data),
@@ -546,90 +548,29 @@ class _SearchPageState extends State<SearchPage> {
   String _chipLabel(VendorTypeItem type) =>
       type.slug == 'ugc' ? 'UGC' : type.label;
 
-  double _chipWidth(BuildContext context) {
-    const style = TextStyle(
-      color: Colors.white,
-      fontSize: 11,
-      fontWeight: FontWeight.w700,
-      height: 1.1,
-    );
-    var widest = 0.0;
-    final scaler = MediaQuery.textScalerOf(context);
-    for (final type in _types) {
-      final painter = TextPainter(
-        text: TextSpan(text: _chipLabel(type), style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      if (painter.width > widest) {
-        widest = painter.width;
-      }
-    }
-    // Horizontal padding 8+8 inside the chip.
-    return (widest + 16).clamp(72.0, 160.0);
-  }
-
   Widget _chips() {
-    final chipWidth = _chipWidth(context);
+    const cardWidth = 168.0;
+    const cardHeight = 96.0;
     return SizedBox(
-      height: 88,
+      height: cardHeight + 16,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         itemCount: _types.length,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           final type = _types[index];
-          final selected = type.slug == _typeSlug;
-          return GestureDetector(
+          return CategoryImageCard(
+            slug: type.slug,
+            label: _chipLabel(type),
+            icon: _iconFor(type.slug),
+            selected: type.slug == _typeSlug,
+            width: cardWidth,
+            height: cardHeight,
             onTap: () {
               setState(() => _typeSlug = type.slug);
               _loadVendors();
             },
-            child: Container(
-              width: chipWidth,
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF141210),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: selected
-                      ? LensColors.primary
-                      : const Color(0xFF2A2A2E),
-                  width: selected ? 1.4 : 1,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: Center(
-                      child: Icon(
-                        _iconFor(type.slug),
-                        color: LensColors.primary,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _chipLabel(type),
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      height: 1.1,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           );
         },
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/features/home/category_catalog.dart';
 import 'package:lens/features/shell/app_shell.dart';
 
 class CategoryFilters {
@@ -65,15 +66,11 @@ class CategoryFilters {
     'Other',
   ];
 
-  static const ageBands = ['9 - 17', '18 - 25', '26 - 35', '36 - 50', '50+'];
+  static const ageBands = ['13 - 17', '17 - 25', '26 - 35', '36 - 50', '50+'];
   static const kidsAgeBands = [
-    '1 year',
-    '2 years',
-    '3 years',
-    '4 years',
-    '5 years',
-    '6 years',
-    '9 - 17',
+    '1 - 6',
+    '7 - 12',
+    '13 - 17',
   ];
 
   static const heightBands = [
@@ -1060,6 +1057,8 @@ class _FilterPageState extends State<FilterPage> {
   }
 
   Widget _typePicker() {
+    const cardWidth = 168.0;
+    const cardHeight = 96.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1067,36 +1066,31 @@ class _FilterPageState extends State<FilterPage> {
         const SizedBox(height: 4),
         const Text('Choose who you want to book, then refine below.', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: widget.types.map((type) {
-            final selected = type.slug.toLowerCase() == _activeSlug;
-            return GestureDetector(
-              onTap: () => setState(() {
-                _slug = type.slug;
-                _filters = _previewForType;
-                _cityQuery.clear();
-              }),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: selected ? LensColors.primary : const Color(0xFF141518),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2D34)),
-                ),
-                child: Text(
-                  type.label,
-                  style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFFD0CBC3),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
+        SizedBox(
+          height: cardHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: widget.types.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final type = widget.types[index];
+              final selected = type.slug.toLowerCase() == _activeSlug;
+              final label = type.slug == 'ugc' ? 'UGC' : type.label;
+              return CategoryImageCard(
+                slug: type.slug,
+                label: label,
+                icon: CategoryCatalog.iconFor(type.slug, type.icon, type.label),
+                selected: selected,
+                width: cardWidth,
+                height: cardHeight,
+                onTap: () => setState(() {
+                  _slug = type.slug;
+                  _filters = _previewForType;
+                  _cityQuery.clear();
+                }),
+              );
+            },
+          ),
         ),
       ],
     );
@@ -1162,12 +1156,12 @@ class _FilterPageState extends State<FilterPage> {
   Set<String> get _selectedAgeBands {
     final start = _filters.age.start.round();
     final end = _filters.age.end.round();
-    if (start == end && start >= 1 && start <= 6) {
-      return {'$start year${start == 1 ? '' : 's'}'};
-    }
     return switch ((start, end)) {
-      (9, 17) => {'9 - 17'},
-      (18, 25) => {'18 - 25'},
+      (1, 6) => {'1 - 6'},
+      (7, 12) => {'7 - 12'},
+      (13, 17) => {'13 - 17'},
+      (17, 25) => {'17 - 25'},
+      (18, 25) => {'17 - 25'},
       (26, 35) => {'26 - 35'},
       (36, 50) => {'36 - 50'},
       (50, 60) => {'50+'},
@@ -1191,25 +1185,16 @@ class _FilterPageState extends State<FilterPage> {
       };
 
   void _selectAgeBand(String value) {
-    final childYear = switch (value) {
-      '1 year' => 1,
-      '2 years' => 2,
-      '3 years' => 3,
-      '4 years' => 4,
-      '5 years' => 5,
-      '6 years' => 6,
-      _ => null,
+    final range = switch (value) {
+      '1 - 6' => const RangeValues(1, 6),
+      '7 - 12' => const RangeValues(7, 12),
+      '13 - 17' || '9 - 17' || 'Under 18' => const RangeValues(13, 17),
+      '17 - 25' || '18 - 25' => const RangeValues(17, 25),
+      '26 - 35' => const RangeValues(26, 35),
+      '36 - 50' => const RangeValues(36, 50),
+      '50+' => const RangeValues(50, 60),
+      _ => _filters.age,
     };
-    final range = childYear != null
-        ? RangeValues(childYear.toDouble(), childYear.toDouble())
-        : switch (value) {
-            '9 - 17' || 'Under 18' => const RangeValues(9, 17),
-            '18 - 25' => const RangeValues(18, 25),
-            '26 - 35' => const RangeValues(26, 35),
-            '36 - 50' => const RangeValues(36, 50),
-            '50+' => const RangeValues(50, 60),
-            _ => _filters.age,
-          };
     setState(() => _filters = _filters.copyWith(age: range));
   }
 

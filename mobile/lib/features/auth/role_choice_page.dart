@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 
 class RoleChoicePage extends StatefulWidget {
   const RoleChoicePage({super.key, this.initialRole = 'user'});
@@ -28,28 +29,12 @@ class _RoleChoicePageState extends State<RoleChoicePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 0),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 8, 0),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: BrandHeader(),
-                  ),
-                  Row(
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 4,
-                        decoration: BoxDecoration(color: LensColors.primary, borderRadius: BorderRadius.circular(99)),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 22,
-                        height: 4,
-                        decoration: BoxDecoration(color: LensColors.primary, borderRadius: BorderRadius.circular(99)),
-                      ),
-                    ],
-                  ),
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: BrandHeader())),
+                  SupportHeaderButton(),
                 ],
               ),
             ),
@@ -195,13 +180,9 @@ class _RoleCard extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: LensColors.primary, width: selected ? 1.8 : 1.2),
-            boxShadow: selected
-                ? [BoxShadow(color: LensColors.primary.withValues(alpha: 0.28), blurRadius: 16)]
-                : null,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20.4),
+            borderRadius: BorderRadius.circular(22),
             child: Stack(
               fit: StackFit.expand,
               children: [

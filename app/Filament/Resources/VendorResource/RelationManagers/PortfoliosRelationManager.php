@@ -45,6 +45,7 @@ class PortfoliosRelationManager extends RelationManager
                 'link' => 'Social / external link',
             ])->default('image')->live()->required(),
             TextInput::make('title')->label('Project title')->required(),
+            TextInput::make('location')->label('Location')->maxLength(120),
             TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
             \App\Support\VendorProfile::publicMediaUpload('path')->label('Photo / video file')
                 ->directory('portfolios')

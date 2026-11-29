@@ -17,6 +17,7 @@ use App\Services\DisputeService;
 use App\Services\PromoService;
 use App\Support\Feature;
 use App\Support\AppClient;
+use App\Support\BookProjectCatalog;
 use App\Support\Pricing;
 use App\Support\Roles;
 use App\Support\Finance;
@@ -98,7 +99,7 @@ class BookingController extends Controller
         $data = $request->validate([
             'vendor_id' => ['required', 'integer', 'exists:vendors,id'],
             'project_name' => ['required', 'string', 'max:255'],
-            'project_type' => ['required', 'string', 'max:120'],
+            'project_type' => ['nullable', 'string', 'max:120'],
             'client_brief' => ['required', 'string'],
             'location_text' => ['required', 'string', 'max:255'],
             'location_lat' => ['nullable', 'numeric'],
@@ -126,6 +127,17 @@ class BookingController extends Controller
                 'message' => 'This vendor is not available for booking yet.',
                 'errors' => ['vendor_id' => ['This vendor is pending verification and cannot receive bookings.']],
             ], 422);
+        }
+
+        $vendorTypeSlug = (string) ($vendor->vendorType?->slug ?? '');
+        if (BookProjectCatalog::showsProjectType($vendorTypeSlug) && blank($data['project_type'] ?? null)) {
+            return response()->json([
+                'message' => 'Please choose a project type.',
+                'errors' => ['project_type' => ['Please choose a '.strtolower(BookProjectCatalog::typeLabel($vendorTypeSlug)).'.']],
+            ], 422);
+        }
+        if (! BookProjectCatalog::showsProjectType($vendorTypeSlug)) {
+            $data['project_type'] = $data['project_type'] ?? '';
         }
 
         $slot = null;

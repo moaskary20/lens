@@ -6,6 +6,7 @@ import 'package:lens/core/notice_navigation.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/auth/login_view.dart';
 import 'package:lens/features/shell/app_shell.dart';
 
@@ -134,6 +135,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   const Expanded(
                     child: Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
                   ),
+                  SupportHeaderButton(),
                 ],
               ),
             ),

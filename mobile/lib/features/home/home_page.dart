@@ -8,6 +8,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/ai_search_page.dart';
 import 'package:lens/features/home/category_list_page.dart';
 import 'package:lens/features/home/home_categories_section.dart';
@@ -99,6 +100,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const SupportHeaderButton(),
           if (data.on('notifications'))
             ListenableBuilder(
               listenable: Listenable.merge([

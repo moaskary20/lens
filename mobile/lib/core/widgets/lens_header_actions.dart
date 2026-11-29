@@ -4,6 +4,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/inbox.dart';
 
 /// Top-right actions matching Home: notifications, favorites, menu.
@@ -25,6 +26,7 @@ class LensHeaderActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ...?before,
+        const SupportHeaderButton(),
         if (home.on('notifications'))
           ListenableBuilder(
             listenable: Listenable.merge([

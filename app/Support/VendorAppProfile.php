@@ -36,7 +36,8 @@ class VendorAppProfile
             'contact_phone' => ['nullable', Egypt::mobileRule()],
             'contact_email' => ['nullable', 'email'],
             'whatsapp' => [$req, 'string', Egypt::mobileRule()],
-            'instagram' => [$socialReq, 'nullable', 'string', 'max:255'],
+            // Instagram link is collected for every vendor type (admin review); followers stay social-only.
+            'instagram' => [$req, 'nullable', 'string', 'max:255'],
             'instagram_followers' => [$socialReq, 'nullable', 'integer', 'min:0'],
             'tiktok_url' => [$socialReq, 'nullable', 'string', 'max:255'],
             'tiktok_followers' => [$socialReq, 'nullable', 'integer', 'min:0'],
@@ -46,9 +47,9 @@ class VendorAppProfile
             'latitude' => [$req, 'numeric', 'between:-90,90'],
             'longitude' => [$req, 'numeric', 'between:-180,180'],
             'city_id' => [$req, 'integer', 'exists:cities,id'],
-            'profile_photo' => ['nullable', 'image', 'max:4096'],
-            'national_id_image' => ['nullable', 'image', 'max:4096'],
-            'cover_image' => ['nullable', 'image', 'max:8192'],
+            'profile_photo' => ['nullable', 'image', 'max:10240'],
+            'national_id_image' => ['nullable', 'image', 'max:10240'],
+            'cover_image' => ['nullable', 'image', 'max:10240'],
             'payout_method' => [$req, Rule::in(['bank', 'wallet', 'paypal'])],
             'bank_name' => ['nullable', 'string', 'max:255'],
             'bank_account_holder' => ['nullable', 'string', 'max:255'],
@@ -83,10 +84,13 @@ class VendorAppProfile
             'projects.*.ids.*' => ['integer'],
             'projects.*.type' => ['required_with:projects', Rule::in(['image', 'video', 'link'])],
             'projects.*.title' => ['required_with:projects', 'string', 'max:255'],
+            'projects.*.location' => ['nullable', 'string', 'max:120'],
             'projects.*.completed_on' => ['nullable', 'string', 'max:40'],
             'projects.*.external_url' => ['nullable', 'url', 'max:500'],
             'projects.*.description' => ['nullable', 'string'],
             'projects.*.is_featured' => ['nullable', 'boolean'],
+            'projects.*.cover_id' => ['nullable', 'integer'],
+            'projects.*.cover' => ['nullable', 'image', 'max:10240'],
             'projects.*.files' => ['nullable', 'array', 'max:20'],
             'projects.*.files.*' => ['file', 'max:51200'],
             'availabilities' => ['nullable', 'array', 'max:120'],
@@ -101,74 +105,100 @@ class VendorAppProfile
     /**
      * @return array<string, mixed>
      */
-    public static function present(?Vendor $vendor): ?array
+    public static function present(?Vendor $vendor, bool $forOwner = true): ?array
     {
         if (! $vendor) {
             return null;
         }
 
         $vendor->loadMissing(['vendorType', 'city', 'filterTags', 'portfolios', 'availabilities']);
+        $pending = is_array($vendor->pending_profile) ? $vendor->pending_profile : [];
+        $overlay = $forOwner && $pending !== [];
         $extras = is_array($vendor->extras) ? $vendor->extras : [];
+        if ($overlay && is_array($pending['extras'] ?? null)) {
+            $extras = array_replace_recursive($extras, $pending['extras']);
+        }
+
+        $photo = static function (string $field) use ($vendor, $pending, $overlay): ?string {
+            $path = ($overlay && filled($pending[$field] ?? null)) ? $pending[$field] : $vendor->{$field};
+
+            return self::publicUrl(is_string($path) ? $path : null);
+        };
+
+        $value = static function (string $key, mixed $live) use ($pending, $overlay): mixed {
+            return $overlay && array_key_exists($key, $pending) ? $pending[$key] : $live;
+        };
 
         return [
             'id' => $vendor->id,
-            'vendor_type' => $vendor->vendorType?->slug,
+            'vendor_type' => $value('vendor_type', $vendor->vendorType?->slug),
             'vendor_type_label' => $vendor->vendorType?->name_en,
-            'display_name' => $vendor->display_name,
-            'date_of_birth' => $vendor->date_of_birth?->toDateString(),
-            'profession' => $vendor->profession,
-            'years_experience' => (int) ($vendor->years_experience ?? 0),
+            'display_name' => $value('display_name', $vendor->display_name),
+            'date_of_birth' => $value('date_of_birth', $vendor->date_of_birth?->toDateString()),
+            'profession' => $value('profession', $vendor->profession),
+            'years_experience' => (int) ($value('years_experience', $vendor->years_experience ?? 0)),
             'completed_sessions' => (int) ($vendor->completed_sessions ?? 0),
             'assisted_sessions' => (int) ($vendor->assisted_sessions ?? 0),
             'client_satisfaction' => (int) ($vendor->client_satisfaction ?? 0),
-            'bio' => $vendor->bio,
-            'contact_phone' => $vendor->contact_phone,
-            'contact_email' => $vendor->contact_email,
-            'whatsapp' => $vendor->whatsapp,
-            'instagram' => $vendor->instagram,
-            'instagram_followers' => $vendor->instagram_followers,
-            'tiktok_url' => $vendor->tiktok_url,
-            'tiktok_followers' => $vendor->tiktok_followers,
-            'facebook_url' => $vendor->facebook_url,
-            'facebook_followers' => $vendor->facebook_followers,
-            'address' => $vendor->address,
-            'latitude' => self::number($vendor->latitude),
-            'longitude' => self::number($vendor->longitude),
-            'profile_photo' => self::publicUrl($vendor->profile_photo),
-            'national_id_image' => self::publicUrl($vendor->national_id_image),
-            'cover_image' => self::publicUrl($vendor->cover_image),
-            'city_id' => $vendor->city_id,
-            'specialties' => array_values($vendor->specialties ?? []),
-            'delivery_formats' => array_values($vendor->delivery_formats ?? []),
-            'filter_tags' => $vendor->filterTags->pluck('slug')->values()->all(),
+            'bio' => $value('bio', $vendor->bio),
+            'contact_phone' => $value('contact_phone', $vendor->contact_phone),
+            'contact_email' => $value('contact_email', $vendor->contact_email),
+            'whatsapp' => $value('whatsapp', $vendor->whatsapp),
+            'instagram' => $value('instagram', $vendor->instagram),
+            'instagram_followers' => $value('instagram_followers', $vendor->instagram_followers),
+            'tiktok_url' => $value('tiktok_url', $vendor->tiktok_url),
+            'tiktok_followers' => $value('tiktok_followers', $vendor->tiktok_followers),
+            'facebook_url' => $value('facebook_url', $vendor->facebook_url),
+            'facebook_followers' => $value('facebook_followers', $vendor->facebook_followers),
+            'address' => $value('address', $vendor->address),
+            'latitude' => self::number($value('latitude', $vendor->latitude)),
+            'longitude' => self::number($value('longitude', $vendor->longitude)),
+            'profile_photo' => $photo('profile_photo'),
+            'national_id_image' => $photo('national_id_image'),
+            'cover_image' => $photo('cover_image'),
+            'city_id' => $value('city_id', $vendor->city_id),
+            'specialties' => array_values($value('specialties', $vendor->specialties ?? []) ?: []),
+            'delivery_formats' => array_values($value('delivery_formats', $vendor->delivery_formats ?? []) ?: []),
+            'filter_tags' => $overlay && isset($pending['filter_tags'])
+                ? array_values($pending['filter_tags'])
+                : $vendor->filterTags->pluck('slug')->values()->all(),
             'extras' => $extras,
-            'half_day_price' => self::number($vendor->half_day_price),
-            'full_day_price' => self::number($vendor->full_day_price),
-            'hourly_price' => self::number($vendor->hourly_price),
-            'per_video_price' => self::number($vendor->per_video_price),
-            'turnaround_hours' => self::number($vendor->turnaround_hours),
-            'pricing_model_id' => $extras['pricing_model_id'] ?? $vendor->vendorType?->pricing_model_id,
-            'payout_method' => $vendor->payout_method,
-            'bank_name' => $vendor->bank_name,
-            'bank_account_holder' => $vendor->bank_account_holder,
-            'bank_account_number' => $vendor->bank_account_number,
-            'bank_iban' => $vendor->bank_iban,
-            'bank_swift' => $vendor->bank_swift,
-            'bank_branch' => $vendor->bank_branch,
-            'bank_branch_code' => $vendor->bank_branch_code,
-            'bank_account_type' => $vendor->bank_account_type,
-            'wallet_network_type' => $vendor->wallet_network_type,
-            'wallet_telecom' => $vendor->wallet_telecom,
-            'wallet_bank_name' => $vendor->wallet_bank_name,
-            'wallet_phone' => $vendor->wallet_phone,
-            'paypal_email' => $vendor->paypal_email,
-            'paypal_name' => $vendor->paypal_name,
-            'transfer_notes' => $vendor->transfer_notes,
+            'half_day_price' => self::number($value('half_day_price', $vendor->half_day_price)),
+            'full_day_price' => self::number($value('full_day_price', $vendor->full_day_price)),
+            'hourly_price' => self::number($value('hourly_price', $vendor->hourly_price)),
+            'per_video_price' => self::number($value('per_video_price', $vendor->per_video_price)),
+            'turnaround_hours' => self::number($value('turnaround_hours', $vendor->turnaround_hours)),
+            'pricing_model_id' => $value('pricing_model_id', $extras['pricing_model_id'] ?? $vendor->vendorType?->pricing_model_id),
+            'payout_method' => $value('payout_method', $vendor->payout_method),
+            'bank_name' => $value('bank_name', $vendor->bank_name),
+            'bank_account_holder' => $value('bank_account_holder', $vendor->bank_account_holder),
+            'bank_account_number' => $value('bank_account_number', $vendor->bank_account_number),
+            'bank_iban' => $value('bank_iban', $vendor->bank_iban),
+            'bank_swift' => $value('bank_swift', $vendor->bank_swift),
+            'bank_branch' => $value('bank_branch', $vendor->bank_branch),
+            'bank_branch_code' => $value('bank_branch_code', $vendor->bank_branch_code),
+            'bank_account_type' => $value('bank_account_type', $vendor->bank_account_type),
+            'wallet_network_type' => $value('wallet_network_type', $vendor->wallet_network_type),
+            'wallet_telecom' => $value('wallet_telecom', $vendor->wallet_telecom),
+            'wallet_bank_name' => $value('wallet_bank_name', $vendor->wallet_bank_name),
+            'wallet_phone' => $value('wallet_phone', $vendor->wallet_phone),
+            'paypal_email' => $value('paypal_email', $vendor->paypal_email),
+            'paypal_name' => $value('paypal_name', $vendor->paypal_name),
+            'transfer_notes' => $value('transfer_notes', $vendor->transfer_notes),
             'verification_status' => $vendor->verification_status,
-            'projects' => self::presentProjects($vendor),
+            'has_pending_edits' => $vendor->hasPendingEdits(),
+            'pending_submitted_at' => $vendor->pending_submitted_at?->toIso8601String(),
+            'projects' => ($overlay && isset($pending['projects']) && is_array($pending['projects']))
+                ? self::presentPendingProjects($pending['projects'])
+                : self::presentProjects($vendor),
             'availabilities' => self::presentAvailabilities($vendor),
             'calendar_title' => VendorProfile::calendarTitle($vendor->vendorType?->slug),
         ];
+    }
+
+    public static function shouldStageEdits(Vendor $vendor): bool
+    {
+        return in_array($vendor->verification_status, ['verified', 'vendor_edit'], true);
     }
 
     /**
@@ -254,6 +284,572 @@ class VendorAppProfile
     }
 
     /**
+     * Stage profile edits for a verified vendor without changing the live marketplace row.
+     * Calendar/availabilities still apply live when present in $data.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function stagePendingEdit(Request $request, Vendor $vendor, array $data): void
+    {
+        $existing = is_array($vendor->pending_profile) ? $vendor->pending_profile : [];
+        $pending = self::buildPendingPayload($request, $vendor, $data, $existing);
+
+        $vendor->forceFill([
+            'pending_profile' => $pending,
+            'pending_submitted_at' => now(),
+            'verification_status' => 'vendor_edit',
+        ])->save();
+
+        if (array_key_exists('availabilities', $data)) {
+            self::syncAvailabilities($vendor, $data['availabilities'] ?? []);
+        }
+    }
+
+    /**
+     * Apply staged edits to the live vendor and clear the review queue.
+     */
+    public static function publishPending(Vendor $vendor): void
+    {
+        $pending = is_array($vendor->pending_profile) ? $vendor->pending_profile : [];
+        if ($pending === []) {
+            $vendor->forceFill([
+                'verification_status' => 'verified',
+                'pending_profile' => null,
+                'pending_submitted_at' => null,
+            ])->save();
+
+            return;
+        }
+
+        if (! empty($pending['vendor_type'])) {
+            $typeId = VendorType::query()->where('slug', $pending['vendor_type'])->value('id');
+            if ($typeId) {
+                $vendor->vendor_type_id = $typeId;
+            }
+        }
+
+        $extras = is_array($vendor->extras) ? $vendor->extras : [];
+        if (is_array($pending['extras'] ?? null)) {
+            $extras = array_replace_recursive($extras, $pending['extras']);
+        }
+        if (! empty($pending['pricing_model_id'])) {
+            $extras['pricing_model_id'] = (int) $pending['pricing_model_id'];
+        }
+
+        $fill = [];
+        foreach ([
+            'display_name', 'date_of_birth', 'profession', 'years_experience', 'bio',
+            'contact_phone', 'contact_email', 'whatsapp', 'instagram', 'instagram_followers',
+            'tiktok_url', 'tiktok_followers', 'facebook_url', 'facebook_followers',
+            'address', 'latitude', 'longitude', 'city_id', 'specialties', 'delivery_formats',
+            'half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'turnaround_hours',
+            'payout_method', 'bank_name', 'bank_account_holder', 'bank_account_number', 'bank_iban',
+            'bank_swift', 'bank_branch', 'bank_branch_code', 'bank_account_type',
+            'wallet_network_type', 'wallet_telecom', 'wallet_bank_name', 'wallet_phone',
+            'paypal_email', 'paypal_name', 'transfer_notes',
+            'profile_photo', 'national_id_image', 'cover_image',
+        ] as $key) {
+            if (array_key_exists($key, $pending)) {
+                $fill[$key] = $pending[$key];
+            }
+        }
+        $fill['extras'] = $extras;
+        $vendor->fill($fill);
+
+        if ($vendor->isDirty('profile_photo') && filled($vendor->profile_photo)) {
+            $user = $vendor->user;
+            if ($user) {
+                $user->forceFill(['avatar' => $vendor->profile_photo])->save();
+            }
+        }
+
+        $vendor->forceFill([
+            'verification_status' => 'verified',
+            'pending_profile' => null,
+            'pending_submitted_at' => null,
+        ])->save();
+
+        if (array_key_exists('filter_tags', $pending) && is_array($pending['filter_tags'])) {
+            self::syncFilterTags($vendor, $pending['filter_tags']);
+        }
+
+        if (array_key_exists('project_groups', $pending) && is_array($pending['project_groups'])) {
+            self::syncAdminProjectGroups($vendor, $pending['project_groups']);
+        } elseif (array_key_exists('projects', $pending) && is_array($pending['projects'])) {
+            self::syncProjectsFromPending($vendor, $pending['projects']);
+        }
+
+        if (array_key_exists('category_ids', $pending) && is_array($pending['category_ids'])) {
+            $vendor->categories()->sync($pending['category_ids']);
+        }
+
+        if (array_key_exists('profile_filters', $pending) && is_array($pending['profile_filters'])) {
+            VendorProfile::syncProfileFilters(
+                $vendor,
+                $pending['profile_filters'],
+                is_array($pending['filter_tag_ids'] ?? null) ? $pending['filter_tag_ids'] : [],
+            );
+        }
+    }
+
+    public static function discardPending(Vendor $vendor): void
+    {
+        Vendor::withoutEvents(function () use ($vendor): void {
+            $vendor->forceFill([
+                'pending_profile' => null,
+                'pending_submitted_at' => null,
+                'verification_status' => 'verified',
+            ])->save();
+        });
+
+        \App\Support\LensNotifier::vendor(
+            $vendor,
+            \App\Support\LensNotifier::ACCOUNT_APPROVED,
+            'Edits discarded',
+            'Your pending profile edits were discarded. Your live listing is unchanged.',
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $existing
+     * @return array<string, mixed>
+     */
+    protected static function buildPendingPayload(Request $request, Vendor $vendor, array $data, array $existing): array
+    {
+        $pending = $existing;
+
+        if (! empty($data['vendor_type'])) {
+            $pending['vendor_type'] = $data['vendor_type'];
+        }
+
+        foreach ([
+            'display_name', 'date_of_birth', 'profession', 'bio',
+            'contact_phone', 'contact_email', 'whatsapp', 'instagram', 'tiktok_url', 'facebook_url',
+            'address', 'payout_method', 'bank_name', 'bank_account_holder', 'bank_account_number',
+            'bank_iban', 'bank_swift', 'bank_branch', 'bank_branch_code', 'bank_account_type',
+            'wallet_network_type', 'wallet_telecom', 'wallet_bank_name', 'wallet_phone',
+            'paypal_email', 'paypal_name', 'transfer_notes',
+        ] as $key) {
+            if (array_key_exists($key, $data)) {
+                $pending[$key] = $data[$key];
+            }
+        }
+
+        foreach ([
+            'years_experience', 'instagram_followers', 'tiktok_followers', 'facebook_followers',
+            'city_id', 'latitude', 'longitude', 'half_day_price', 'full_day_price', 'hourly_price',
+            'per_video_price', 'turnaround_hours', 'pricing_model_id',
+        ] as $key) {
+            if (array_key_exists($key, $data)) {
+                $pending[$key] = $data[$key];
+            }
+        }
+
+        if (array_key_exists('specialties', $data)) {
+            $pending['specialties'] = array_values($data['specialties'] ?? []);
+        }
+        if (array_key_exists('delivery_formats', $data)) {
+            $pending['delivery_formats'] = array_values($data['delivery_formats'] ?? []);
+        }
+        if (array_key_exists('filter_tags', $data)) {
+            $pending['filter_tags'] = array_values($data['filter_tags'] ?? []);
+        }
+        if (array_key_exists('extras', $data) && is_array($data['extras'])) {
+            $pending['extras'] = array_replace_recursive(
+                is_array($pending['extras'] ?? null) ? $pending['extras'] : [],
+                $data['extras'],
+            );
+        }
+
+        foreach (['profile_photo', 'national_id_image', 'cover_image'] as $field) {
+            $stored = self::storePendingUpload($request, $vendor, $field, 'vendors/pending/'.$vendor->id);
+            if ($stored) {
+                $pending[$field] = $stored;
+            }
+        }
+
+        if (array_key_exists('projects', $data)) {
+            $pending['projects'] = self::stageProjects($request, $vendor, $data['projects'] ?? [], is_array($pending['projects'] ?? null) ? $pending['projects'] : []);
+        }
+
+        return $pending;
+    }
+
+    /**
+     * Stage Filament vendor-panel profile state (excluding weekly hours).
+     *
+     * @param  array<string, mixed>  $state
+     * @param  list<int>  $categoryIds
+     * @param  list<int>  $filterTagIds
+     * @param  array<string, mixed>  $profileFilters
+     * @param  list<array<string, mixed>>  $projectGroups
+     */
+    public static function stageFilamentPending(
+        Vendor $vendor,
+        array $state,
+        array $categoryIds,
+        array $filterTagIds,
+        array $profileFilters,
+        array $projectGroups,
+    ): void {
+        $pending = is_array($vendor->pending_profile) ? $vendor->pending_profile : [];
+        foreach ($state as $key => $value) {
+            if (in_array($key, ['extras', 'pending_profile', 'pending_submitted_at', 'verification_status'], true)) {
+                continue;
+            }
+            $pending[$key] = $value;
+        }
+        if (isset($state['extras']) && is_array($state['extras'])) {
+            $pending['extras'] = $state['extras'];
+        }
+        $pending['category_ids'] = array_values($categoryIds);
+        $pending['filter_tag_ids'] = array_values($filterTagIds);
+        $pending['profile_filters'] = $profileFilters;
+        $pending['project_groups'] = $projectGroups;
+
+        $vendor->forceFill([
+            'pending_profile' => $pending,
+            'pending_submitted_at' => now(),
+            'verification_status' => 'vendor_edit',
+        ])->save();
+    }
+
+    /**
+     * @return list<array{label: string, old: string, new: string}>
+     */
+    public static function pendingDiff(Vendor $vendor): array
+    {
+        $pending = is_array($vendor->pending_profile) ? $vendor->pending_profile : [];
+        if ($pending === []) {
+            return [];
+        }
+
+        $labels = [
+            'display_name' => 'Display name',
+            'bio' => 'About',
+            'profession' => 'Profession',
+            'years_experience' => 'Years experience',
+            'whatsapp' => 'WhatsApp',
+            'contact_phone' => 'Contact phone',
+            'contact_email' => 'Contact email',
+            'instagram' => 'Instagram',
+            'instagram_followers' => 'Instagram followers',
+            'tiktok_url' => 'TikTok',
+            'tiktok_followers' => 'TikTok followers',
+            'facebook_url' => 'Facebook',
+            'facebook_followers' => 'Facebook followers',
+            'address' => 'Address',
+            'city_id' => 'Governorate',
+            'half_day_price' => 'Half-day price',
+            'full_day_price' => 'Full-day price',
+            'hourly_price' => 'Hourly price',
+            'per_video_price' => 'Per-video price',
+            'payout_method' => 'Payout method',
+            'bank_name' => 'Bank',
+            'bank_account_holder' => 'Account holder',
+            'bank_account_number' => 'Account number',
+            'profile_photo' => 'Personal photo',
+            'national_id_image' => 'National ID',
+            'cover_image' => 'Cover image',
+            'vendor_type' => 'Vendor type',
+        ];
+
+        $rows = [];
+        foreach ($labels as $key => $label) {
+            if (! array_key_exists($key, $pending)) {
+                continue;
+            }
+            $old = match ($key) {
+                'profile_photo', 'national_id_image', 'cover_image' => (string) ($vendor->{$key} ?? ''),
+                'city_id' => (string) ($vendor->city?->name_en ?? $vendor->city_id ?? ''),
+                'vendor_type' => (string) ($vendor->vendorType?->slug ?? ''),
+                default => is_array($vendor->{$key} ?? null)
+                    ? implode(', ', $vendor->{$key})
+                    : (string) ($vendor->{$key} ?? ''),
+            };
+            $new = $pending[$key];
+            if (is_array($new)) {
+                $new = implode(', ', array_map('strval', $new));
+            }
+            $new = (string) $new;
+            if ($key === 'city_id' && is_numeric($pending[$key] ?? null)) {
+                $new = (string) (\App\Models\City::query()->whereKey($pending[$key])->value('name_en') ?: $pending[$key]);
+            }
+            if ((string) $old === (string) $new) {
+                continue;
+            }
+            $rows[] = ['label' => $label, 'old' => $old !== '' ? $old : '—', 'new' => $new !== '' ? $new : '—'];
+        }
+
+        if (isset($pending['extras']) && is_array($pending['extras'])) {
+            $liveExtras = is_array($vendor->extras) ? $vendor->extras : [];
+            foreach ($pending['extras'] as $key => $value) {
+                $old = $liveExtras[$key] ?? '';
+                if (is_array($old)) {
+                    $old = implode(', ', array_map('strval', $old));
+                }
+                $new = is_array($value) ? implode(', ', array_map('strval', $value)) : (string) $value;
+                if ((string) $old === $new) {
+                    continue;
+                }
+                $rows[] = [
+                    'label' => 'Extra: '.$key,
+                    'old' => $old !== '' ? (string) $old : '—',
+                    'new' => $new !== '' ? $new : '—',
+                ];
+            }
+        }
+
+        if (isset($pending['filter_tags']) && is_array($pending['filter_tags'])) {
+            $old = $vendor->filterTags->pluck('slug')->implode(', ');
+            $new = implode(', ', $pending['filter_tags']);
+            if ($old !== $new) {
+                $rows[] = ['label' => 'Filter tags', 'old' => $old !== '' ? $old : '—', 'new' => $new !== '' ? $new : '—'];
+            }
+        }
+
+        if (isset($pending['projects']) || isset($pending['project_groups'])) {
+            $rows[] = [
+                'label' => 'Previous projects',
+                'old' => (string) $vendor->portfolios()->count().' media item(s)',
+                'new' => 'Updated project set submitted',
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $projects
+     * @param  list<array<string, mixed>>  $existing
+     * @return list<array<string, mixed>>
+     */
+    protected static function stageProjects(Request $request, Vendor $vendor, array $projects, array $existing): array
+    {
+        $staged = [];
+        foreach (array_values($projects) as $index => $project) {
+            if (! is_array($project)) {
+                continue;
+            }
+            $title = trim((string) ($project['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+            $row = [
+                'ids' => array_values(array_filter(array_map('intval', $project['ids'] ?? []))),
+                'type' => $project['type'] ?? 'image',
+                'title' => $title,
+                'location' => $project['location'] ?? null,
+                'completed_on' => $project['completed_on'] ?? null,
+                'external_url' => $project['external_url'] ?? null,
+                'description' => $project['description'] ?? null,
+                'is_featured' => (bool) ($project['is_featured'] ?? false),
+                'cover_id' => (int) ($project['cover_id'] ?? 0) ?: null,
+                'cover_path' => $existing[$index]['cover_path'] ?? null,
+                'file_paths' => $existing[$index]['file_paths'] ?? [],
+            ];
+
+            $cover = $request->file('projects.'.$index.'.cover');
+            if ($cover instanceof UploadedFile && $cover->isValid()) {
+                $row['cover_path'] = $cover->store('vendors/pending/'.$vendor->id.'/projects', 'public');
+                $row['cover_id'] = null;
+            }
+
+            $uploads = $request->file('projects.'.$index.'.files') ?? [];
+            if ($uploads instanceof UploadedFile) {
+                $uploads = [$uploads];
+            }
+            $paths = is_array($row['file_paths']) ? $row['file_paths'] : [];
+            foreach (array_values($uploads) as $file) {
+                if ($file instanceof UploadedFile && $file->isValid()) {
+                    $paths[] = $file->store('vendors/pending/'.$vendor->id.'/projects', 'public');
+                }
+            }
+            $row['file_paths'] = array_values($paths);
+            $staged[] = $row;
+        }
+
+        return $staged !== [] ? $staged : $existing;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $projects
+     */
+    protected static function syncProjectsFromPending(Vendor $vendor, array $projects): void
+    {
+        $keep = [];
+        foreach (array_values($projects) as $index => $project) {
+            if (! is_array($project)) {
+                continue;
+            }
+            $title = trim((string) ($project['title'] ?? ''));
+            if ($title === '') {
+                continue;
+            }
+            $meta = [
+                'title' => $title,
+                'location' => filled($project['location'] ?? null) ? trim((string) $project['location']) : null,
+                'completed_on' => $project['completed_on'] ?? null,
+                'external_url' => $project['external_url'] ?? null,
+                'description' => $project['description'] ?? null,
+                'is_featured' => (bool) ($project['is_featured'] ?? false),
+            ];
+            $projectKeep = [];
+            $sort = 0;
+            $coverPath = is_string($project['cover_path'] ?? null) ? $project['cover_path'] : null;
+            $coverId = (int) ($project['cover_id'] ?? 0);
+
+            if ($coverPath && Storage::disk('public')->exists($coverPath)) {
+                $created = $vendor->portfolios()->create([
+                    ...$meta,
+                    'type' => 'image',
+                    'path' => $coverPath,
+                    'is_cover' => true,
+                    'sort_order' => ($index * 100) + $sort++,
+                ]);
+                $keep[] = $created->id;
+                $projectKeep[] = $created->id;
+                $coverId = (int) $created->id;
+            }
+
+            foreach (array_values(array_filter(array_map('intval', $project['ids'] ?? []))) as $id) {
+                $row = $vendor->portfolios()->whereKey($id)->first();
+                if (! $row) {
+                    continue;
+                }
+                $row->fill([
+                    ...$meta,
+                    'is_cover' => $coverId > 0 ? $row->id === $coverId : false,
+                    'sort_order' => ($index * 100) + $sort++,
+                ]);
+                $row->save();
+                $keep[] = $row->id;
+                $projectKeep[] = $row->id;
+            }
+
+            foreach (array_values($project['file_paths'] ?? []) as $path) {
+                if (! is_string($path) || ! Storage::disk('public')->exists($path)) {
+                    continue;
+                }
+                $mime = Storage::disk('public')->mimeType($path) ?: '';
+                $type = str_starts_with((string) $mime, 'video/') ? 'video' : 'image';
+                $created = $vendor->portfolios()->create([
+                    ...$meta,
+                    'type' => $type,
+                    'path' => $path,
+                    'is_cover' => false,
+                    'sort_order' => ($index * 100) + 50 + $sort++,
+                ]);
+                $keep[] = $created->id;
+                $projectKeep[] = $created->id;
+            }
+
+            if ($projectKeep === [] && filled($meta['external_url'] ?? null)) {
+                $created = $vendor->portfolios()->create([
+                    ...$meta,
+                    'type' => 'link',
+                    'path' => '',
+                    'is_cover' => true,
+                    'sort_order' => $index * 100,
+                ]);
+                $keep[] = $created->id;
+                $projectKeep[] = $created->id;
+            }
+
+            if ($projectKeep !== [] && $coverId > 0) {
+                $vendor->portfolios()->whereIn('id', $projectKeep)->update(['is_cover' => false]);
+                $vendor->portfolios()->whereKey($coverId)->update(['is_cover' => true]);
+            }
+        }
+
+        $query = $vendor->portfolios();
+        if ($keep !== []) {
+            $query->whereNotIn('id', $keep);
+        }
+        $query->get()->each(function (Portfolio $item): void {
+            if (filled($item->path)) {
+                Storage::disk('public')->delete($item->path);
+            }
+            $item->delete();
+        });
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $projects
+     * @return list<array<string, mixed>>
+     */
+    protected static function presentPendingProjects(array $projects): array
+    {
+        $out = [];
+        foreach ($projects as $project) {
+            if (! is_array($project)) {
+                continue;
+            }
+            $files = [];
+            if (! empty($project['cover_path'])) {
+                $files[] = [
+                    'id' => 0,
+                    'name' => basename((string) $project['cover_path']),
+                    'url' => self::publicUrl((string) $project['cover_path']),
+                    'path' => $project['cover_path'],
+                    'type' => 'image',
+                    'kind' => 'image',
+                    'is_cover' => true,
+                ];
+            }
+            foreach ($project['file_paths'] ?? [] as $path) {
+                if (! is_string($path)) {
+                    continue;
+                }
+                $files[] = [
+                    'id' => 0,
+                    'name' => basename($path),
+                    'url' => self::publicUrl($path),
+                    'path' => $path,
+                    'type' => 'image',
+                    'kind' => 'image',
+                    'is_cover' => false,
+                ];
+            }
+            $out[] = [
+                'id' => ($project['ids'][0] ?? 0),
+                'ids' => $project['ids'] ?? [],
+                'type' => $project['type'] ?? 'image',
+                'title' => $project['title'] ?? 'Featured work',
+                'location' => $project['location'] ?? null,
+                'completed_on' => $project['completed_on'] ?? null,
+                'external_url' => $project['external_url'] ?? null,
+                'description' => $project['description'] ?? null,
+                'is_featured' => (bool) ($project['is_featured'] ?? false),
+                'cover_url' => self::publicUrl($project['cover_path'] ?? null),
+                'cover_id' => $project['cover_id'] ?? null,
+                'files' => $files,
+                'media_count' => count($files),
+                'photo_count' => count($files),
+                'video_count' => 0,
+            ];
+        }
+
+        return $out;
+    }
+
+    protected static function storePendingUpload(Request $request, Vendor $vendor, string $field, string $directory): ?string
+    {
+        $file = $request->files->get($field) ?? $request->file($field);
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            return null;
+        }
+        if (! Storage::disk('public')->exists($directory)) {
+            Storage::disk('public')->makeDirectory($directory);
+        }
+
+        $stored = $file->store($directory, 'public');
+
+        return is_string($stored) && $stored !== '' ? $stored : null;
+    }
+
+    /**
      * @param  list<string>  $slugs
      */
     public static function syncFilterTags(Vendor $vendor, array $slugs): void
@@ -283,24 +879,45 @@ class VendorAppProfile
             $projectType = (string) ($project['type'] ?? 'image');
             $meta = [
                 'title' => $project['title'],
+                'location' => filled($project['location'] ?? null) ? trim((string) $project['location']) : null,
                 'completed_on' => $project['completed_on'] ?? null,
                 'external_url' => $project['external_url'] ?? null,
                 'description' => $project['description'] ?? null,
                 'is_featured' => (bool) ($project['is_featured'] ?? false),
             ];
             $coverId = (int) ($project['cover_id'] ?? 0);
+            $coverUpload = $request->file('projects.'.$index.'.cover');
+            $hasNewCover = $coverUpload instanceof UploadedFile;
             $projectKeep = [];
+            $sort = 0;
 
-            foreach ($ids as $order => $id) {
+            if ($hasNewCover) {
+                $created = $vendor->portfolios()->create([
+                    ...$meta,
+                    'type' => 'image',
+                    'path' => $coverUpload->store('portfolios', 'public'),
+                    'is_cover' => true,
+                    'sort_order' => ($index * 100) + $sort++,
+                ]);
+                $keep[] = $created->id;
+                $projectKeep[] = $created->id;
+                $coverId = (int) $created->id;
+            }
+
+            foreach ($ids as $id) {
                 $row = $vendor->portfolios()->whereKey($id)->first();
                 if (! $row) {
+                    continue;
+                }
+                // New cover upload replaces any previous cover row not re-sent as gallery.
+                if ($hasNewCover && $row->is_cover && $row->id !== $coverId) {
                     continue;
                 }
                 $row->fill([
                     ...$meta,
                     'type' => $row->type ?: $projectType,
-                    'is_cover' => $coverId > 0 ? $row->id === $coverId : $order === 0,
-                    'sort_order' => ($index * 100) + $order,
+                    'is_cover' => $coverId > 0 ? $row->id === $coverId : false,
+                    'sort_order' => ($index * 100) + $sort++,
                 ]);
                 $row->save();
                 $keep[] = $row->id;
@@ -312,7 +929,7 @@ class VendorAppProfile
                 $uploads = [$uploads];
             }
 
-            foreach (array_values($uploads) as $order => $file) {
+            foreach (array_values($uploads) as $file) {
                 if (! $file instanceof UploadedFile) {
                     continue;
                 }
@@ -323,7 +940,7 @@ class VendorAppProfile
                     'type' => in_array($type, ['image', 'video', 'link'], true) ? $type : 'image',
                     'path' => $file->store('portfolios', 'public'),
                     'is_cover' => false,
-                    'sort_order' => ($index * 100) + 50 + $order,
+                    'sort_order' => ($index * 100) + 50 + $sort++,
                 ]);
                 $keep[] = $created->id;
                 $projectKeep[] = $created->id;
@@ -341,11 +958,16 @@ class VendorAppProfile
                 $projectKeep[] = $created->id;
             }
 
-            if ($projectKeep !== [] && $coverId <= 0) {
-                $first = $vendor->portfolios()->whereKey($projectKeep)->orderBy('sort_order')->first();
-                if ($first && ! $first->is_cover) {
+            if ($projectKeep !== []) {
+                if ($coverId > 0) {
                     $vendor->portfolios()->whereIn('id', $projectKeep)->update(['is_cover' => false]);
-                    $first->forceFill(['is_cover' => true])->save();
+                    $vendor->portfolios()->whereKey($coverId)->update(['is_cover' => true]);
+                } else {
+                    $first = $vendor->portfolios()->whereKey($projectKeep)->orderBy('sort_order')->first();
+                    if ($first) {
+                        $vendor->portfolios()->whereIn('id', $projectKeep)->update(['is_cover' => false]);
+                        $first->forceFill(['is_cover' => true])->save();
+                    }
                 }
             }
         }
@@ -475,6 +1097,7 @@ class VendorAppProfile
         foreach ($vendor->portfolios->sortBy('sort_order') as $item) {
             $key = implode('|', [
                 mb_strtolower(trim((string) $item->title)),
+                (string) $item->location,
                 (string) $item->completed_on,
                 (string) $item->description,
                 $item->is_featured ? '1' : '0',
@@ -485,6 +1108,7 @@ class VendorAppProfile
                     'ids' => [],
                     'type' => $item->type,
                     'title' => $item->title ?: 'Featured work',
+                    'location' => $item->location,
                     'completed_on' => $item->completed_on,
                     'external_url' => $item->external_url,
                     'description' => $item->description,
@@ -571,6 +1195,7 @@ class VendorAppProfile
 
             $meta = [
                 'title' => $title,
+                'location' => filled($group['location'] ?? null) ? trim((string) $group['location']) : null,
                 'completed_on' => $group['completed_on'] ?? null,
                 'description' => $group['description'] ?? null,
                 'external_url' => $group['external_url'] ?? null,
@@ -646,6 +1271,7 @@ class VendorAppProfile
 
             return [
                 'title' => $project['title'],
+                'location' => $project['location'] ?? null,
                 'completed_on' => $project['completed_on'],
                 'description' => $project['description'],
                 'external_url' => $project['external_url'],
@@ -832,17 +1458,30 @@ class VendorAppProfile
         self::storeImage($request, $vendor, 'profile_photo', 'vendors/photos');
         self::storeImage($request, $vendor, 'national_id_image', 'vendors/ids');
         self::storeImage($request, $vendor, 'cover_image', 'vendors/covers');
+
+        // Filament empty uploads historically wrote the string "0" — never keep that.
+        foreach (['profile_photo', 'national_id_image', 'cover_image'] as $field) {
+            if (! self::hasStoredMedia($vendor->{$field})) {
+                $vendor->{$field} = null;
+            }
+        }
     }
 
     protected static function storeImage(Request $request, Vendor $vendor, string $field, string $directory): void
     {
-        if (! $request->hasFile($field)) {
+        $file = $request->files->get($field);
+        if (! $file instanceof UploadedFile) {
+            $file = $request->file($field);
+        }
+        if (! $file instanceof UploadedFile) {
             return;
         }
-
-        $file = $request->file($field);
-        if (! $file instanceof UploadedFile || ! $file->isValid()) {
-            return;
+        if (! $file->isValid()) {
+            throw ValidationException::withMessages([
+                $field => in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
+                    ? 'Photo is too large. Use a smaller image (under 10 MB) and try again.'
+                    : 'Photo upload failed. Please try again.',
+            ]);
         }
 
         $current = $vendor->{$field};
@@ -852,7 +1491,22 @@ class VendorAppProfile
             Storage::disk('public')->delete($current);
         }
 
-        $stored = $file->store($directory, 'public');
+        try {
+            if (! Storage::disk('public')->exists($directory)) {
+                Storage::disk('public')->makeDirectory($directory);
+            }
+            $stored = $file->store($directory, 'public');
+        } catch (\Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages([
+                $field => 'Could not store the photo on the server. Please try again.',
+            ]);
+        }
+        if (! is_string($stored) || $stored === '' || $stored === '0' || ! Storage::disk('public')->exists($stored)) {
+            throw ValidationException::withMessages([
+                $field => 'Could not store the photo on the server. Please try again.',
+            ]);
+        }
         $vendor->{$field} = $stored;
 
         if ($field === 'profile_photo') {
@@ -894,12 +1548,14 @@ class VendorAppProfile
     }
 
     /**
-     * Normalize bad Filament/app leftovers ("0", missing files) before admin save.
+     * Normalize bad Filament/app leftovers ("0", missing files) before admin fill/save.
      *
      * @param  array<string, mixed>  $data
+     * @param  Vendor|null  $existing  When set, empty FileUpload fields keep the stored path
+     *                                 so admin Save does not wipe app-uploaded National ID / Cover.
      * @return array<string, mixed>
      */
-    public static function scrubIdentityMedia(array $data): array
+    public static function scrubIdentityMedia(array $data, ?Vendor $existing = null): array
     {
         foreach (['profile_photo', 'national_id_image', 'cover_image'] as $field) {
             if (! array_key_exists($field, $data)) {
@@ -910,12 +1566,60 @@ class VendorAppProfile
                 $value = $value[0] ?? null;
                 $data[$field] = $value;
             }
-            if (! self::hasStoredMedia($value) && ! ($value instanceof UploadedFile)) {
-                $data[$field] = null;
+            if ($value instanceof UploadedFile) {
+                continue;
             }
+            if (self::hasStoredMedia($value)) {
+                continue;
+            }
+            if ($existing && self::hasStoredMedia($existing->{$field})) {
+                // Keep the DB file — Filament sent empty/false/"0".
+                unset($data[$field]);
+                continue;
+            }
+            $data[$field] = null;
         }
 
         return $data;
+    }
+
+    /**
+     * Identity FileUpload state for admin / vendor panel — same media clients see.
+     * Falls back to user avatar + portfolio cover when dedicated columns are empty.
+     *
+     * @return array{profile_photo: ?string, national_id_image: ?string, cover_image: ?string}
+     */
+    public static function identityMediaForAdminForm(Vendor $vendor): array
+    {
+        $vendor->loadMissing(['portfolios', 'user']);
+
+        $data = self::scrubIdentityMedia([
+            'profile_photo' => $vendor->profile_photo,
+            'national_id_image' => $vendor->national_id_image,
+            'cover_image' => $vendor->cover_image,
+        ]);
+
+        if (! self::hasStoredMedia($data['profile_photo'] ?? null)) {
+            $avatar = $vendor->user?->avatar;
+            if (self::hasStoredMedia($avatar)) {
+                $data['profile_photo'] = is_string($avatar) ? $avatar : null;
+            }
+        }
+
+        if (! self::hasStoredMedia($data['cover_image'] ?? null)) {
+            $cover = $vendor->portfolios->firstWhere('is_cover', true)?->path
+                ?? $vendor->portfolios->firstWhere('is_featured', true)?->path
+                ?? $vendor->portfolios->sortBy('sort_order')->first()?->path;
+            if (self::hasStoredMedia($cover)) {
+                $data['cover_image'] = is_string($cover) ? $cover : null;
+            }
+        }
+
+        return [
+            'profile_photo' => is_string($data['profile_photo'] ?? null) ? $data['profile_photo'] : null,
+            'national_id_image' => is_string($data['national_id_image'] ?? null) ? $data['national_id_image'] : null,
+            'cover_image' => is_string($data['cover_image'] ?? null) ? $data['cover_image'] : null,
+        ];
     }
 
     public static function publicUrl(?string $path): ?string

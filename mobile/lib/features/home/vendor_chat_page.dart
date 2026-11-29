@@ -25,8 +25,6 @@ class VendorChatPage extends StatefulWidget {
     this.status = 'Confirmed',
     this.bookingId,
     this.clientId,
-    this.phone,
-    this.whatsapp,
   });
 
   final VendorCard vendor;
@@ -37,8 +35,6 @@ class VendorChatPage extends StatefulWidget {
   final String status;
   final int? bookingId;
   final int? clientId;
-  final String? phone;
-  final String? whatsapp;
 
   @override
   State<VendorChatPage> createState() => _VendorChatPageState();
@@ -60,15 +56,13 @@ class _VendorChatPageState extends State<VendorChatPage> {
   String? _remoteStatus;
   bool _busy = false;
   String? _playingKey;
-  String? _contactPhone;
-  String? _whatsapp;
   List<_ChatItem> _items = [];
 
   VendorCard get vendor => widget.vendor;
 
   String get _firstName {
-    final parts = vendor.publicName.trim().split(RegExp(r'\s+'));
-    return parts.isEmpty ? vendor.publicName : parts.first;
+    final parts = vendor.displayName.trim().split(RegExp(r'\s+'));
+    return parts.isEmpty ? vendor.displayName : parts.first;
   }
 
   String get _sessionType {
@@ -103,7 +97,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
     if (widget.dateLabel.trim().isNotEmpty) {
       return widget.dateLabel;
     }
-    return '';
+    return 'Saturday, 19 September 2026 • 2:00 PM';
   }
 
   String get _where {
@@ -116,10 +110,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
     if (vendor.location.isNotEmpty) {
       return vendor.location;
     }
-    if (vendor.city.isNotEmpty) {
-      return vendor.city;
-    }
-    return '';
+    return vendor.city.isEmpty ? 'Cairo, Egypt' : '${vendor.city}, Egypt';
   }
 
   String get _statusLabel => (_remoteStatus ?? widget.status).trim().isEmpty
@@ -130,25 +121,12 @@ class _VendorChatPageState extends State<VendorChatPage> {
 
   List<String> get _shots => VendorPhotos.shots(vendor.vendorType, vendor.id);
 
-  String get _phone {
-    final raw = (_contactPhone ?? widget.phone ?? '').replaceAll(RegExp(r'\D'), '');
-    return raw;
-  }
-
-  String get _whatsappNumber {
-    final raw = (_whatsapp ?? widget.whatsapp ?? _contactPhone ?? widget.phone ?? '').replaceAll(RegExp(r'\D'), '');
-    return raw.isEmpty ? _phone : raw;
-  }
+  String get _phone => '010${vendor.id.toString().padLeft(8, '0')}';
 
   @override
   void initState() {
     super.initState();
-    _contactPhone = widget.phone;
-    _whatsapp = widget.whatsapp;
-    // Live chats start empty and hydrate only from /app/conversations.
-    if (!LensConfig.useNetwork) {
-      _seedLocal();
-    }
+    _seedLocal();
     _connect();
   }
 
@@ -202,9 +180,6 @@ class _VendorChatPageState extends State<VendorChatPage> {
       return;
     }
     try {
-      if (widget.clientId == null) {
-        await _loadVendorContact();
-      }
       final payload = await _api.postJson('/app/conversations', {
         if (widget.clientId != null) 'client_id': widget.clientId,
         if (widget.clientId == null) 'vendor_id': vendor.id,
@@ -221,31 +196,6 @@ class _VendorChatPageState extends State<VendorChatPage> {
         return;
       }
       _toast('Could not open this booking chat. Please try again.');
-    }
-  }
-
-  Future<void> _loadVendorContact() async {
-    if ((_contactPhone ?? '').replaceAll(RegExp(r'\D'), '').isNotEmpty &&
-        (_whatsapp ?? '').replaceAll(RegExp(r'\D'), '').isNotEmpty) {
-      return;
-    }
-    try {
-      final payload = await _api.getJson('/app/vendors/${vendor.id}');
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        final phone = payload['contact_phone']?.toString();
-        final whatsapp = payload['whatsapp']?.toString();
-        if (phone != null && phone.trim().isNotEmpty) {
-          _contactPhone = phone;
-        }
-        if (whatsapp != null && whatsapp.trim().isNotEmpty) {
-          _whatsapp = whatsapp;
-        }
-      });
-    } catch (_) {
-      // Keep any phone passed from the booking payload.
     }
   }
 
@@ -277,8 +227,9 @@ class _VendorChatPageState extends State<VendorChatPage> {
       _remoteWhen = session['when']?.toString();
       _remoteWhere = session['where']?.toString();
       _remoteStatus = session['status']?.toString();
-      // Always replace with API messages so the thread never keeps local seed data.
-      _items = _withDays(messages);
+      if (messages.isNotEmpty) {
+        _items = _withDays(messages);
+      }
     });
   }
 
@@ -338,20 +289,19 @@ class _VendorChatPageState extends State<VendorChatPage> {
           ? await _api
                 .postJson('/app/conversations/$_conversationId/messages', {
                   'type': type,
-                  if (body != null) 'body': body,
-                  if (location != null) 'location_text': location,
+                  'body': ?body,
+                  'location_text': ?location,
                   if (widget.vendor.latitude != null)
                     'location_lat': vendor.latitude,
                   if (widget.vendor.longitude != null)
                     'location_lng': vendor.longitude,
-                  if (duration != null) 'duration': duration,
+                  'duration': ?duration,
                 })
-          : await _api
-                .postForm('/app/conversations/$_conversationId/messages', {
-                  'type': type,
-                  if (body != null) 'body': body,
-                  if (duration != null) 'duration': duration,
-                }, files: files);
+          : await _api.postForm(
+              '/app/conversations/$_conversationId/messages',
+              {'type': type, 'body': ?body, 'duration': ?duration},
+              files: files,
+            );
       if (mounted) {
         _applyPayload(payload);
       }
@@ -570,33 +520,16 @@ class _VendorChatPageState extends State<VendorChatPage> {
   }
 
   Future<void> _callVendor() async {
-    if (_phone.isEmpty) {
-      await _loadVendorContact();
-    }
-    if (_phone.isEmpty) {
-      _toast('Vendor phone is not available yet.');
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    final opened = await ContactLaunch.confirmAndCall(context, _phone);
-    if (opened == false && mounted) {
-      _toast('Could not open the phone app.');
+    final opened = await ContactLaunch.open(ContactLaunch.tel(_phone));
+    if (!opened && mounted) {
+      _toast('Call $_phone');
     }
   }
 
   Future<void> _whatsAppVendor() async {
-    if (_whatsappNumber.isEmpty) {
-      await _loadVendorContact();
-    }
-    if (_whatsappNumber.isEmpty) {
-      _toast('Vendor WhatsApp is not available yet.');
-      return;
-    }
-    final opened = await ContactLaunch.open(ContactLaunch.whatsapp(_whatsappNumber));
+    final opened = await ContactLaunch.open(ContactLaunch.whatsapp(_phone));
     if (!opened && mounted) {
-      _toast('WhatsApp $_whatsappNumber');
+      _toast('WhatsApp $_phone');
     }
   }
 
@@ -668,7 +601,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
                   children: [
                     Flexible(
                       child: Text(
-                        vendor.publicName,
+                        vendor.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -743,11 +676,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
 
   Widget _sessionCard() {
     final cover =
-        _resolveMediaUrl(vendor.coverUrl) ??
-        _resolveMediaUrl(vendor.profilePhotoUrl) ??
-        (widget.clientId != null
-            ? null
-            : VendorPhotos.cover(vendor.vendorType, vendor.id));
+        vendor.coverUrl ?? VendorPhotos.cover(vendor.vendorType, vendor.id);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       child: Material(
@@ -760,7 +689,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
             padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
             child: Row(
               children: [
-                _photo(cover ?? '', 46, radius: 12),
+                _photo(cover, 46, radius: 12),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -800,54 +729,50 @@ class _VendorChatPageState extends State<VendorChatPage> {
                           ),
                         ],
                       ),
-                      if (_when.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.calendar_today_outlined,
-                              color: _muted,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                _when,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _muted,
-                                  fontSize: 11.5,
-                                ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            color: _muted,
+                            size: 13,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              _when,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 11.5,
                               ),
                             ),
-                          ],
-                        ),
-                      ],
-                      if (_where.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              color: _muted,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                _where,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _muted,
-                                  fontSize: 11.5,
-                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: _muted,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              _where,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _muted,
+                                fontSize: 11.5,
                               ),
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -1245,50 +1170,24 @@ class _VendorChatPageState extends State<VendorChatPage> {
     );
   }
 
-  String? _resolveMediaUrl(String? raw) {
-    final value = raw?.trim() ?? '';
-    if (value.isEmpty || value.toLowerCase() == 'null') {
-      return null;
-    }
-    if (value.startsWith('http://') ||
-        value.startsWith('https://') ||
-        value.startsWith('file:') ||
-        value.startsWith('/')) {
-      if (value.startsWith('/') && !value.startsWith('file:')) {
-        final base = LensConfig.apiBaseUrl.replaceAll(RegExp(r'/api/?$'), '');
-        return '$base$value';
-      }
-      return value;
-    }
-    final base = LensConfig.apiBaseUrl.replaceAll(RegExp(r'/api/?$'), '');
-    if (value.startsWith('storage/')) {
-      return '$base/$value';
-    }
-    return '$base/storage/$value';
-  }
-
   Widget _avatar(double size) {
-    // Prefer the real counterpart photo. Do not invent a stock portrait for
-    // clients without an avatar — show initials instead.
-    final photo = _resolveMediaUrl(vendor.profilePhotoUrl);
-    if (photo == null) {
-      return _photo('', size, radius: size / 2);
-    }
+    final photo =
+        vendor.profilePhotoUrl ??
+        VendorPhotos.portrait(vendor.vendorType, vendor.id);
     return _photo(photo, size, radius: size / 2);
   }
 
   Widget _photo(String url, double size, {double radius = 10}) {
-    final resolved = _resolveMediaUrl(url) ?? url;
     Widget child = _fallback();
-    if (!kIsWeb && (resolved.startsWith('/') || resolved.startsWith('file:'))) {
+    if (!kIsWeb && (url.startsWith('/') || url.startsWith('file:'))) {
       child = Image.file(
-        File(resolved.replaceFirst('file://', '')),
+        File(url.replaceFirst('file://', '')),
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => _fallback(),
       );
-    } else if (resolved.startsWith('http') && LensConfig.useNetwork) {
+    } else if (url.startsWith('http') && LensConfig.useNetwork) {
       child = Image.network(
-        resolved,
+        url,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => _fallback(),
       );
