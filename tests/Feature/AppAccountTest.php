@@ -325,6 +325,19 @@ class AppAccountTest extends TestCase
         $this->assertEqualsCanonicalizing(['wedding', 'editorial'], $vendor->specialties);
         $this->assertTrue($vendor->portfolios()->where('title', 'Gouna editorial')->exists());
         $this->assertNull($vendor->pending_profile);
+        $this->assertSame('Zamalek, Cairo', $vendor->address);
+        $this->assertEquals(30.0626, (float) $vendor->latitude);
+        $this->assertEquals(31.2197, (float) $vendor->longitude);
+        $this->assertNotEmpty($vendor->cover_image);
+        $this->assertNotEmpty($vendor->national_id_image);
+        $this->assertNotEmpty($vendor->profile_photo);
+        $this->assertTrue(Storage::disk('public')->exists($vendor->cover_image));
+        $this->assertTrue(Storage::disk('public')->exists($vendor->national_id_image));
+        $this->assertTrue(Storage::disk('public')->exists($vendor->profile_photo));
+        $this->assertNotEmpty($vendor->user?->fresh()->avatar);
+        $this->assertNotEmpty($vendor->user?->fresh()->avatarUrl());
+        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->cover_image));
+        $this->assertNotEmpty(\App\Support\VendorAppProfile::publicUrl($vendor->national_id_image));
 
         // Admin empty FileUpload must not wipe app-stored National ID / Cover.
         $kept = \App\Support\VendorAppProfile::scrubIdentityMedia([
