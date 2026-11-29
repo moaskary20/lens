@@ -24,6 +24,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -858,12 +859,25 @@ class VendorProfile
         return Repeater::make('project_groups')
             ->label('Completed projects')
             ->addActionLabel('Add previous project')
+            ->itemLabel(function (array $state): HtmlString {
+                $title = trim((string) ($state['title'] ?? '')) ?: 'New project';
+                $cover = $state['cover'] ?? collect($state['images'] ?? [])->first();
+                $coverUrl = is_string($cover) ? VendorAppProfile::publicUrl($cover) : null;
+
+                $thumbnail = $coverUrl
+                    ? '<img src="'.e($coverUrl).'" alt="" style="width:112px;height:84px;object-fit:cover;border-radius:10px">'
+                    : '<span aria-hidden="true" style="display:block;width:112px;height:84px;border-radius:10px;background:#2a2d34"></span>';
+
+                return new HtmlString(
+                    '<span style="display:inline-flex;align-items:center;gap:12px">'.$thumbnail.'<span>'.e($title).'</span></span>',
+                );
+            })
             ->defaultItems(0)
             ->collapsed()
             ->cloneable()
             ->reorderable()
             ->schema([
-                TextInput::make('title')->label('Project title')->required(),
+                TextInput::make('title')->label('Project title')->required()->live(),
                 Select::make('location')
                     ->label('Location')
                     ->options(fn (): array => collect(BookProjectCatalog::studioLocationOptions())->mapWithKeys(fn (string $label): array => [$label => $label])->all())
@@ -874,15 +888,19 @@ class VendorProfile
                 self::publicMediaUpload('cover')
                     ->label('Photo cover')
                     ->image()
+                    ->live()
                     ->directory('portfolios')
                     ->imageEditor()
                     ->helperText('Shown as the project cover on the vendor profile portfolio grid.'),
                 self::publicMediaUpload('images')
                     ->label('Project photos')
                     ->image()
+                    ->live()
                     ->directory('portfolios')
                     ->multiple()
                     ->reorderable()
+                    ->panelLayout('grid')
+                    ->imagePreviewHeight('140')
                     ->maxSize($maxKb)
                     ->helperText(fn ($record = null): string => 'Add multiple photos inside this project. Quota up to '.$quotaMb($record).' MB.'),
                 self::publicMediaUpload('videos')

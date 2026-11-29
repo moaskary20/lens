@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\VendorResource;
+use App\Filament\Resources\VendorResource\RelationManagers\PortfoliosRelationManager;
 use App\Models\Portfolio;
 use App\Models\User;
 use App\Models\Vendor;
@@ -76,18 +78,22 @@ class VendorPortfolioProjectsTest extends TestCase
 
     public function test_admin_project_groups_sync_stores_cover_photos_and_videos(): void
     {
+        $this->assertNotContains(PortfoliosRelationManager::class, VendorResource::getRelations());
+
         $vendor = Vendor::query()->where('display_name', 'Fahad Studio Light')->first()
             ?? User::query()->where('email', 'vendor@lens.app')->firstOrFail()->vendor;
 
+        $coverPath = UploadedFile::fake()->image('folder-cover.jpg')->store('portfolios', 'public');
+        $photoPath = UploadedFile::fake()->image('a.jpg')->store('portfolios', 'public');
         VendorAppProfile::syncAdminProjectGroups($vendor, [
             [
                 'title' => 'Brand lookbook',
                 'completed_on' => '2026',
                 'description' => 'Studio day',
                 'is_featured' => true,
-                'cover' => UploadedFile::fake()->image('folder-cover.jpg')->store('portfolios', 'public'),
+                'cover' => $coverPath,
                 'images' => [
-                    UploadedFile::fake()->image('a.jpg')->store('portfolios', 'public'),
+                    $photoPath,
                     UploadedFile::fake()->image('b.jpg')->store('portfolios', 'public'),
                 ],
                 'videos' => [
@@ -102,12 +108,18 @@ class VendorPortfolioProjectsTest extends TestCase
         $this->assertSame(3, $rows->where('type', 'image')->count());
         $this->assertSame(1, $rows->where('type', 'video')->count());
 
+        $project = VendorAppProfile::presentProjectsForAdmin($vendor->fresh())[0];
+        $this->assertSame($coverPath, $project['cover']);
+        $this->assertContains($photoPath, $project['images']);
+
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $this->actingAs($admin)
             ->get('/admin/vendors/'.$vendor->id.'/edit')
             ->assertOk()
             ->assertSee('Cover image')
             ->assertSee('Project photos')
-            ->assertSee('Project videos');
+            ->assertSee('Brand lookbook')
+            ->assertSee('Project videos')
+            ->assertSee('src="'.asset('storage/'.$coverPath).'"', false);
     }
 }

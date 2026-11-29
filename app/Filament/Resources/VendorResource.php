@@ -187,7 +187,7 @@ class VendorResource extends Resource
                     ->columns(1),
                 Tab::make('Previous projects')->schema([
                     VendorProfile::projectsRepeater()
-                        ->helperText('Past jobs the vendor already delivered — photos, reels, UGC clips, or social links.'),
+                        ->helperText('Each project appears with its cover. Expand it to view or manage its photos, videos, and details.'),
                 ]),
                 Tab::make('Calendar')->schema([
                     VendorProfile::weeklyHoursRepeater(),
@@ -386,7 +386,6 @@ class VendorResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\PortfoliosRelationManager::class,
             RelationManagers\BookingsRelationManager::class,
             RelationManagers\TravelRatesRelationManager::class,
             RelationManagers\ReviewsRelationManager::class,
