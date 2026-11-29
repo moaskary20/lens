@@ -127,13 +127,19 @@ class NotificationFlowTest extends TestCase
         $this->assertTrue($this->saw($vendorUser->fresh(), 'New client request'));
         $this->assertTrue($this->saw($admin->fresh(), 'New request'));
         $staffNotification = $admin->notifications()
-            ->where('data->title', 'New request')
+            ->where('data->event', LensNotifier::BOOKING_CREATED)
             ->latest()
             ->firstOrFail();
+        $bookingUrl = \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $booking]);
         $this->assertSame(
-            \App\Filament\Resources\BookingResource::getUrl('edit', ['record' => $booking]),
+            $bookingUrl,
             $staffNotification->data['actions'][0]['url'] ?? null,
         );
+        $renderedNotification = \Filament\Notifications\Notification::fromDatabase($staffNotification)
+            ->inline()
+            ->toHtml();
+        $this->assertStringContainsString('href="'.e($bookingUrl).'"', $renderedNotification);
+        $this->assertStringContainsString('New request</a>', $renderedNotification);
         Livewire::test(ListNotifications::class)
             ->assertCanSeeTableRecords([$staffNotification])
             ->assertSee('New request');
@@ -253,6 +259,8 @@ class NotificationFlowTest extends TestCase
 
     protected function saw(User $user, string $title): bool
     {
-        return $user->notifications()->get()->contains(fn ($n) => ($n->data['title'] ?? null) === $title);
+        return $user->notifications()->get()->contains(
+            fn ($n) => html_entity_decode(strip_tags((string) ($n->data['title'] ?? ''))) === $title,
+        );
     }
 }

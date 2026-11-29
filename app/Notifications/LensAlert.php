@@ -66,6 +66,14 @@ class LensAlert extends Notification
                 ['body' => $this->body],
                 $this->data,
             ));
+
+            if ($this->event === LensNotifier::BOOKING_CREATED) {
+                $notification->title(sprintf(
+                    '<a href="%s">%s</a>',
+                    e($adminUrl),
+                    e($this->title),
+                ));
+            }
         }
 
         if (is_string($adminUrl) && filled($adminUrl)) {

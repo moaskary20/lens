@@ -65,7 +65,7 @@ class NotificationResource extends Resource
                     )),
                 TextColumn::make('data.event')->label('Event')->badge()
                     ->formatStateUsing(fn (?string $state): string => LensNotifier::labels()[$state] ?? ($state ?: '—')),
-                TextColumn::make('data.title')->label('Title')->wrap(),
+                TextColumn::make('data.title')->label('Title')->wrap()->html(),
                 TextColumn::make('data.body')->label('Body')->limit(60)->wrap(),
                 TextColumn::make('read_at')->label('Read')->since()->placeholder('Unread'),
             ])
