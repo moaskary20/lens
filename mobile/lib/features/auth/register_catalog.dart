@@ -201,6 +201,13 @@ class RegisterCatalog {
     return ids.contains((slug ?? '').toLowerCase());
   }
 
+  static bool skipsTypeProfileStep(String? slug) {
+    const typesWithoutProfileFields = {'voice', 'ai_motion'};
+    final normalized = (slug ?? '').trim().toLowerCase();
+    return isFollowersOnlyType(normalized) ||
+        typesWithoutProfileFields.contains(normalized);
+  }
+
   static List<CatalogOption> optionsOf(
     Object? raw, {
     String idKey = 'id',

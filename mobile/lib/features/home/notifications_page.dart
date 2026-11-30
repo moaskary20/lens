@@ -105,7 +105,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
         backgroundColor: LensColors.charcoal,
         body: Stack(
           children: [
-            LoginView(bootstrap: widget.home.registerCatalog),
+            LoginView(
+              bootstrap: widget.home.registerCatalog,
+              onGuest: () => AppShell.openTab(context, 0),
+            ),
             SafeArea(
               child: IconButton(
                 tooltip: 'Back',

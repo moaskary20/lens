@@ -193,6 +193,7 @@ class _WalletPageState extends State<WalletPage> {
               _load();
             }
           },
+          onGuest: () => AppShell.openTab(context, 0),
         ),
       );
     }

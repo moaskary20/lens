@@ -436,6 +436,20 @@ void main() {
     expect(find.text('Approve Delivery'), findsOneWidget);
     expect(find.text('Request Edit'), findsOneWidget);
     expect(find.text('1 / 24'), findsOneWidget);
+    final deliverablesGrid = tester.widget<GridView>(
+      find.byKey(const Key('deliverables-grid')),
+    );
+    expect(
+      (deliverablesGrid.gridDelegate
+              as SliverGridDelegateWithFixedCrossAxisCount)
+          .crossAxisCount,
+      3,
+    );
+    await tester.tap(find.byKey(const Key('deliverable-thumbnail-0')));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Approve Delivery'));
     await tester.pumpAndSettle();
     expect(find.text('Approve this delivery?'), findsOneWidget);
@@ -502,6 +516,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(VendorProfilePage), findsOneWidget);
+    expect(find.bySemanticsLabel('Create'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(VendorProfilePage),

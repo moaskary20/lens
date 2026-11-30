@@ -20,6 +20,10 @@ class AuthPage extends StatelessWidget {
           MaterialPageRoute<void>(builder: (_) => AppShell(bootstrap: bootstrap)),
           (route) => false,
         ),
+        onGuest: () => Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute<void>(builder: (_) => AppShell(bootstrap: bootstrap)),
+          (route) => false,
+        ),
       ),
     );
   }

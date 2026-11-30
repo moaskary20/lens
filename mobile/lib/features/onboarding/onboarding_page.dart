@@ -376,13 +376,6 @@ class _RoleCard extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: selected ? LensColors.primary.withValues(alpha: 0.55) : const Color(0x22FF5A1F),
-              width: selected ? 1.2 : 0.8,
-            ),
-            boxShadow: selected
-                ? [BoxShadow(color: LensColors.primary.withValues(alpha: 0.22), blurRadius: 22, spreadRadius: -4)]
-                : null,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(21),

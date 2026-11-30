@@ -34,7 +34,6 @@ class DeliverablesPage extends StatefulWidget {
 class _DeliverablesPageState extends State<DeliverablesPage> {
   static const _danger = Color(0xFFFF3B30);
 
-  final _pager = PageController();
   List<_Shot> _shots = [];
   int _index = 0;
   bool _loading = false;
@@ -68,12 +67,6 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     _dateLabel = widget.dateLabel;
     _total = widget.total;
     _load();
-  }
-
-  @override
-  void dispose() {
-    _pager.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -207,7 +200,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
             )
           : Column(
               children: [
-                Expanded(child: _stage()),
+                Expanded(child: _gallery()),
                 _fileName(),
                 _creatorRow(),
                 _actions(),
@@ -217,80 +210,121 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     );
   }
 
-  Widget _stage() {
+  Widget _gallery() {
     final top = MediaQuery.paddingOf(context).top;
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        clipBehavior: Clip.hardEdge,
-        children: [
-          if (_shots.isEmpty)
-            ColoredBox(
-              color: const Color(0xFF141210),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _loadError ?? 'Waiting for project files.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF8E8B84),
-                          height: 1.4,
-                        ),
-                      ),
-                      if (_loadError != null) ...[
-                        const SizedBox(height: 14),
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Try again'),
-                        ),
-                      ],
-                    ],
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(12, top + 6, 16, 8),
+          child: Row(
+            children: [
+              _closeButton(),
+              const Expanded(
+                child: Text(
+                  'Deliverables',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-            )
-          else
-            PageView.builder(
-              controller: _pager,
-              itemCount: _shots.length,
-              onPageChanged: (index) => setState(() => _index = index),
-              itemBuilder: (context, index) => _photo(_shots[index].url),
-            ),
-          if (_protect && _shots.isNotEmpty) const _LensProtectedWatermark(),
-          Positioned(
-            top: top + 6,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                _closeButton(),
-                Expanded(
-                  child: Text(
-                    '${_shots.isEmpty ? 0 : _index + 1} / ${_shots.isEmpty ? 0 : _shots.length}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
+              Text(
+                '${_shots.isEmpty ? 0 : _index + 1} / ${_shots.length}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_protect && _shots.isNotEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: _LockPill(),
+          ),
+        Expanded(
+          child: _shots.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _loadError ?? 'Waiting for project files.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFF8E8B84),
+                            height: 1.4,
+                          ),
+                        ),
+                        if (_loadError != null) ...[
+                          const SizedBox(height: 14),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
+                )
+              : GridView.builder(
+                  key: const Key('deliverables-grid'),
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+                  itemCount: _shots.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                    childAspectRatio: 1,
+                  ),
+                  itemBuilder: (context, index) => _thumbnail(index),
                 ),
-                const SizedBox(width: 40),
-              ],
-            ),
-          ),
-          if (_protect && _shots.isNotEmpty)
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 22,
-              child: Center(child: _LockPill()),
-            ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  Widget _thumbnail(int index) {
+    final shot = _shots[index];
+    return Material(
+      color: const Color(0xFF141210),
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('deliverable-thumbnail-$index'),
+        onTap: () => _openPhoto(index),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _photo(shot.url),
+            if (_protect) const _LensProtectedWatermark(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPhoto(int initialIndex) async {
+    setState(() => _index = initialIndex);
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _DeliverablePhotoViewer(
+          shots: List<_Shot>.unmodifiable(_shots),
+          initialIndex: initialIndex,
+          protected: _protect,
+          resolveUrl: _resolveUrl,
+          onPageChanged: (index) {
+            if (mounted) {
+              setState(() => _index = index);
+            }
+          },
+        ),
       ),
     );
   }
@@ -314,25 +348,29 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     );
   }
 
-  Widget _photo(String? url) {
+  Widget _photo(String? url, {BoxFit fit = BoxFit.cover}) {
     final resolved = _resolveUrl(url);
     if (!LensConfig.useNetwork || resolved == null) {
       return const ColoredBox(
         color: Color(0xFF141210),
         child: Center(
-          child: Icon(Icons.image_outlined, color: Color(0xFF8E8B84), size: 64),
+          child: Icon(Icons.image_outlined, color: Color(0xFF8E8B84), size: 48),
         ),
       );
     }
     return Image.network(
       resolved,
-      fit: BoxFit.cover,
+      fit: fit,
       alignment: Alignment.center,
       filterQuality: FilterQuality.high,
       errorBuilder: (_, __, ___) => const ColoredBox(
         color: Color(0xFF141210),
         child: Center(
-          child: Icon(Icons.broken_image_outlined, color: Color(0xFF8E8B84), size: 48),
+          child: Icon(
+            Icons.broken_image_outlined,
+            color: Color(0xFF8E8B84),
+            size: 40,
+          ),
         ),
       ),
     );
@@ -668,6 +706,147 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _DeliverablePhotoViewer extends StatefulWidget {
+  const _DeliverablePhotoViewer({
+    required this.shots,
+    required this.initialIndex,
+    required this.protected,
+    required this.resolveUrl,
+    required this.onPageChanged,
+  });
+
+  final List<_Shot> shots;
+  final int initialIndex;
+  final bool protected;
+  final String? Function(String?) resolveUrl;
+  final ValueChanged<int> onPageChanged;
+
+  @override
+  State<_DeliverablePhotoViewer> createState() =>
+      _DeliverablePhotoViewerState();
+}
+
+class _DeliverablePhotoViewerState extends State<_DeliverablePhotoViewer> {
+  late final PageController _pages;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+    _pages = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          PageView.builder(
+            controller: _pages,
+            itemCount: widget.shots.length,
+            onPageChanged: (index) {
+              setState(() => _index = index);
+              widget.onPageChanged(index);
+            },
+            itemBuilder: (context, index) => InteractiveViewer(
+              minScale: 1,
+              maxScale: 5,
+              child: Center(child: _photo(widget.shots[index].url)),
+            ),
+          ),
+          if (widget.protected) const _LensProtectedWatermark(),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        widget.shots[_index].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Text(
+                        '${_index + 1} / ${widget.shots.length}',
+                        style: const TextStyle(
+                          color: Color(0xFFB0ABA3),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (widget.protected)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: bottom > 0 ? 12 : 22),
+                  child: const _LockPill(),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _photo(String? url) {
+    final resolved = widget.resolveUrl(url);
+    if (!LensConfig.useNetwork || resolved == null) {
+      return const Icon(
+        Icons.image_outlined,
+        color: Color(0xFF8E8B84),
+        size: 64,
+      );
+    }
+
+    return Image.network(
+      resolved,
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, __, ___) => const Icon(
+        Icons.broken_image_outlined,
+        color: Color(0xFF8E8B84),
+        size: 48,
+      ),
+    );
   }
 }
 

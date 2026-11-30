@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:lens/core/config.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/features/auth/forgot_password_page.dart';
 import 'package:lens/features/auth/role_choice_page.dart';
 import 'package:lens/features/auth/user_register_page.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
@@ -12,12 +16,14 @@ class LoginView extends StatefulWidget {
     this.startInRegister = false,
     this.bootstrap = const {},
     this.onSuccess,
+    this.onGuest,
   });
 
   final String intendedRole;
   final bool startInRegister;
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onSuccess;
+  final VoidCallback? onGuest;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -93,6 +99,155 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 
+  Future<void> _forgotPassword() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => ForgotPasswordPage(initialEmail: _email.text.trim()),
+      ),
+    );
+    if (!mounted || email == null || email.isEmpty) {
+      return;
+    }
+    setState(() {
+      _register = false;
+      _email.text = email;
+      _password.clear();
+      _error = null;
+    });
+  }
+
+  Future<void> _joinAsGuest() async {
+    if (_busy) {
+      return;
+    }
+    await SessionStore.instance.signOut();
+    if (!mounted) {
+      return;
+    }
+    if (widget.onGuest != null) {
+      widget.onGuest!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  static bool _googleReady = false;
+
+  Future<void> _ensureGoogle() async {
+    if (_googleReady) {
+      return;
+    }
+    await GoogleSignIn.instance.initialize(
+      serverClientId: LensConfig.googleWebClientId,
+    );
+    _googleReady = true;
+  }
+
+  Future<void> _continueWithGoogle() async {
+    if (_busy) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _ensureGoogle();
+      final account = await GoogleSignIn.instance.authenticate(
+        scopeHint: const ['email', 'profile'],
+      );
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw Exception(
+          'Google did not return an ID token. Add the app SHA-1 in Firebase.',
+        );
+      }
+      await SessionStore.instance.loginWithGoogle(
+        idToken: idToken,
+        role: _role,
+      );
+      widget.onSuccess?.call();
+    } on GoogleSignInException catch (error) {
+      if (!mounted || error.code == GoogleSignInExceptionCode.canceled) {
+        return;
+      }
+      setState(() {
+        _error = 'Google sign-in failed. Check Firebase SHA-1 and try again.';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _continueWithFacebook() async {
+    if (_busy) {
+      return;
+    }
+    if (!LensConfig.facebookLoginConfigured) {
+      setState(() {
+        _error =
+            'Facebook login is not configured yet. Add FACEBOOK_APP_ID to the app build.';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final result = await FacebookAuth.instance.login(
+        permissions: const ['email', 'public_profile'],
+      );
+      if (result.status == LoginStatus.cancelled) {
+        return;
+      }
+      if (result.status != LoginStatus.success || result.accessToken == null) {
+        throw Exception(
+          result.message?.isNotEmpty == true
+              ? result.message!
+              : 'Facebook sign-in failed.',
+        );
+      }
+      final token = result.accessToken!.tokenString;
+      if (token.isEmpty) {
+        throw Exception('Facebook did not return an access token.');
+      }
+      await SessionStore.instance.loginWithFacebook(
+        accessToken: token,
+        role: _role,
+      );
+      widget.onSuccess?.call();
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
   Future<void> _openRoleChoice() async {
     final role = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
@@ -152,7 +307,7 @@ class _LoginViewState extends State<LoginView> {
         ),
         SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 28),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -165,43 +320,12 @@ class _LoginViewState extends State<LoginView> {
                     height: 1,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Find. Book. Create.',
-                  style: TextStyle(
-                    color: Color(0xFFB8B3AB),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'CREATIVE PEOPLE          CREATE · BOOK · BELONG',
-                  style: TextStyle(
-                    color: Color(0x66F2EFE9),
-                    fontSize: 9,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                const Text(
-                  'BRIGHTER STORIES',
-                  style: TextStyle(
-                    color: Color(0x66F2EFE9),
-                    fontSize: 9,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Container(width: 18, height: 2, color: LensColors.primary),
-                const SizedBox(height: 18),
+                const SizedBox(height: 32),
                 Text.rich(
                   TextSpan(
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 40,
+                      fontSize: 36,
                       fontWeight: FontWeight.w800,
                       height: 1.05,
                     ),
@@ -215,21 +339,21 @@ class _LoginViewState extends State<LoginView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 20),
                 Text(
                   _register
                       ? 'Join as a client or vendor and start booking on Lens.'
                       : 'Sign in to book photographers, studios, models and more.',
                   style: const TextStyle(
                     color: Color(0xFFC4BFB7),
-                    fontSize: 15,
-                    height: 1.4,
+                    fontSize: 14,
+                    height: 1.3,
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 if (_register) ...[
                   _field(_name, 'Full name', Icons.person_outline_rounded),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       _roleChip(
@@ -245,7 +369,7 @@ class _LoginViewState extends State<LoginView> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                 ],
                 _field(
                   _email,
@@ -253,7 +377,7 @@ class _LoginViewState extends State<LoginView> {
                   Icons.mail_outline_rounded,
                   keyboard: TextInputType.emailAddress,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 _field(
                   _password,
                   'Password',
@@ -271,7 +395,7 @@ class _LoginViewState extends State<LoginView> {
                   ),
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
                     _error!,
                     style: const TextStyle(
@@ -280,39 +404,85 @@ class _LoginViewState extends State<LoginView> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
                 _primaryButton(
                   label: _register ? 'Create an Account' : 'Sign In',
                   onPressed: _busy ? null : _submit,
                 ),
-                const SizedBox(height: 22),
-                const Row(
-                  children: [
-                    Expanded(child: Divider(color: Color(0xFF2A2A2E))),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'Or continue with',
+                if (!_register) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy ? null : _forgotPassword,
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text(
+                        'Forgot password?',
                         style: TextStyle(
-                          color: Color(0xFF8E8B84),
+                          color: Color(0xFFB8B3AB),
                           fontSize: 13,
                         ),
                       ),
                     ),
-                    Expanded(child: Divider(color: Color(0xFF2A2A2E))),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 8),
+                const Row(
+                  children: [
+                    Expanded(
+                      child: Divider(
+                        color: Color(0xFF2A2A2E),
+                        thickness: 0.7,
+                        height: 1,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        'Or continue with',
+                        style: TextStyle(
+                          color: Color(0xFF8E8B84),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: Color(0xFF2A2A2E),
+                        thickness: 0.7,
+                        height: 1,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: _social(
-                        icon: Icons.apple,
-                        label: 'Continue with Apple',
-                        onTap: () => _soon('Apple sign in'),
+                        icon: Icons.facebook_rounded,
+                        label: 'Facebook',
+                        onTap: _busy ? null : _continueWithFacebook,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _social(
+                        icon: Icons.apple,
+                        label: 'Apple',
+                        onTap: _busy ? null : () => _soon('Apple sign in'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: _social(
                         leading: const Text(
@@ -323,13 +493,13 @@ class _LoginViewState extends State<LoginView> {
                             fontSize: 18,
                           ),
                         ),
-                        label: 'Continue with Google',
-                        onTap: () => _soon('Google sign in'),
+                        label: 'Google',
+                        onTap: _busy ? null : _continueWithGoogle,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 _secondaryButton(
                   label: _register ? 'Sign In' : 'Create an Account',
                   onPressed: () {
@@ -343,16 +513,30 @@ class _LoginViewState extends State<LoginView> {
                     _openRoleChoice();
                   },
                 ),
-                const SizedBox(height: 18),
-                Center(
-                  child: TextButton(
-                    onPressed: () => _soon('Password reset'),
-                    child: const Text(
-                      'Forgot password?',
-                      style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14),
+                if (!_register) ...[
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : _joinAsGuest,
+                      style: TextButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text(
+                        'Continue as a guest',
+                        style: TextStyle(
+                          color: Color(0xFFB8B3AB),
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -386,7 +570,7 @@ class _LoginViewState extends State<LoginView> {
         fillColor: const Color(0xE6121214),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
-          vertical: 18,
+          vertical: 14,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
@@ -402,7 +586,7 @@ class _LoginViewState extends State<LoginView> {
 
   Widget _primaryButton({required String label, VoidCallback? onPressed}) {
     return SizedBox(
-      height: 54,
+      height: 50,
       width: double.infinity,
       child: FilledButton(
         onPressed: onPressed,
@@ -462,7 +646,7 @@ class _LoginViewState extends State<LoginView> {
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const Align(
               alignment: Alignment.centerRight,
@@ -476,12 +660,12 @@ class _LoginViewState extends State<LoginView> {
 
   Widget _social({
     required String label,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     IconData? icon,
     Widget? leading,
   }) {
     return SizedBox(
-      height: 48,
+      height: 44,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(

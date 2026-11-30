@@ -369,7 +369,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
 
     return Scaffold(
       backgroundColor: LensColors.charcoal,
-      bottomNavigationBar: AppShell.navBar(context, index: 0, withFab: false),
+      bottomNavigationBar: AppShell.navBar(context, index: 0),
       body: Stack(
         children: [
           ListView(
@@ -441,7 +441,12 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile link copied')));
                 }),
                 const SizedBox(width: 8),
-                FavoriteHeart(vendor: vendor, size: 20, circle: true),
+                FavoriteHeart(
+                  vendor: vendor,
+                  size: 20,
+                  circle: true,
+                  onGuest: () => AppShell.openTab(context, 0),
+                ),
               ],
             ),
           ),
@@ -1486,6 +1491,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
               LoginView(
                 bootstrap: widget.home.registerCatalog,
                 onSuccess: () => Navigator.of(routeContext).pop(),
+                onGuest: () => AppShell.openTab(routeContext, 0),
               ),
               SafeArea(
                 child: IconButton(

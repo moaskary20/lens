@@ -118,6 +118,7 @@ class AppShell extends StatefulWidget {
               ),
               (route) => false,
             ),
+            onGuest: () => AppShell.openTab(context, 0),
           ),
         ),
       ),
@@ -459,6 +460,7 @@ class AppShellState extends State<AppShell>
               home: home,
               asRoute: _guestBookings,
               onBack: _handleSystemBack,
+              onGuest: () => _selectTab(0, resetHistory: true),
               onOpenMenu: _openMenu,
             ),
           if (vendorMode)

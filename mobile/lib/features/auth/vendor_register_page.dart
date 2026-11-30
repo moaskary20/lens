@@ -137,12 +137,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   bool get _editing => widget.editing;
 
   bool get _followersOnlyType => RegisterCatalog.isFollowersOnlyType(_vendorType);
+  bool get _skipTypeProfileStep =>
+      RegisterCatalog.skipsTypeProfileStep(_vendorType);
 
-  /// Bloggers / instructors skip Type profile (social lives on Identity).
-  int get _wizardTotal => _followersOnlyType ? 5 : 6;
+  /// Profile-less types skip this step during vendor registration.
+  int get _wizardTotal => _skipTypeProfileStep ? 5 : 6;
 
   int get _wizardStep {
-    if (!_followersOnlyType) {
+    if (!_skipTypeProfileStep) {
       return _step;
     }
     if (_step <= 0) {
@@ -153,14 +155,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   String get _wizardTitle {
-    if (_step == 1 && !_followersOnlyType) {
+    if (_step == 1 && !_skipTypeProfileStep) {
       return _spec.profileTitle;
     }
     return _titles[_step.clamp(0, _titles.length - 1)];
   }
 
   String get _wizardSubtitle {
-    if (_step == 1 && !_followersOnlyType) {
+    if (_step == 1 && !_skipTypeProfileStep) {
       return _spec.profileDescription;
     }
     return _subtitles[_step.clamp(0, _subtitles.length - 1)];
@@ -716,12 +718,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         setState(() => _error = error);
         return;
       }
-      // Bloggers / instructors: skip Type profile — social links live on Identity.
-      setState(() => _step = _followersOnlyType ? 2 : 1);
+      setState(() => _step = _skipTypeProfileStep ? 2 : 1);
       return;
     }
     if (_step == 1) {
-      if (_followersOnlyType) {
+      if (_skipTypeProfileStep) {
         setState(() => _step = 2);
         return;
       }
@@ -1173,7 +1174,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           Navigator.of(context).maybePop();
           return;
         }
-        if (_step == 2 && _followersOnlyType) {
+        if (_step == 2 && _skipTypeProfileStep) {
           setState(() => _step = 0);
           return;
         }

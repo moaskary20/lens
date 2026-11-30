@@ -21,6 +21,7 @@ import 'package:lens/features/profile/payment_methods_page.dart';
 import 'package:lens/features/profile/policies_page.dart';
 import 'package:lens/features/profile/report_issue_page.dart';
 import 'package:lens/features/profile/wallet_page.dart';
+import 'package:lens/features/shell/app_shell.dart';
 import 'package:lens/features/shell/placeholder_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -315,6 +316,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: LoginView(
             bootstrap: bootstrap,
             onSuccess: () => Navigator.of(routeContext).pop(),
+            onGuest: () => AppShell.openTab(routeContext, 0),
           ),
         ),
       ),

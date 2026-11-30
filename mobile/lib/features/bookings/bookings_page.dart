@@ -23,12 +23,14 @@ class BookingsPage extends StatefulWidget {
     super.key,
     required this.home,
     this.onBack,
+    this.onGuest,
     this.asRoute = false,
     this.onOpenMenu,
   });
 
   final HomeData home;
   final VoidCallback? onBack;
+  final VoidCallback? onGuest;
   final bool asRoute;
   final VoidCallback? onOpenMenu;
 
@@ -117,7 +119,10 @@ class _BookingsPageState extends State<BookingsPage> {
   @override
   Widget build(BuildContext context) {
     if (SessionStore.instance.isGuest && !widget.asRoute) {
-      return LoginView(bootstrap: widget.home.registerCatalog);
+      return LoginView(
+        bootstrap: widget.home.registerCatalog,
+        onGuest: widget.onGuest ?? widget.onBack,
+      );
     }
     if (SessionStore.instance.isGuest || SessionStore.instance.isClient) {
       return _ClientBookings(

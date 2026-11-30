@@ -25,6 +25,8 @@ class VendorChatPage extends StatefulWidget {
     this.status = 'Confirmed',
     this.bookingId,
     this.clientId,
+    this.phone,
+    this.whatsapp,
   });
 
   final VendorCard vendor;
@@ -35,6 +37,8 @@ class VendorChatPage extends StatefulWidget {
   final String status;
   final int? bookingId;
   final int? clientId;
+  final String? phone;
+  final String? whatsapp;
 
   @override
   State<VendorChatPage> createState() => _VendorChatPageState();
@@ -121,7 +125,17 @@ class _VendorChatPageState extends State<VendorChatPage> {
 
   List<String> get _shots => VendorPhotos.shots(vendor.vendorType, vendor.id);
 
-  String get _phone => '010${vendor.id.toString().padLeft(8, '0')}';
+  String get _phone {
+    final phone = widget.phone?.trim();
+    return phone?.isNotEmpty == true
+        ? phone!
+        : '010${vendor.id.toString().padLeft(8, '0')}';
+  }
+
+  String get _whatsapp {
+    final whatsapp = widget.whatsapp?.trim();
+    return whatsapp?.isNotEmpty == true ? whatsapp! : _phone;
+  }
 
   @override
   void initState() {
@@ -527,9 +541,9 @@ class _VendorChatPageState extends State<VendorChatPage> {
   }
 
   Future<void> _whatsAppVendor() async {
-    final opened = await ContactLaunch.open(ContactLaunch.whatsapp(_phone));
+    final opened = await ContactLaunch.open(ContactLaunch.whatsapp(_whatsapp));
     if (!opened && mounted) {
-      _toast('WhatsApp $_phone');
+      _toast('WhatsApp $_whatsapp');
     }
   }
 

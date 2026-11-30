@@ -12,12 +12,14 @@ class FavoriteHeart extends StatelessWidget {
     this.size = 18,
     this.circle = false,
     this.color,
+    this.onGuest,
   });
 
   final VendorCard vendor;
   final double size;
   final bool circle;
   final Color? color;
+  final VoidCallback? onGuest;
 
   Future<void> _onTap(BuildContext context) async {
     if (SessionStore.instance.isGuest) {
@@ -67,6 +69,7 @@ class FavoriteHeart extends StatelessWidget {
             children: [
               LoginView(
                 onSuccess: () => Navigator.of(routeContext).pop(),
+                onGuest: onGuest ?? () => Navigator.of(routeContext).pop(),
               ),
               SafeArea(
                 child: IconButton(
