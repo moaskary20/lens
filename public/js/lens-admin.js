@@ -116,6 +116,104 @@
         });
     };
 
+    const imageExtensions = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+    let imageDialog;
+    let previewImage;
+
+    const openImagePreview = (url) => {
+        if (!imageDialog) {
+            imageDialog = document.createElement('dialog');
+            imageDialog.className = 'lens-image-preview';
+            imageDialog.setAttribute('aria-label', 'Image preview');
+
+            const frame = document.createElement('div');
+            frame.className = 'lens-image-preview__frame';
+
+            const close = document.createElement('button');
+            close.className = 'lens-image-preview__close';
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Close image preview');
+            close.textContent = '×';
+            close.addEventListener('click', () => imageDialog.close());
+
+            previewImage = document.createElement('img');
+            previewImage.className = 'lens-image-preview__image';
+            previewImage.alt = 'Image preview';
+
+            frame.append(close, previewImage);
+            imageDialog.append(frame);
+            imageDialog.addEventListener('click', (event) => {
+                if (event.target === imageDialog) {
+                    imageDialog.close();
+                }
+            });
+            imageDialog.addEventListener('close', () => {
+                previewImage.removeAttribute('src');
+            });
+            document.body.append(imageDialog);
+        }
+
+        previewImage.src = url;
+        imageDialog.showModal();
+    };
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const clickedPreview = event.target.closest(
+            '.filepond--image-preview-wrapper, .filepond--image-preview',
+        );
+        const fileItem = event.target.closest('.filepond--item');
+        const preview =
+            clickedPreview ??
+            fileItem?.querySelector(
+                '.filepond--image-preview-wrapper, .filepond--image-preview',
+            );
+        const anchor =
+            event.target.closest('a[href]') ??
+            (clickedPreview
+                ? fileItem?.querySelector('a.filepond--open-icon[href]')
+                : null);
+
+        if (anchor?.hasAttribute('download') || anchor?.matches('.filepond--download-icon')) {
+            return;
+        }
+
+        let isImage = Boolean(
+            anchor?.querySelector('img') ||
+                (anchor?.matches('.filepond--open-icon') && preview),
+        ) || Boolean(clickedPreview);
+        let url = anchor?.href;
+        if (!isImage) {
+            try {
+                const path = new URL(url, window.location.href).pathname;
+                isImage = imageExtensions.test(path);
+            } catch (_) {
+                if (!preview) {
+                    return;
+                }
+            }
+        }
+        if (!url && preview) {
+            const image = preview.matches('img')
+                ? preview
+                : preview.querySelector('img');
+            url = image?.currentSrc || image?.src;
+        }
+        if (!isImage) {
+            return;
+        }
+        if (!url) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        openImagePreview(url);
+    }, true);
+
     const boot = () => {
         decorate();
         initAos();

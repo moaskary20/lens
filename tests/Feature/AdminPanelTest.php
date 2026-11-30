@@ -52,6 +52,7 @@ class AdminPanelTest extends TestCase
         $response->assertSee('lens/animate.min.css', false);
         $response->assertSee('lens/aos.js', false);
         $response->assertSee('lens/anime.min.js', false);
+        $response->assertSee('js/lens-admin.js?v=', false);
         $response->assertSee('class="fi dark"', false);
         $response->assertDontSee('fi-theme-switcher', false);
         $response->assertSee("localStorage.setItem('theme', 'dark')", false);
