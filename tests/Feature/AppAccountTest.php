@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\ClientResource\Pages\EditClient;
+use App\Filament\Resources\ClientResource\Pages\ListClients;
 use App\Models\City;
 use App\Models\User;
 use App\Models\UserAddress;
@@ -161,6 +162,7 @@ class AppAccountTest extends TestCase
 
         $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
         $this->assertNotNull($client->avatar);
+        Storage::disk('public')->assertExists($client->avatar);
         $this->assertSame('ar', $client->locale);
         $this->assertSame((int) $giza->id, (int) $client->city_id);
         $this->assertSame('ar', $client->app_settings['language'] ?? null);
@@ -170,6 +172,10 @@ class AppAccountTest extends TestCase
             ->assertOk()
             ->assertSee('Nora Adel')
             ->assertSee('01511112233');
+
+        Livewire::actingAs(User::query()->where('email', 'admin@lens.app')->firstOrFail())
+            ->test(ListClients::class)
+            ->assertSee(Storage::disk('public')->url($client->avatar), false);
     }
 
     public function test_client_needs_current_password_to_change_it(): void

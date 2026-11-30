@@ -102,7 +102,7 @@ class ClientResource extends Resource
     {
         return $table
             ->columns([
-                ImageColumn::make('avatar')->label('')->circular(),
+                ImageColumn::make('avatar')->label('')->circular()->disk('public'),
                 TextColumn::make('name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('email')->label('Email')->searchable(),
                 TextColumn::make('phone')->label('Phone')->searchable(),
