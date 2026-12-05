@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
@@ -30,6 +31,7 @@ class VendorRegisterPage extends StatefulWidget {
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onSuccess;
   final bool editing;
+
   /// 0 Identity · 1 Type profile · 2 Previous projects · 3 Pricing · 4 Calendar · 5 Bank
   final int initialStep;
 
@@ -38,7 +40,14 @@ class VendorRegisterPage extends StatefulWidget {
 }
 
 class _VendorRegisterPageState extends State<VendorRegisterPage> {
-  static const _titles = ['Identity', 'Type profile', 'Previous projects', 'Pricing', 'Calendar', 'Bank & payouts'];
+  static const _titles = [
+    'Identity',
+    'Type profile',
+    'Previous projects',
+    'Pricing',
+    'Calendar',
+    'Bank & payouts',
+  ];
   static const _subtitles = [
     'Account, vendor type, and identity fields from Create Vendor.',
     'Choosing a vendor type loads the matching profile fields.',
@@ -136,7 +145,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   bool get _editing => widget.editing;
 
-  bool get _followersOnlyType => RegisterCatalog.isFollowersOnlyType(_vendorType);
+  bool get _followersOnlyType =>
+      RegisterCatalog.isFollowersOnlyType(_vendorType);
+  bool get _isStudio => _vendorType == 'studio';
+  bool get _isVoiceOverType => _vendorType == 'voice';
+  String get _projectsStepTitle =>
+      _isStudio ? 'Previous locations' : 'Previous projects';
+  String get _addProjectLabel =>
+      _isStudio ? 'Add previous Location' : 'Add previous project';
   bool get _skipTypeProfileStep =>
       RegisterCatalog.skipsTypeProfileStep(_vendorType);
 
@@ -158,12 +174,18 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 1 && !_skipTypeProfileStep) {
       return _spec.profileTitle;
     }
+    if (_step == 2) {
+      return _projectsStepTitle;
+    }
     return _titles[_step.clamp(0, _titles.length - 1)];
   }
 
   String get _wizardSubtitle {
     if (_step == 1 && !_skipTypeProfileStep) {
       return _spec.profileDescription;
+    }
+    if (_step == 2 && _isStudio) {
+      return 'Add photos of your previous studio locations.';
     }
     return _subtitles[_step.clamp(0, _subtitles.length - 1)];
   }
@@ -183,10 +205,31 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   @override
   void dispose() {
     for (final controller in [
-      _name, _email, _password, _phone, _displayName, _yearsExperience, _bio, _whatsapp,
-      _instagram, _instagramFollowers, _tiktok, _tiktokFollowers, _facebook, _facebookFollowers,
-      _address, _holder, _accountNumber, _iban, _swift, _branch, _branchCode, _walletPhone,
-      _paypalEmail, _paypalName, _transferNotes,
+      _name,
+      _email,
+      _password,
+      _phone,
+      _displayName,
+      _yearsExperience,
+      _bio,
+      _whatsapp,
+      _instagram,
+      _instagramFollowers,
+      _tiktok,
+      _tiktokFollowers,
+      _facebook,
+      _facebookFollowers,
+      _address,
+      _holder,
+      _accountNumber,
+      _iban,
+      _swift,
+      _branch,
+      _branchCode,
+      _walletPhone,
+      _paypalEmail,
+      _paypalName,
+      _transferNotes,
     ]) {
       controller.dispose();
     }
@@ -202,11 +245,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     super.dispose();
   }
 
-  TextEditingController _text(String key) => _texts.putIfAbsent(key, TextEditingController.new);
+  TextEditingController _text(String key) =>
+      _texts.putIfAbsent(key, TextEditingController.new);
 
   List<String> _list(String key) => _lists.putIfAbsent(key, () => <String>[]);
 
-  bool get _live => LensConfig.useNetwork && SessionStore.instance.account != null;
+  bool get _live =>
+      LensConfig.useNetwork && SessionStore.instance.account != null;
 
   void _hydrateFromSession() {
     final account = SessionStore.instance.account;
@@ -243,9 +288,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   void _hydrateDemoVendor() {
     _vendorType = 'photographer';
-    _displayName.text = SessionStore.instance.account?.vendorName ?? 'Fahad Studio Light';
+    _displayName.text =
+        SessionStore.instance.account?.vendorName ?? 'Fahad Studio Light';
     _yearsExperience.text = '8';
-    _bio.text = 'Product and wedding photography with portrait lenses and strobe lighting.';
+    _bio.text =
+        'Product and wedding photography with portrait lenses and strobe lighting.';
     _whatsapp.text = _phone.text;
     _instagram.text = 'https://instagram.com/fahadstudiolight';
     _instagramFollowers.text = '128000';
@@ -256,8 +303,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _address.text = 'Zamalek, Cairo';
     _latitude = 30.0626;
     _longitude = 31.2197;
-    _coverImageUrl = 'https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?auto=format&fit=crop&w=1400&h=900&q=80';
-    _nationalIdUrl = 'https://images.unsplash.com/photo-1589330694653-beb37556d8e1?auto=format&fit=crop&w=800&h=500&q=80';
+    _coverImageUrl =
+        'https://images.unsplash.com/photo-1539650116574-75c0c6d73f6e?auto=format&fit=crop&w=1400&h=900&q=80';
+    _nationalIdUrl =
+        'https://images.unsplash.com/photo-1589330694653-beb37556d8e1?auto=format&fit=crop&w=800&h=500&q=80';
     _profilePhotoUrl = SessionStore.instance.account?.avatarUrl;
     _dob = DateTime(1992, 4, 18);
     _payoutMethod = 'bank';
@@ -282,7 +331,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _email.text = payload['email']?.toString() ?? _email.text;
     _phone.text = payload['phone']?.toString() ?? _phone.text;
     _cityId = payload['city_id']?.toString() ?? _cityId;
-    final vendor = Map<String, dynamic>.from((payload['vendor'] as Map?) ?? const {});
+    final vendor = Map<String, dynamic>.from(
+      (payload['vendor'] as Map?) ?? const {},
+    );
     if (vendor.isEmpty) {
       return;
     }
@@ -324,7 +375,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _pricingModelId = vendor['pricing_model_id']?.toString();
     _lists['specialties'] = _stringList(vendor['specialties']);
     _lists['delivery_formats'] = _stringList(vendor['delivery_formats']);
-    final extras = Map<String, dynamic>.from((vendor['extras'] as Map?) ?? const {});
+    final extras = Map<String, dynamic>.from(
+      (vendor['extras'] as Map?) ?? const {},
+    );
     extras.forEach((key, value) {
       if (key == 'prices' && value is Map) {
         value.forEach((priceKey, priceValue) {
@@ -358,23 +411,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _projects
       ..clear()
       ..addAll(
-        (vendor['projects'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map((item) => _ProjectDraft.fromJson(Map<String, dynamic>.from(item))),
+        (vendor['projects'] as List<dynamic>? ?? const []).whereType<Map>().map(
+          (item) => _ProjectDraft.fromJson(Map<String, dynamic>.from(item)),
+        ),
       );
     for (final slot in _slots) {
       slot.dispose();
     }
-    final availabilityMaps = (vendor['availabilities'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
+    final availabilityMaps =
+        (vendor['availabilities'] as List<dynamic>? ?? const [])
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
     _slots
       ..clear()
       ..addAll(
-        availabilityMaps
-            .map(_SlotDraft.fromJson)
-            .where((slot) => slot.locked),
+        availabilityMaps.map(_SlotDraft.fromJson).where((slot) => slot.locked),
       );
     _hydrateWeekDaysFromAvailabilities(availabilityMaps);
     final models = _spec.resolvedModels;
@@ -398,7 +450,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   List<String> _stringList(Object? raw) {
-    return (raw as List<dynamic>? ?? const []).map((item) => item.toString()).where((item) => item.isNotEmpty).toList();
+    return (raw as List<dynamic>? ?? const [])
+        .map((item) => item.toString())
+        .where((item) => item.isNotEmpty)
+        .toList();
   }
 
   double? _asDouble(Object? raw) {
@@ -427,10 +482,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_displayName.text.trim().isEmpty) {
       _displayName.text = _name.text.trim();
     }
-    if (_profilePhoto == null && (_profilePhotoUrl == null || _profilePhotoUrl!.trim().isEmpty)) {
+    if (_profilePhoto == null &&
+        (_profilePhotoUrl == null || _profilePhotoUrl!.trim().isEmpty)) {
       return 'Add your personal photo.';
     }
-    if (_nationalId == null && (_nationalIdUrl == null || _nationalIdUrl!.trim().isEmpty)) {
+    if (_nationalId == null &&
+        (_nationalIdUrl == null || _nationalIdUrl!.trim().isEmpty)) {
       return 'Upload your national ID card.';
     }
     if (_dob == null) {
@@ -456,17 +513,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (_tiktok.text.trim().isEmpty || _tiktokFollowers.text.trim().isEmpty) {
         return 'Enter your TikTok link and followers count.';
       }
-      if (_facebook.text.trim().isEmpty || _facebookFollowers.text.trim().isEmpty) {
+      if (_facebook.text.trim().isEmpty ||
+          _facebookFollowers.text.trim().isEmpty) {
         return 'Enter your Facebook link and followers count.';
       }
     }
     if (_cityId == null || _cityId!.isEmpty) {
       return 'Choose your home governorate.';
     }
-    if (_address.text.trim().isEmpty || _latitude == null || _longitude == null) {
-      return 'Pin your map address.';
+    if (_address.text.trim().isEmpty &&
+        (_latitude == null || _longitude == null)) {
+      return 'Enter your address or pin it on the map.';
     }
-    if (_coverImage == null && (_coverImageUrl == null || _coverImageUrl!.trim().isEmpty)) {
+    if (_coverImage == null &&
+        (_coverImageUrl == null || _coverImageUrl!.trim().isEmpty)) {
       return 'Add a cover image.';
     }
     return null;
@@ -514,12 +574,16 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   String? _projectsError() {
-    final filled = _projects.where((project) => project.title.text.trim().isNotEmpty).toList();
+    final filled = _projects
+        .where((project) => project.title.text.trim().isNotEmpty)
+        .toList();
     if (filled.isEmpty) {
       return 'Add at least one previous project.';
     }
     for (final project in filled) {
-      if (project.files.isEmpty && project.ids.isEmpty && project.existing.isEmpty) {
+      if (project.files.isEmpty &&
+          project.ids.isEmpty &&
+          project.existing.isEmpty) {
         return 'Upload media for project “${project.title.text.trim()}”.';
       }
     }
@@ -534,7 +598,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (day.windows.isEmpty) {
         return '${day.full}: add at least one From → To window.';
       }
-      final sorted = [...day.windows]..sort((a, b) => _minutes(a.start).compareTo(_minutes(b.start)));
+      final sorted = [...day.windows]
+        ..sort((a, b) => _minutes(a.start).compareTo(_minutes(b.start)));
       var prevEnd = -1;
       for (final window in sorted) {
         if (_minutes(window.end) <= _minutes(window.start)) {
@@ -569,14 +634,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     });
     final seen = <String>{};
     for (final row in openRows) {
-      final start = DateTime.tryParse(row['starts_at']?.toString() ?? '')?.toLocal();
-      final end = DateTime.tryParse(row['ends_at']?.toString() ?? '')?.toLocal();
+      final start = DateTime.tryParse(
+        row['starts_at']?.toString() ?? '',
+      )?.toLocal();
+      final end = DateTime.tryParse(
+        row['ends_at']?.toString() ?? '',
+      )?.toLocal();
       if (start == null || end == null) {
         continue;
       }
-      final jsWeekday = start.weekday % 7; // Dart Mon=1..Sun=7 → JS Sun=0..Sat=6
-      final startId = '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
-      final endId = '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+      final jsWeekday =
+          start.weekday % 7; // Dart Mon=1..Sun=7 → JS Sun=0..Sat=6
+      final startId =
+          '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+      final endId =
+          '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
       final key = '$jsWeekday-$startId-$endId';
       if (!seen.add(key)) {
         continue;
@@ -596,7 +668,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (day.windows.isEmpty) {
         day.windows.add(_TimeWindow(start: '10:00', end: '18:00'));
       } else {
-        day.windows.sort((a, b) => _minutes(a.start).compareTo(_minutes(b.start)));
+        day.windows.sort(
+          (a, b) => _minutes(a.start).compareTo(_minutes(b.start)),
+        );
       }
     }
   }
@@ -622,7 +696,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         if (!day.open) {
           continue;
         }
-        final dartWeekday = day.jsWeekday == 0 ? DateTime.sunday : day.jsWeekday;
+        final dartWeekday = day.jsWeekday == 0
+            ? DateTime.sunday
+            : day.jsWeekday;
         final delta = (dartWeekday - today.weekday + 7) % 7;
         final date = today.add(Duration(days: delta + (week * 7)));
         for (final window in day.windows) {
@@ -706,6 +782,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return null;
   }
 
+  void _goBack() {
+    if (_busy) {
+      return;
+    }
+    if (_step == 0) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    if (_step == 2 && _skipTypeProfileStep) {
+      setState(() => _step = 0);
+      return;
+    }
+    setState(() => _step -= 1);
+  }
+
   Future<void> _continue() async {
     setState(() => _error = null);
     if (_editing) {
@@ -782,7 +873,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''));
+      setState(
+        () => _error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', ''),
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -823,15 +919,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
 
     setState(() => _busy = true);
-    final next = (SessionStore.instance.account ??
-            SessionAccount(name: _name.text.trim(), email: _email.text.trim(), role: 'vendor'))
-        .copyWith(
-      name: _name.text.trim(),
-      email: _email.text.trim(),
-      phone: EgyptPhone.digits(_phone.text),
-      vendorName: _displayName.text.trim(),
-      cityId: int.tryParse(_cityId ?? ''),
-    );
+    final next =
+        (SessionStore.instance.account ??
+                SessionAccount(
+                  name: _name.text.trim(),
+                  email: _email.text.trim(),
+                  role: 'vendor',
+                ))
+            .copyWith(
+              name: _name.text.trim(),
+              email: _email.text.trim(),
+              phone: EgyptPhone.digits(_phone.text),
+              vendorName: _displayName.text.trim(),
+              cityId: int.tryParse(_cityId ?? ''),
+            );
     try {
       if (_live) {
         final body = {
@@ -847,27 +948,41 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         final payload = files.isEmpty
             ? await _api.postJson('/app/account/profile', body)
             : await _api.postForm('/app/account/profile', body, files: files);
-        final vendor = payload['vendor'] is Map ? Map<String, dynamic>.from(payload['vendor'] as Map) : null;
+        final vendor = payload['vendor'] is Map
+            ? Map<String, dynamic>.from(payload['vendor'] as Map)
+            : null;
         final avatar = payload['avatar']?.toString();
         final vendorPhoto = vendor?['profile_photo']?.toString();
         final vendorNid = vendor?['national_id_image']?.toString();
         final vendorCover = vendor?['cover_image']?.toString();
         if (sentNid && (vendorNid == null || vendorNid.trim().isEmpty)) {
-          throw Exception('National ID card did not save. Try a smaller JPG/PNG and save again.');
+          throw Exception(
+            'National ID card did not save. Try a smaller JPG/PNG and save again.',
+          );
         }
         if (sentCover && (vendorCover == null || vendorCover.trim().isEmpty)) {
-          throw Exception('Cover image did not save. Try a smaller JPG/PNG and save again.');
+          throw Exception(
+            'Cover image did not save. Try a smaller JPG/PNG and save again.',
+          );
         }
-        if (sentProfile && (vendorPhoto == null || vendorPhoto.trim().isEmpty) && (avatar == null || avatar.trim().isEmpty)) {
-          throw Exception('Personal photo did not save. Try a smaller JPG/PNG and save again.');
+        if (sentProfile &&
+            (vendorPhoto == null || vendorPhoto.trim().isEmpty) &&
+            (avatar == null || avatar.trim().isEmpty)) {
+          throw Exception(
+            'Personal photo did not save. Try a smaller JPG/PNG and save again.',
+          );
         }
-        SessionStore.instance.applyAccount(SessionAccount.fromJson(payload).copyWith(
-          vendorId: next.vendorId,
-          vendorName: payload['vendor_name']?.toString() ?? next.vendorName,
-          avatarUrl: (avatar != null && avatar.isNotEmpty)
-              ? avatar
-              : (vendorPhoto != null && vendorPhoto.isNotEmpty ? vendorPhoto : next.avatarUrl),
-        ));
+        SessionStore.instance.applyAccount(
+          SessionAccount.fromJson(payload).copyWith(
+            vendorId: next.vendorId,
+            vendorName: payload['vendor_name']?.toString() ?? next.vendorName,
+            avatarUrl: (avatar != null && avatar.isNotEmpty)
+                ? avatar
+                : (vendorPhoto != null && vendorPhoto.isNotEmpty
+                      ? vendorPhoto
+                      : next.avatarUrl),
+          ),
+        );
         if (vendorPhoto != null && vendorPhoto.isNotEmpty) {
           _profilePhotoUrl = vendorPhoto;
           _profilePhoto = null;
@@ -881,21 +996,32 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           _coverImage = null;
         }
       } else {
-        SessionStore.instance.applyAccount(next.copyWith(
-          avatarUrl: _profilePhoto?.path ?? _profilePhotoUrl ?? next.avatarUrl,
-        ));
+        SessionStore.instance.applyAccount(
+          next.copyWith(
+            avatarUrl:
+                _profilePhoto?.path ?? _profilePhotoUrl ?? next.avatarUrl,
+          ),
+        );
       }
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile updated'), backgroundColor: Color(0xFF24140E)),
+        const SnackBar(
+          content: Text('Profile updated'),
+          backgroundColor: Color(0xFF24140E),
+        ),
       );
       if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''));
+      setState(
+        () => _error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', ''),
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -907,7 +1033,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     final extras = <String, dynamic>{};
     final prices = <String, dynamic>{};
     final body = <String, dynamic>{
-      if (_selectedPricing != null && int.tryParse(_selectedPricing!.id) != null) 'pricing_model_id': int.parse(_selectedPricing!.id),
+      if (_selectedPricing != null &&
+          int.tryParse(_selectedPricing!.id) != null)
+        'pricing_model_id': int.parse(_selectedPricing!.id),
       'phone': EgyptPhone.digits(_phone.text),
       'vendor_type': _vendorType,
       'display_name': _displayName.text.trim(),
@@ -928,7 +1056,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       'address': _address.text.trim(),
       if (_latitude != null) 'latitude': _latitude,
       if (_longitude != null) 'longitude': _longitude,
-      if (_cityId != null && int.tryParse(_cityId!) != null) 'city_id': int.parse(_cityId!),
+      if (_cityId != null && int.tryParse(_cityId!) != null)
+        'city_id': int.parse(_cityId!),
       'payout_method': _payoutMethod,
       'bank_name': _bankName,
       'bank_account_type': _accountType,
@@ -951,11 +1080,16 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             {
               'ids': project.ids,
               if (project.coverId != null) 'cover_id': project.coverId,
-              'type': project.type == 'video' ? 'video' : 'image',
+              'type': project.type == 'audio'
+                  ? 'audio'
+                  : (project.type == 'video' ? 'video' : 'image'),
               'title': project.title.text.trim(),
-              if ((project.location ?? '').trim().isNotEmpty) 'location': project.location!.trim(),
+              if ((project.location ?? '').trim().isNotEmpty)
+                'location': project.location!.trim(),
               'completed_on': '',
-              'external_url': project.type == 'video' ? project.url.text.trim() : '',
+              'external_url': project.type == 'video'
+                  ? project.url.text.trim()
+                  : '',
               'description': '',
               'is_featured': project.featured,
             },
@@ -975,9 +1109,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           body['delivery_formats'] = values;
         } else if (field.key.startsWith('extras.')) {
           extras[field.key.substring(7)] =
-              (field.type == 'select' || field.type == 'choice') && values.isNotEmpty
-                  ? values.first
-                  : values;
+              (field.type == 'select' || field.type == 'choice') &&
+                  values.isNotEmpty
+              ? values.first
+              : values;
         }
         continue;
       }
@@ -1019,18 +1154,24 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       // fromBytes + explicit jpeg avoids Android content-URI / mime issues that
       // made National ID + Cover silently miss Laravel's hasFile() check.
       final name = file.name.trim();
-      final filename = name.toLowerCase().endsWith('.jpg') ||
+      final filename =
+          name.toLowerCase().endsWith('.jpg') ||
               name.toLowerCase().endsWith('.jpeg') ||
               name.toLowerCase().endsWith('.png') ||
               name.toLowerCase().endsWith('.webp')
           ? name
           : '$field.jpg';
-      files.add(http.MultipartFile.fromBytes(
-        field,
-        bytes,
-        filename: filename,
-        contentType: MediaType('image', filename.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'),
-      ));
+      files.add(
+        http.MultipartFile.fromBytes(
+          field,
+          bytes,
+          filename: filename,
+          contentType: MediaType(
+            'image',
+            filename.toLowerCase().endsWith('.png') ? 'png' : 'jpeg',
+          ),
+        ),
+      );
     }
 
     await add('profile_photo', _profilePhoto);
@@ -1051,27 +1192,35 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         final bytes = await cover.readAsBytes();
         if (bytes.isNotEmpty) {
           final name = cover.name.trim();
-          final filename = name.toLowerCase().endsWith('.jpg') ||
+          final filename =
+              name.toLowerCase().endsWith('.jpg') ||
                   name.toLowerCase().endsWith('.jpeg') ||
                   name.toLowerCase().endsWith('.png') ||
                   name.toLowerCase().endsWith('.webp')
               ? name
               : 'project_cover_$payloadIndex.jpg';
-          files.add(http.MultipartFile.fromBytes(
-            'projects[$payloadIndex][cover]',
-            bytes,
-            filename: filename,
-            contentType: MediaType('image', filename.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'),
-          ));
+          files.add(
+            http.MultipartFile.fromBytes(
+              'projects[$payloadIndex][cover]',
+              bytes,
+              filename: filename,
+              contentType: MediaType(
+                'image',
+                filename.toLowerCase().endsWith('.png') ? 'png' : 'jpeg',
+              ),
+            ),
+          );
         }
       }
       for (var order = 0; order < project.files.length; order++) {
         final file = project.files[order];
-        files.add(http.MultipartFile.fromBytes(
-          'projects[$payloadIndex][files][$order]',
-          await file.readAsBytes(),
-          filename: file.name,
-        ));
+        files.add(
+          http.MultipartFile.fromBytes(
+            'projects[$payloadIndex][files][$order]',
+            await file.readAsBytes(),
+            filename: file.name,
+          ),
+        );
       }
       payloadIndex += 1;
     }
@@ -1082,7 +1231,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   Widget build(BuildContext context) {
     if (_editing) {
       final editTitles = _followersOnlyType
-          ? const ['Identity', 'Previous projects', 'Pricing', 'Calendar', 'Bank & payouts']
+          ? const [
+              'Identity',
+              'Previous projects',
+              'Pricing',
+              'Calendar',
+              'Bank & payouts',
+            ]
           : _titles;
       final editViews = _followersOnlyType
           ? [
@@ -1106,7 +1261,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           title: 'Edit Profile',
           action: TextButton(
             onPressed: _busy ? null : _continue,
-            child: Text(_busy ? 'Saving' : 'Save', style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+            child: Text(
+              _busy ? 'Saving' : 'Save',
+              style: const TextStyle(
+                color: LensColors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           child: Column(
             children: [
@@ -1116,7 +1277,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   _followersOnlyType
                       ? 'Same Identity, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page. Social links live on Identity.'
                       : 'Same Identity, Type profile, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page.',
-                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
+                  style: const TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
                 ),
               ),
               TabBar(
@@ -1128,14 +1293,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 dividerColor: const Color(0xFF2A2A2E),
                 tabs: [for (final title in editTitles) Tab(text: title)],
               ),
-              if (_loading) const LinearProgressIndicator(color: LensColors.primary, minHeight: 2),
-              Expanded(
-                child: TabBarView(children: editViews),
-              ),
+              if (_loading)
+                const LinearProgressIndicator(
+                  color: LensColors.primary,
+                  minHeight: 2,
+                ),
+              Expanded(child: TabBarView(children: editViews)),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(
+                      color: Color(0xFFFF6B6B),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -1147,13 +1320,28 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                     style: FilledButton.styleFrom(
                       backgroundColor: LensColors.primary,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: LensColors.primary.withValues(alpha: 0.5),
+                      disabledBackgroundColor: LensColors.primary.withValues(
+                        alpha: 0.5,
+                      ),
                       elevation: 0,
                       shape: const StadiumBorder(),
                     ),
                     child: _busy
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Save changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save changes',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -1162,33 +1350,32 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         ),
       );
     }
-    return RegisterScaffold(
-      title: _wizardTitle,
-      subtitle: _wizardSubtitle,
-      step: _wizardStep,
-      total: _wizardTotal,
-      busy: _busy,
-      error: _error,
-      onBack: () {
-        if (_step == 0) {
-          Navigator.of(context).maybePop();
+    return PopScope<void>(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || _step == 0) {
           return;
         }
-        if (_step == 2 && _skipTypeProfileStep) {
-          setState(() => _step = 0);
-          return;
-        }
-        setState(() => _step -= 1);
+        _goBack();
       },
-      onContinue: _continue,
-      child: switch (_step) {
-        0 => _identity(),
-        1 => _typeProfile(),
-        2 => _projectsStep(),
-        3 => _pricing(),
-        4 => _calendarStep(),
-        _ => _payout(),
-      },
+      child: RegisterScaffold(
+        title: _wizardTitle,
+        subtitle: _wizardSubtitle,
+        step: _wizardStep,
+        total: _wizardTotal,
+        busy: _busy,
+        error: _error,
+        onBack: _goBack,
+        onContinue: _continue,
+        child: switch (_step) {
+          0 => _identity(),
+          1 => _typeProfile(),
+          2 => _projectsStep(),
+          3 => _pricing(),
+          4 => _calendarStep(),
+          _ => _payout(),
+        },
+      ),
     );
   }
 
@@ -1217,9 +1404,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700)),
+        Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 8),
-        RegisterField(controller: link, hint: linkHint, icon: icon, keyboard: TextInputType.url),
+        RegisterField(
+          controller: link,
+          hint: linkHint,
+          icon: icon,
+          keyboard: TextInputType.url,
+        ),
         const SizedBox(height: 8),
         RegisterField(
           controller: followers,
@@ -1237,11 +1435,24 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RegisterField(controller: _name, hint: 'Full name *', icon: Icons.person_outline_rounded),
+        RegisterField(
+          controller: _name,
+          hint: 'Full name *',
+          icon: Icons.person_outline_rounded,
+        ),
         const SizedBox(height: 12),
-        RegisterField(controller: _displayName, hint: 'Nickname *', icon: Icons.badge_outlined),
+        RegisterField(
+          controller: _displayName,
+          hint: 'Nickname *',
+          icon: Icons.badge_outlined,
+        ),
         const SizedBox(height: 12),
-        RegisterField(controller: _email, hint: 'Email *', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress),
+        RegisterField(
+          controller: _email,
+          hint: 'Email *',
+          icon: Icons.mail_outline_rounded,
+          keyboard: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 12),
         RegisterField(
           controller: _phone,
@@ -1269,16 +1480,31 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             secret: _hidePassword,
             suffix: IconButton(
               onPressed: () => setState(() => _hidePassword = !_hidePassword),
-              icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF8E8B84)),
+              icon: Icon(
+                _hidePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: const Color(0xFF8E8B84),
+              ),
             ),
           ),
         ],
         const SizedBox(height: 18),
-        const Text('Vendor type *', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+        const Text(
+          'Vendor type *',
+          style: TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
         const Text(
           'Choosing a type loads the matching Type profile — the same filter-screen fields clients use in the app.',
-          style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+          style: TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 13,
+            height: 1.35,
+          ),
         ),
         const SizedBox(height: 8),
         RegisterDropdown(
@@ -1294,12 +1520,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         const SizedBox(height: 18),
         const Text(
           'Instagram *',
-          style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 6),
         const Text(
           'Used for admin review only — not shown on your public vendor profile.',
-          style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+          style: TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 13,
+            height: 1.35,
+          ),
         ),
         const SizedBox(height: 10),
         RegisterField(
@@ -1312,12 +1545,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           const SizedBox(height: 18),
           const Text(
             'Social reach *',
-            style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
             'Add Instagram followers plus TikTok and Facebook links with counts.',
-            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+            style: TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 13,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: 12),
           RegisterField(
@@ -1376,7 +1616,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         _dateField(),
         if (_dob != null) ...[
           const SizedBox(height: 8),
-          Text('Age ${_ageYears()} years', style: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600)),
+          Text(
+            'Age ${_ageYears()} years',
+            style: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
         const SizedBox(height: 12),
         RegisterField(
@@ -1397,6 +1643,24 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           onChanged: (value) => setState(() => _cityId = value),
         ),
         const SizedBox(height: 12),
+        RegisterField(
+          controller: _address,
+          hint: 'Address *',
+          icon: Icons.location_on_outlined,
+          maxLines: 2,
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: Text(
+              'OR',
+              style: TextStyle(
+                color: Color(0xFF8E8B84),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
         _mapAddressTile(),
       ],
     );
@@ -1415,7 +1679,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         children: [
           Text(
             'Social reach',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
           ),
           SizedBox(height: 10),
           Text(
@@ -1429,14 +1697,24 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final field in _spec.fields) ...[
-          Text('${field.label} *', style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+          Text(
+            '${field.label} *',
+            style: const TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 8),
           _dynamicField(field),
           const SizedBox(height: 14),
         ],
-        const Text(
-          'Every Type profile field is required. Add a portfolio under Previous projects next.',
-          style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+        Text(
+          'Every Type profile field is required. Add a portfolio under $_projectsStepTitle next.',
+          style: TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 13,
+            height: 1.35,
+          ),
         ),
       ],
     );
@@ -1446,9 +1724,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Upload a photo, a photo gallery, one video, or several videos — the same Previous projects tab in admin.',
-          style: TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
+        Text(
+          _isStudio
+              ? 'Add photos of your previous studio locations.'
+              : (_isVoiceOverType
+                    ? 'Add video or voice samples of your previous work.'
+                    : 'Upload a photo, a photo gallery, one video, or several videos — the same Previous projects tab in admin.'),
+          style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
         ),
         const SizedBox(height: 14),
         for (var index = 0; index < _projects.length; index++) ...[
@@ -1456,9 +1738,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           const SizedBox(height: 12),
         ],
         OutlinedButton.icon(
-          onPressed: () => setState(() => _projects.add(_ProjectDraft())),
+          onPressed: () => setState(
+            () => _projects.add(
+              _ProjectDraft()..type = _isVoiceOverType ? 'audio' : 'image',
+            ),
+          ),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Add previous project'),
+          label: Text(_addProjectLabel),
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.white,
             side: const BorderSide(color: Color(0xFF2E2A26)),
@@ -1484,24 +1770,44 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         children: [
           Row(
             children: [
-              Text('Project ${index + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+              Text(
+                '${_isStudio ? 'Location' : 'Project'} ${index + 1}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const Spacer(),
               IconButton(
                 onPressed: () => setState(() {
                   project.dispose();
                   _projects.removeAt(index);
                 }),
-                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFF8E8B84)),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Color(0xFF8E8B84),
+                ),
               ),
             ],
           ),
-          const Text('Item type', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+          const Text(
+            'Item type',
+            style: TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 8),
           RegisterChoiceChips(
-            options: const [
-              CatalogOption(id: 'image', label: 'Photo'),
-              CatalogOption(id: 'video', label: 'Video'),
-            ],
+            options: _isVoiceOverType
+                ? const [
+                    CatalogOption(id: 'video', label: 'Video'),
+                    CatalogOption(id: 'audio', label: 'Voice'),
+                  ]
+                : const [
+                    CatalogOption(id: 'image', label: 'Photo'),
+                    CatalogOption(id: 'video', label: 'Video'),
+                  ],
             selected: project.type,
             hint: 'Item type',
             onSelect: (value) => setState(() => project.type = value),
@@ -1542,11 +1848,26 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               onTap: () => _pickVideo(project),
             ),
             const SizedBox(height: 12),
-            RegisterField(controller: project.url, hint: 'Sample URL (optional)', keyboard: TextInputType.url),
+            RegisterField(
+              controller: project.url,
+              hint: 'Sample URL (optional)',
+              keyboard: TextInputType.url,
+            ),
+          ] else if (project.type == 'audio') ...[
+            const SizedBox(height: 12),
+            _mediaButton(
+              label: project.files.isEmpty
+                  ? 'Add voice samples'
+                  : 'Add more voice samples',
+              icon: Icons.mic_none_rounded,
+              onTap: () => _pickAudio(project),
+            ),
           ] else ...[
             const SizedBox(height: 12),
             _mediaButton(
-              label: project.files.isEmpty ? 'Add photos / gallery' : 'Add more photos',
+              label: project.files.isEmpty
+                  ? 'Add photos / gallery'
+                  : 'Add more photos',
               icon: Icons.photo_library_outlined,
               onTap: () => _pickImages(project),
             ),
@@ -1557,9 +1878,17 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (var fileIndex = 0; fileIndex < project.existing.length; fileIndex++)
+                for (
+                  var fileIndex = 0;
+                  fileIndex < project.existing.length;
+                  fileIndex++
+                )
                   _existingChip(project, fileIndex),
-                for (var fileIndex = 0; fileIndex < project.files.length; fileIndex++)
+                for (
+                  var fileIndex = 0;
+                  fileIndex < project.files.length;
+                  fileIndex++
+                )
                   _fileChip(project, fileIndex),
               ],
             ),
@@ -1570,7 +1899,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             value: project.featured,
             onChanged: (value) => setState(() => project.featured = value),
             activeThumbColor: LensColors.primary,
-            title: const Text('Feature this project', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+            title: const Text(
+              'Feature this project',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -1588,23 +1923,44 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Pricing model', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+        const Text(
+          'Pricing model',
+          style: TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         RegisterChoiceChips(
-          options: [for (final model in _pricingModels) CatalogOption(id: model.id, label: model.name)],
+          options: [
+            for (final model in _pricingModels)
+              CatalogOption(id: model.id, label: model.name),
+          ],
           selected: selected?.id,
           hint: 'Pricing model',
           onSelect: (value) => setState(() => _pricingModelId = value),
         ),
         const SizedBox(height: 16),
         if (selected == null)
-          const Text('Choose the pricing model for this vendor type, then fill the amounts.', style: TextStyle(color: Color(0xFFB0ABA3), height: 1.4))
+          const Text(
+            'Choose the pricing model for this vendor type, then fill the amounts.',
+            style: TextStyle(color: Color(0xFFB0ABA3), height: 1.4),
+          )
         else ...[
           for (final field in selected.fields) ...[
-            Text(field.label, style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+            Text(
+              field.label,
+              style: const TextStyle(
+                color: Color(0xFFB0ABA3),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             if ((field.helper ?? '').isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(field.helper!, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13)),
+              Text(
+                field.helper!,
+                style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+              ),
             ],
             const SizedBox(height: 8),
             _dynamicField(field),
@@ -1615,7 +1971,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     );
   }
 
-  Widget _mediaButton({required String label, required IconData icon, required VoidCallback onTap}) {
+  Widget _mediaButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon),
@@ -1643,14 +2003,34 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(project.type == 'video' ? Icons.videocam_outlined : Icons.image_outlined, color: LensColors.primary, size: 16),
+            Icon(
+              switch (project.type) {
+                'video' => Icons.videocam_outlined,
+                'audio' => Icons.mic_none_rounded,
+                _ => Icons.image_outlined,
+              },
+              color: LensColors.primary,
+              size: 16,
+            ),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(project.files[index].name, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 12)),
+              child: Text(
+                project.files[index].name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.close_rounded, color: LensColors.primary, size: 14),
+            const Icon(
+              Icons.close_rounded,
+              color: LensColors.primary,
+              size: 14,
+            ),
           ],
         ),
       ),
@@ -1674,14 +2054,34 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(project.type == 'video' ? Icons.videocam_outlined : Icons.image_outlined, color: LensColors.primary, size: 16),
+            Icon(
+              switch (project.type) {
+                'video' => Icons.videocam_outlined,
+                'audio' => Icons.mic_none_rounded,
+                _ => Icons.image_outlined,
+              },
+              color: LensColors.primary,
+              size: 16,
+            ),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160),
-              child: Text(file.name, overflow: TextOverflow.ellipsis, style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 12)),
+              child: Text(
+                file.name,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
             ),
             const SizedBox(width: 6),
-            const Icon(Icons.close_rounded, color: LensColors.primary, size: 14),
+            const Icon(
+              Icons.close_rounded,
+              color: LensColors.primary,
+              size: 14,
+            ),
           ],
         ),
       ),
@@ -1704,23 +2104,67 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     setState(() => project.files.add(picked));
   }
 
+  Future<void> _pickAudio(_ProjectDraft project) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.audio,
+      allowMultiple: true,
+    );
+    if (result == null || result.files.isEmpty) {
+      return;
+    }
+
+    final picked = <XFile>[];
+    final unreadable = <String>[];
+    for (final file in result.files) {
+      if (file.path != null) {
+        picked.add(XFile(file.path!));
+      } else if (file.bytes != null) {
+        picked.add(XFile.fromData(file.bytes!, name: file.name));
+      } else {
+        unreadable.add(file.name);
+      }
+    }
+    if (unreadable.isNotEmpty) {
+      setState(() {
+        _error =
+            'Could not read the selected audio file${unreadable.length == 1 ? '' : 's'}.';
+      });
+      return;
+    }
+    setState(() {
+      project.files.addAll(picked);
+      _error = null;
+    });
+  }
+
   List<CatalogOption> _optionsFor(RegisterFieldSpec field) {
     // Egyptian Cities / UGC cities: always use full governorates from API bootstrap.
     if (field.key == 'filter.food_cities' || field.key == 'filter.ugc_cities') {
       final cities = _catalog.cityChoices;
       if (cities.isNotEmpty) {
-        final prefix = field.key == 'filter.ugc_cities' ? 'ugc-city-' : 'food-city-';
+        final prefix = field.key == 'filter.ugc_cities'
+            ? 'ugc-city-'
+            : 'food-city-';
         return [
           for (final city in cities)
-            CatalogOption(id: '$prefix${_optionSlug(city.label)}', label: city.label),
+            CatalogOption(
+              id: '$prefix${_optionSlug(city.label)}',
+              label: city.label,
+            ),
         ];
       }
     }
     if (field.key == 'filter.model_age') {
-      return RegisterCatalog.agesForGender(_selectedGenderId(), source: field.options);
+      return RegisterCatalog.agesForGender(
+        _selectedGenderId(),
+        source: field.options,
+      );
     }
     if (field.key == 'filter.ugc_age') {
-      return RegisterCatalog.agesForGender(_selectedUgcGenderId(), source: field.options);
+      return RegisterCatalog.agesForGender(
+        _selectedUgcGenderId(),
+        source: field.options,
+      );
     }
     if (field.key == 'filter.model_height') {
       return RegisterCatalog.heightsForAge(
@@ -1766,11 +2210,17 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     final age = _selectedAgeId();
     _clearIfNotAllowed(
       'filter.model_height',
-      RegisterCatalog.heightsForAge(genderId: gender, ageId: age).map((item) => item.id).toSet(),
+      RegisterCatalog.heightsForAge(
+        genderId: gender,
+        ageId: age,
+      ).map((item) => item.id).toSet(),
     );
     _clearIfNotAllowed(
       'filter.model_shoes',
-      RegisterCatalog.shoesForAge(genderId: gender, ageId: age).map((item) => item.id).toSet(),
+      RegisterCatalog.shoesForAge(
+        genderId: gender,
+        ageId: age,
+      ).map((item) => item.id).toSet(),
     );
   }
 
@@ -1794,9 +2244,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           .where((field) => field.key == 'filter.ugc_age')
           .expand((field) => field.options)
           .toList();
-      final allowed = RegisterCatalog.agesForGender(value, source: source.isEmpty ? null : source)
-          .map((item) => item.id)
-          .toSet();
+      final allowed = RegisterCatalog.agesForGender(
+        value,
+        source: source.isEmpty ? null : source,
+      ).map((item) => item.id).toSet();
       final currentAge = _list('filter.ugc_age');
       if (currentAge.isNotEmpty && !allowed.contains(currentAge.first)) {
         _lists['filter.ugc_age'] = [];
@@ -1822,55 +2273,68 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   Widget _dynamicField(RegisterFieldSpec field) {
     return switch (field.type) {
       'choice' => RegisterChoiceChips(
-          options: _optionsFor(field),
-          selected: _list(field.key).isEmpty ? null : _list(field.key).first,
-          hint: field.label,
-          onSelect: (value) {
-            if (field.key == 'filter.model_identity') {
-              _onGenderSelected(value);
-              return;
-            }
-            if (field.key == 'filter.ugc_gender') {
-              _onUgcGenderSelected(value);
-              return;
-            }
-            if (field.key == 'filter.model_age') {
-              _onAgeSelected(value);
-              return;
-            }
-            setState(() => _lists[field.key] = [value]);
-          },
-        ),
+        options: _optionsFor(field),
+        selected: _list(field.key).isEmpty ? null : _list(field.key).first,
+        hint: field.label,
+        onSelect: (value) {
+          if (field.key == 'filter.model_identity') {
+            _onGenderSelected(value);
+            return;
+          }
+          if (field.key == 'filter.ugc_gender') {
+            _onUgcGenderSelected(value);
+            return;
+          }
+          if (field.key == 'filter.model_age') {
+            _onAgeSelected(value);
+            return;
+          }
+          setState(() => _lists[field.key] = [value]);
+        },
+      ),
       'select' => RegisterDropdown(
-          value: _list(field.key).isEmpty ? null : _list(field.key).first,
-          options: _optionsFor(field),
-          hint: field.label,
-          onChanged: (value) {
-            if (value == null) {
-              return;
-            }
-            setState(() => _lists[field.key] = [value]);
-          },
-        ),
+        value: _list(field.key).isEmpty ? null : _list(field.key).first,
+        options: _optionsFor(field),
+        hint: field.label,
+        onChanged: (value) {
+          if (value == null) {
+            return;
+          }
+          setState(() => _lists[field.key] = [value]);
+        },
+      ),
       'multi' => RegisterMultiChips(
-          options: _optionsFor(field),
-          selected: _list(field.key),
-          hint: field.label,
-          onChanged: (value) => setState(() => _lists[field.key] = value),
-        ),
+        options: _optionsFor(field),
+        selected: _list(field.key),
+        hint: field.label,
+        onChanged: (value) => setState(() => _lists[field.key] = value),
+      ),
       'tags' => RegisterTagField(
-          values: _list(field.key),
-          hint: field.placeholder ?? field.label,
-          onChanged: (value) => setState(() => _lists[field.key] = value),
-        ),
-      'textarea' => RegisterField(controller: _text(field.key), hint: field.placeholder ?? field.label, maxLines: 4),
+        values: _list(field.key),
+        hint: field.placeholder ?? field.label,
+        onChanged: (value) => setState(() => _lists[field.key] = value),
+      ),
+      'textarea' => RegisterField(
+        controller: _text(field.key),
+        hint: field.placeholder ?? field.label,
+        maxLines: 4,
+      ),
       'number' => RegisterField(
-          controller: _text(field.key),
-          hint: field.prefix == null ? (field.placeholder ?? field.label) : '${field.prefix} ${field.label}',
-          keyboard: const TextInputType.numberWithOptions(decimal: true),
-        ),
-      'url' => RegisterField(controller: _text(field.key), hint: field.placeholder ?? field.label, keyboard: TextInputType.url),
-      _ => RegisterField(controller: _text(field.key), hint: field.placeholder ?? field.label),
+        controller: _text(field.key),
+        hint: field.prefix == null
+            ? (field.placeholder ?? field.label)
+            : '${field.prefix} ${field.label}',
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+      ),
+      'url' => RegisterField(
+        controller: _text(field.key),
+        hint: field.placeholder ?? field.label,
+        keyboard: TextInputType.url,
+      ),
+      _ => RegisterField(
+        controller: _text(field.key),
+        hint: field.placeholder ?? field.label,
+      ),
     };
   }
 
@@ -1881,12 +2345,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       children: [
         const Text(
           'Open each weekday and set the available time. Clients can book inside these windows for the next 4 weeks.',
-          style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, height: 1.35),
+          style: TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 13,
+            height: 1.35,
+          ),
         ),
         const SizedBox(height: 10),
         Text(
           '$openCount open day${openCount == 1 ? '' : 's'} · publishes $_weeksAhead weeks ahead',
-          style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700, fontSize: 13),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
         ),
         const SizedBox(height: 14),
         for (final day in _weekDays) ...[
@@ -1897,7 +2369,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           const SizedBox(height: 8),
           const Text(
             'Booked slots stay locked and are kept with your weekly hours.',
-            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
+            style: TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 12.5,
+              height: 1.35,
+            ),
           ),
         ],
       ],
@@ -1911,7 +2387,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       decoration: BoxDecoration(
         color: const Color(0xFF141416),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: day.open ? LensColors.primary.withValues(alpha: 0.55) : const Color(0xFF2A2A2E)),
+        border: Border.all(
+          color: day.open
+              ? LensColors.primary.withValues(alpha: 0.55)
+              : const Color(0xFF2A2A2E),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1922,12 +2402,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(day.full, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                    Text(
+                      day.full,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       day.open ? 'Open for booking' : 'Closed',
                       style: TextStyle(
-                        color: day.open ? const Color(0xFF7DCE9A) : const Color(0xFF8E8B84),
+                        color: day.open
+                            ? const Color(0xFF7DCE9A)
+                            : const Color(0xFF8E8B84),
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1943,19 +2432,35 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   }
                 }),
                 style: FilledButton.styleFrom(
-                  backgroundColor: day.open ? const Color(0xFF1A120C) : LensColors.primary,
+                  backgroundColor: day.open
+                      ? const Color(0xFF1A120C)
+                      : LensColors.primary,
                   foregroundColor: day.open ? LensColors.primary : Colors.white,
-                  side: day.open ? const BorderSide(color: LensColors.primary) : BorderSide.none,
+                  side: day.open
+                      ? const BorderSide(color: LensColors.primary)
+                      : BorderSide.none,
                   shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                 ),
-                child: Text(day.open ? 'Close day' : 'Open day', style: const TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(
+                  day.open ? 'Close day' : 'Open day',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
           if (day.open) ...[
             const SizedBox(height: 12),
-            const Text('Available times', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+            const Text(
+              'Available times',
+              style: TextStyle(
+                color: Color(0xFFB0ABA3),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             for (var i = 0; i < day.windows.length; i++) ...[
               if (i > 0) const SizedBox(height: 10),
@@ -1966,26 +2471,41 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                       value: day.windows[i].start,
                       options: _timeChoices,
                       hint: 'From',
-                      onChanged: (value) => setState(() => day.windows[i].start = value ?? day.windows[i].start),
+                      onChanged: (value) => setState(
+                        () => day.windows[i].start =
+                            value ?? day.windows[i].start,
+                      ),
                     ),
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Text('→', style: TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '→',
+                      style: TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   Expanded(
                     child: RegisterDropdown(
                       value: day.windows[i].end,
                       options: _timeChoices,
                       hint: 'To',
-                      onChanged: (value) => setState(() => day.windows[i].end = value ?? day.windows[i].end),
+                      onChanged: (value) => setState(
+                        () => day.windows[i].end = value ?? day.windows[i].end,
+                      ),
                     ),
                   ),
                   if (day.windows.length > 1) ...[
                     const SizedBox(width: 6),
                     IconButton(
                       onPressed: () => setState(() => day.windows.removeAt(i)),
-                      icon: const Icon(Icons.close_rounded, color: Color(0xFF8E8B84), size: 20),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFF8E8B84),
+                        size: 20,
+                      ),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],
@@ -1994,9 +2514,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             ],
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: () => setState(() => day.windows.add(_TimeWindow(start: '14:00', end: '18:00'))),
+              onPressed: () => setState(
+                () =>
+                    day.windows.add(_TimeWindow(start: '14:00', end: '18:00')),
+              ),
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add From → To', style: TextStyle(fontWeight: FontWeight.w700)),
+              label: const Text(
+                'Add From → To',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: LensColors.primary,
                 side: const BorderSide(color: LensColors.primary),
@@ -2013,7 +2539,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Payout method *', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+        const Text(
+          'Payout method *',
+          style: TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         RegisterChoiceChips(
           options: const [
@@ -2027,7 +2559,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         ),
         const SizedBox(height: 16),
         if (_payoutMethod == 'bank') ...[
-          RegisterDropdown(value: _bankName, options: _catalog.bankChoices, hint: 'Bank', onChanged: (value) => setState(() => _bankName = value)),
+          RegisterDropdown(
+            value: _bankName,
+            options: _catalog.bankChoices,
+            hint: 'Bank',
+            onChanged: (value) => setState(() => _bankName = value),
+          ),
           const SizedBox(height: 12),
           RegisterDropdown(
             value: _accountType,
@@ -2041,7 +2578,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           const SizedBox(height: 12),
           RegisterField(controller: _holder, hint: 'Account holder name'),
           const SizedBox(height: 12),
-          RegisterField(controller: _accountNumber, hint: 'Account number', keyboard: TextInputType.number),
+          RegisterField(
+            controller: _accountNumber,
+            hint: 'Account number',
+            keyboard: TextInputType.number,
+          ),
           const SizedBox(height: 12),
           RegisterField(controller: _iban, hint: 'IBAN'),
           const SizedBox(height: 12),
@@ -2059,7 +2600,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             maxLength: 11,
           ),
           const SizedBox(height: 12),
-          const Text('Wallet issued by', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+          const Text(
+            'Wallet issued by',
+            style: TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 8),
           RegisterChoiceChips(
             options: const [
@@ -2072,17 +2619,35 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           ),
           const SizedBox(height: 12),
           if (_walletNetwork == 'telecom')
-            RegisterDropdown(value: _walletTelecom, options: _catalog.telecomChoices, hint: 'Telecom company', onChanged: (value) => setState(() => _walletTelecom = value)),
+            RegisterDropdown(
+              value: _walletTelecom,
+              options: _catalog.telecomChoices,
+              hint: 'Telecom company',
+              onChanged: (value) => setState(() => _walletTelecom = value),
+            ),
           if (_walletNetwork == 'bank')
-            RegisterDropdown(value: _walletBank, options: _catalog.bankChoices, hint: 'Bank', onChanged: (value) => setState(() => _walletBank = value)),
+            RegisterDropdown(
+              value: _walletBank,
+              options: _catalog.bankChoices,
+              hint: 'Bank',
+              onChanged: (value) => setState(() => _walletBank = value),
+            ),
         ] else if (_payoutMethod == 'paypal') ...[
-          RegisterField(controller: _paypalEmail, hint: 'PayPal email', keyboard: TextInputType.emailAddress),
+          RegisterField(
+            controller: _paypalEmail,
+            hint: 'PayPal email',
+            keyboard: TextInputType.emailAddress,
+          ),
           const SizedBox(height: 12),
           RegisterField(controller: _paypalName, hint: 'PayPal account name'),
         ],
         if (_payoutMethod != null) ...[
           const SizedBox(height: 12),
-          RegisterField(controller: _transferNotes, hint: 'Other transfer details', maxLines: 3),
+          RegisterField(
+            controller: _transferNotes,
+            hint: 'Other transfer details',
+            maxLines: 3,
+          ),
         ],
       ],
     );
@@ -2107,7 +2672,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         builder: (_) => BookMapPickerPage(
           initial: _latitude != null && _longitude != null
               ? PickedMapLocation(
-                  label: _address.text.trim().isEmpty ? 'Pinned location' : _address.text.trim(),
+                  label: _address.text.trim().isEmpty
+                      ? 'Pinned location'
+                      : _address.text.trim(),
                   latitude: _latitude!,
                   longitude: _longitude!,
                 )
@@ -2129,23 +2696,50 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: const Color(0xFF141416),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (context) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Add photo', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+              const Text(
+                'Add photo',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 14),
               ListTile(
-                leading: const Icon(Icons.photo_camera_outlined, color: LensColors.primary),
-                title: const Text('Take a photo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                leading: const Icon(
+                  Icons.photo_camera_outlined,
+                  color: LensColors.primary,
+                ),
+                title: const Text(
+                  'Take a photo',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined, color: LensColors.primary),
-                title: const Text('Choose from gallery', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                leading: const Icon(
+                  Icons.photo_library_outlined,
+                  color: LensColors.primary,
+                ),
+                title: const Text(
+                  'Choose from gallery',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
             ],
@@ -2158,20 +2752,26 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     try {
       // Keep under server upload limits so National ID / Cover actually persist.
-      final picked = await ImagePicker().pickImage(source: source, imageQuality: 65, maxWidth: 1600);
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 65,
+        maxWidth: 1600,
+      );
       if (picked == null || !mounted) {
         return;
       }
       onPicked(picked);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not open the photo picker on this device.');
+        setState(
+          () => _error = 'Could not open the photo picker on this device.',
+        );
       }
     }
   }
 
   Widget _mapAddressTile() {
-    final hasPin = _address.text.trim().isNotEmpty || _latitude != null;
+    final hasPin = _latitude != null && _longitude != null;
     return Material(
       color: const Color(0xE6121214),
       borderRadius: BorderRadius.circular(22),
@@ -2189,7 +2789,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hasPin ? _address.text.trim() : 'Pin address on Google Maps *',
+                      hasPin
+                          ? (_address.text.trim().isEmpty
+                                ? 'Pinned location'
+                                : _address.text.trim())
+                          : 'Pin address on Google Maps (optional)',
                       style: TextStyle(
                         color: hasPin ? Colors.white : const Color(0xFF8E8B84),
                         fontSize: 15,
@@ -2198,10 +2802,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _latitude == null
-                          ? 'Same map pin stored as Address, Latitude, and Longitude in admin.'
+                      _latitude == null || _longitude == null
+                          ? 'Optional: pin your address on Google Maps instead.'
                           : '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}',
-                      style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -2232,9 +2839,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 6),
-        Text(hint, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35)),
+        Text(
+          hint,
+          style: const TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 12.5,
+            height: 1.35,
+          ),
+        ),
         const SizedBox(height: 8),
         GestureDetector(
           onTap: () => _pickIdentityImage(onPick),
@@ -2245,7 +2865,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               color: const Color(0xE6121214),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: const Color(0xFF2A2A2E)),
-              image: image == null ? null : DecorationImage(image: image, fit: BoxFit.cover),
+              image: image == null
+                  ? null
+                  : DecorationImage(image: image, fit: BoxFit.cover),
             ),
             child: image == null
                 ? Column(
@@ -2253,7 +2875,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                     children: [
                       Icon(icon, color: LensColors.primary),
                       const SizedBox(height: 8),
-                      Text('Add $label', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                      Text(
+                        'Add $label',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   )
                 : Align(
@@ -2261,9 +2889,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(color: const Color(0xCC121214), borderRadius: BorderRadius.circular(99)),
-                        child: const Text('Change', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC121214),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: const Text(
+                          'Change',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -2294,7 +2935,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             Expanded(
               child: Text(
                 label,
-                style: TextStyle(color: _dob == null ? const Color(0xFF8E8B84) : Colors.white, fontSize: 15),
+                style: TextStyle(
+                  color: _dob == null ? const Color(0xFF8E8B84) : Colors.white,
+                  fontSize: 15,
+                ),
               ),
             ),
             const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
@@ -2332,13 +2976,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Cancel', style: TextStyle(color: Color(0xFF8E8B84))),
+                      child: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Color(0xFF8E8B84)),
+                      ),
                     ),
                     const Expanded(
                       child: Text(
                         'Date of birth',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
                     TextButton(
@@ -2346,7 +2997,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                         setState(() => _dob = temp);
                         Navigator.pop(ctx);
                       },
-                      child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700)),
+                      child: const Text(
+                        'Done',
+                        style: TextStyle(
+                          color: LensColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -2361,7 +3018,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   data: const CupertinoThemeData(
                     brightness: Brightness.dark,
                     textTheme: CupertinoTextThemeData(
-                      dateTimePickerTextStyle: TextStyle(color: Colors.white, fontSize: 20),
+                      dateTimePickerTextStyle: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                      ),
                     ),
                   ),
                   child: CupertinoDatePicker(
@@ -2409,14 +3069,14 @@ class _WeekDayDraft {
   final List<_TimeWindow> windows;
 
   static List<_WeekDayDraft> defaults() => [
-        _WeekDayDraft(jsWeekday: 0, full: 'Sunday', open: true),
-        _WeekDayDraft(jsWeekday: 1, full: 'Monday', open: true),
-        _WeekDayDraft(jsWeekday: 2, full: 'Tuesday', open: true),
-        _WeekDayDraft(jsWeekday: 3, full: 'Wednesday', open: true),
-        _WeekDayDraft(jsWeekday: 4, full: 'Thursday', open: true),
-        _WeekDayDraft(jsWeekday: 5, full: 'Friday'),
-        _WeekDayDraft(jsWeekday: 6, full: 'Saturday', open: true),
-      ];
+    _WeekDayDraft(jsWeekday: 0, full: 'Sunday', open: true),
+    _WeekDayDraft(jsWeekday: 1, full: 'Monday', open: true),
+    _WeekDayDraft(jsWeekday: 2, full: 'Tuesday', open: true),
+    _WeekDayDraft(jsWeekday: 3, full: 'Wednesday', open: true),
+    _WeekDayDraft(jsWeekday: 4, full: 'Thursday', open: true),
+    _WeekDayDraft(jsWeekday: 5, full: 'Friday'),
+    _WeekDayDraft(jsWeekday: 6, full: 'Saturday', open: true),
+  ];
 }
 
 class _SlotDraft {
@@ -2424,11 +3084,14 @@ class _SlotDraft {
 
   factory _SlotDraft.fromJson(Map<String, dynamic> json) {
     final draft = _SlotDraft()
-      ..id = json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}')
+      ..id = json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}')
       ..status = json['status']?.toString() == 'blocked'
           ? 'blocked'
           : (json['status']?.toString() == 'booked' ? 'booked' : 'open')
-      ..locked = json['locked'] == true || json['status']?.toString() == 'booked'
+      ..locked =
+          json['locked'] == true || json['status']?.toString() == 'booked'
       ..startsAt = DateTime.tryParse(json['starts_at']?.toString() ?? '')
       ..endsAt = DateTime.tryParse(json['ends_at']?.toString() ?? '');
     draft.notes.text = json['notes']?.toString() ?? '';
@@ -2453,9 +3116,15 @@ class _ProjectDraft {
   factory _ProjectDraft.fromJson(Map<String, dynamic> json) {
     final rawType = json['type']?.toString() ?? 'image';
     final coverIdRaw = json['cover_id'];
-    final coverId = coverIdRaw is int ? coverIdRaw : int.tryParse('$coverIdRaw');
+    final coverId = coverIdRaw is int
+        ? coverIdRaw
+        : int.tryParse('$coverIdRaw');
     final draft = _ProjectDraft()
-      ..type = rawType == 'video' ? 'video' : 'image'
+      ..type = switch (rawType) {
+        'video' => 'video',
+        'audio' => 'audio',
+        _ => 'image',
+      }
       ..featured = json['is_featured'] == true
       ..location = json['location']?.toString()
       ..coverId = (coverId ?? 0) > 0 ? coverId : null
@@ -2473,7 +3142,9 @@ class _ProjectDraft {
         .whereType<Map>()
         .map((item) {
           final map = Map<String, dynamic>.from(item);
-          final id = map['id'] is int ? map['id'] as int : int.tryParse('${map['id']}') ?? 0;
+          final id = map['id'] is int
+              ? map['id'] as int
+              : int.tryParse('${map['id']}') ?? 0;
           return _ExistingFile(id: id, name: map['name']?.toString() ?? 'File');
         })
         .where((item) => item.id > 0 && item.id != draft.coverId)

@@ -1,5 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/demo_bootstrap.dart';
 import 'package:lens/core/models/home_data.dart';
@@ -49,21 +54,55 @@ void main() {
     expect(find.text('Pin on Google Maps'), findsOneWidget);
   });
 
-  testWidgets('messages picks a project then shows contact actions', (
+  testWidgets('tapping a project opens its in-app chat immediately', (
     tester,
   ) async {
+    LensConfig.useNetwork = true;
+    addTearDown(() => LensConfig.useNetwork = false);
+    await SessionStore.instance.applyAccount(
+      const SessionAccount(
+        name: 'Client',
+        email: 'client@lens.app',
+        role: 'client',
+      ),
+    );
+    final api = ApiClient(
+      client: MockClient((_) async {
+        return http.Response(
+          jsonEncode({
+            'projects': [
+              {
+                'id': 42,
+                'title': 'Yasmin Hall wedding',
+                'when': 'Today',
+                'location': 'Cairo',
+                'status_label': 'Confirmed',
+                'vendor': {
+                  'id': 7,
+                  'display_name': 'Lana Mostafa',
+                  'vendor_type': 'photographer',
+                  'vendor_type_name': 'Photographer',
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      }),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: LensTheme.dark(),
-        home: MessagesPage(home: home()),
+        home: MessagesPage(home: home(), api: api),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('Yasmin Hall wedding'), findsOneWidget);
-    expect(find.text('Call Now'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
-    expect(find.text('Chat in App'), findsOneWidget);
-    await tester.tap(find.text('Chat in App'));
+    expect(find.text('Call Now'), findsNothing);
+    expect(find.text('WhatsApp'), findsNothing);
+    expect(find.text('Chat in App'), findsNothing);
+    await tester.tap(find.text('Yasmin Hall wedding'));
     await tester.pumpAndSettle();
     expect(find.text('Type a message...'), findsOneWidget);
   });

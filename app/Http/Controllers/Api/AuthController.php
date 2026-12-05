@@ -14,6 +14,7 @@ use App\Support\AppClient;
 use App\Support\AppPassword;
 use App\Support\Egypt;
 use App\Support\Feature;
+use App\Support\LensNotifier;
 use App\Support\Roles;
 use App\Support\VendorAppProfile;
 use App\Support\VendorPhotos;
@@ -95,7 +96,7 @@ class AuthController extends Controller
             if ($role === 'vendor') {
                 $type = VendorType::query()->where('slug', 'photographer')->first()
                     ?? VendorType::query()->orderBy('sort_order')->first();
-                Vendor::query()->create([
+                $vendor = Vendor::query()->create([
                     'user_id' => $user->id,
                     'vendor_type_id' => $type?->id,
                     'display_name' => $user->name,
@@ -103,6 +104,7 @@ class AuthController extends Controller
                     'is_active' => true,
                     'contact_email' => $email,
                 ]);
+                LensNotifier::newVendorRegistered($vendor);
             }
         } else {
             $updates = [];
@@ -182,7 +184,7 @@ class AuthController extends Controller
             if ($role === 'vendor') {
                 $type = VendorType::query()->where('slug', 'photographer')->first()
                     ?? VendorType::query()->orderBy('sort_order')->first();
-                Vendor::query()->create([
+                $vendor = Vendor::query()->create([
                     'user_id' => $user->id,
                     'vendor_type_id' => $type?->id,
                     'display_name' => $user->name,
@@ -190,6 +192,7 @@ class AuthController extends Controller
                     'is_active' => true,
                     'contact_email' => $email,
                 ]);
+                LensNotifier::newVendorRegistered($vendor);
             }
         } else {
             $updates = [];
@@ -506,6 +509,7 @@ class AuthController extends Controller
             if (array_key_exists('availabilities', $data)) {
                 VendorAppProfile::syncAvailabilities($vendor, $data['availabilities'] ?? []);
             }
+            LensNotifier::newVendorRegistered($vendor);
         }
 
         return response()->json($this->presentUser($user->load('vendor.vendorType')), 201);

@@ -71,9 +71,24 @@ void main() {
             data: HomeData.fromJson(
               _bootstrap()
                 ..['cities'] = [
-                  {'id': 1, 'name': 'Cairo', 'name_en': 'Cairo', 'name_ar': 'القاهرة'},
-                  {'id': 2, 'name': 'Giza', 'name_en': 'Giza', 'name_ar': 'الجيزة'},
-                  {'id': 3, 'name': 'Matrouh', 'name_en': 'Matrouh', 'name_ar': 'مطروح'},
+                  {
+                    'id': 1,
+                    'name': 'Cairo',
+                    'name_en': 'Cairo',
+                    'name_ar': 'القاهرة',
+                  },
+                  {
+                    'id': 2,
+                    'name': 'Giza',
+                    'name_en': 'Giza',
+                    'name_ar': 'الجيزة',
+                  },
+                  {
+                    'id': 3,
+                    'name': 'Matrouh',
+                    'name_en': 'Matrouh',
+                    'name_ar': 'مطروح',
+                  },
                 ],
             ),
             currentGovernorateResolver: () async => 'الجيزة',
@@ -84,7 +99,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<Text>(find.byKey(const Key('search-current-governorate'))).data,
+      tester
+          .widget<Text>(find.byKey(const Key('search-current-governorate')))
+          .data,
       'Giza',
     );
 
@@ -630,7 +647,10 @@ void main() {
     );
 
     expect(find.byType(BrandLogo), findsWidgets);
-    expect(find.image(const AssetImage('lib/assits/lenslogo_mark.png')), findsWidgets);
+    expect(
+      find.image(const AssetImage('lib/assits/lenslogo_mark.png')),
+      findsWidgets,
+    );
     expect(find.byType(BrandLogo), findsWidgets);
     expect(find.text('AI Search'), findsOneWidget);
     expect(find.text('Photographers'), findsOneWidget);
@@ -784,8 +804,18 @@ void main() {
     expect(find.text('Choose Your Date'), findsOneWidget);
     final now = DateTime.now();
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     expect(find.text('${months[now.month - 1]} ${now.year}'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
@@ -1005,40 +1035,30 @@ void main() {
     expect(find.textContaining('Sort by'), findsOneWidget);
   });
 
-  testWidgets(
-    'home categories mirror every bootstrap vendor type from admin',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: LensTheme.dark(),
-          home: AppShell(bootstrap: _bootstrap()),
-        ),
-      );
+  testWidgets('home categories mirror every bootstrap vendor type from admin', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: AppShell(bootstrap: _bootstrap()),
+      ),
+    );
 
-      expect(
-        find.byKey(const Key('home-category-photographer')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('home-category-videographer')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('home-category-reels')), findsOneWidget);
-      expect(find.byKey(const Key('home-category-model')), findsOneWidget);
-      expect(find.byKey(const Key('home-category-studio')), findsOneWidget);
-      expect(find.byKey(const Key('home-category-ugc')), findsOneWidget);
-      expect(
-        find.byKey(const Key('home-category-food_stylist')),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('home-category-ai_video')), findsNothing);
-      expect(find.byKey(const Key('home-category-voiceover')), findsNothing);
+    expect(find.byKey(const Key('home-category-photographer')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-videographer')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-reels')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-model')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-studio')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-ugc')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-food_stylist')), findsOneWidget);
+    expect(find.byKey(const Key('home-category-ai_video')), findsNothing);
+    expect(find.byKey(const Key('home-category-voiceover')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('home-category-food_stylist')));
-      await tester.pumpAndSettle();
-      expect(find.text('Food Stylists'), findsWidgets);
-    },
-  );
+    await tester.tap(find.byKey(const Key('home-category-food_stylist')));
+    await tester.pumpAndSettle();
+    expect(find.text('Food Stylists'), findsWidgets);
+  });
 
   testWidgets('home hides AI and bookings when features are off', (
     WidgetTester tester,
@@ -1152,11 +1172,11 @@ void main() {
     expect(find.text('Identity'), findsOneWidget);
     expect(find.text('Vendor type *'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
-    await tester.ensureVisible(find.text('National ID card'));
-    expect(find.text('National ID card'), findsOneWidget);
-    await tester.ensureVisible(find.text('Cover image'));
-    expect(find.text('Cover image'), findsOneWidget);
-    expect(find.text('Pin address on Google Maps'), findsOneWidget);
+    await tester.ensureVisible(find.text('National ID card *'));
+    expect(find.text('National ID card *'), findsOneWidget);
+    await tester.ensureVisible(find.text('Cover image *'));
+    expect(find.text('Cover image *'), findsOneWidget);
+    expect(find.text('Pin address on Google Maps (optional)'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
 
@@ -1266,7 +1286,7 @@ void main() {
     expect(SessionStore.instance.isVendor, isTrue);
   });
 
-  testWidgets('vendor type loads the matching type profile', (
+  testWidgets('vendor can type an address or choose a map pin', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -1281,31 +1301,92 @@ void main() {
       ),
     );
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Full name'),
-      'Noor Studio',
+    final addressField = find.widgetWithText(TextField, 'Address *');
+    expect(addressField, findsOneWidget);
+    await tester.enterText(addressField, 'Zamalek, Cairo');
+    expect(
+      tester.widget<TextField>(addressField).controller!.text,
+      'Zamalek, Cairo',
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Email'),
-      'noor@lens.app',
+    expect(find.text('Pin address on Google Maps (optional)'), findsOneWidget);
+  });
+
+  testWidgets('vendor type loads the matching type profile', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: VendorRegisterPage(bootstrap: _bootstrap(), editing: true),
+      ),
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015'),
-      '01512345678',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'password',
-    );
-    await tester.ensureVisible(find.text('Studios'));
-    await tester.tap(find.text('Studios'));
-    await tester.pump();
-    await tester.tap(find.text('Continue'));
+
     await tester.pumpAndSettle();
-    expect(find.text('Studio profile'), findsOneWidget);
-    expect(find.text('Studio Type'), findsOneWidget);
-    expect(find.text('Features & Equipment'), findsOneWidget);
-    expect(find.text('Camera type'), findsNothing);
+    await tester.tap(find.text('Photographers').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Studios'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Type profile'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Previous locations next.'), findsOneWidget);
+    expect(find.text('Studio Type'), findsWidgets);
+    expect(find.textContaining('Features & equipment *'), findsOneWidget);
+    expect(find.textContaining('Camera type *'), findsNothing);
+
+    await tester.tap(find.text('Previous projects'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add previous Location'), findsOneWidget);
+    await tester.tap(find.text('Add previous Location'));
+    await tester.pump();
+    expect(find.text('Location 1'), findsOneWidget);
+    expect(find.text('Project 1'), findsNothing);
+  });
+
+  testWidgets('voice over projects offer video and voice samples only', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final bootstrap = _bootstrap();
+    (bootstrap['vendor_types'] as List<dynamic>).add({
+      'slug': 'voice',
+      'label': 'Voice Over',
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: VendorRegisterPage(bootstrap: bootstrap, editing: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Photographers').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voice Over'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Previous projects').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add previous project'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Voice').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Video'), findsOneWidget);
+    expect(find.text('Voice'), findsWidgets);
+    expect(find.text('Photo'), findsNothing);
+    await tester.tap(find.text('Voice').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add voice samples'), findsOneWidget);
+    expect(find.text('Add photos / gallery'), findsNothing);
   });
 
   testWidgets('user register continues through numbered admin steps', (
@@ -1445,14 +1526,15 @@ void main() {
               body: Center(
                 child: TextButton(
                   onPressed: () async {
-                    resetResult = await Navigator.of(context).push<CategoryFilters>(
-                      MaterialPageRoute(
-                        builder: (_) => const FilterPage(
-                          title: 'Models',
-                          vendorTypeSlug: 'model',
-                        ),
-                      ),
-                    );
+                    resetResult = await Navigator.of(context)
+                        .push<CategoryFilters>(
+                          MaterialPageRoute(
+                            builder: (_) => const FilterPage(
+                              title: 'Models',
+                              vendorTypeSlug: 'model',
+                            ),
+                          ),
+                        );
                   },
                   child: const Text('Open Filters'),
                 ),

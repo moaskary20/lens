@@ -493,7 +493,6 @@ class VendorProfile
         }
         if ($slug === 'reels') {
             foreach ([
-                'tiktok_url' => 'TikTok sample link',
                 'instagram_url' => 'Instagram / Reels sample link',
             ] as $key => $label) {
                 $value = trim((string) ($extras[$key] ?? ''));
@@ -736,15 +735,14 @@ class VendorProfile
                 ]),
 
             Section::make('Mobile Reels extras')
-                ->description('Write mobile type, light type, and other equipments freely. Sample links stay below.')
+                ->description('Write mobile type, light type, and other equipments freely. Add samples under Previous projects.')
                 ->visible(self::visibleFor('reels'))
                 ->schema([
                     ...self::freeTextGearFields('reels'),
-                    TextInput::make('extras.tiktok_url')->label('TikTok sample link')->url()->columnSpanFull(),
                     TextInput::make('extras.instagram_url')->label('Instagram / Reels sample link')->url()->columnSpanFull(),
                     Placeholder::make('reels_projects_hint')
                         ->hiddenLabel()
-                        ->content('You can also attach more TikTok / Instagram links as Previous projects of type Link.')
+                        ->content('Add more social samples as Previous projects of type Link.')
                         ->columnSpanFull(),
                 ]),
 
@@ -913,13 +911,20 @@ class VendorProfile
                     ->reorderable()
                     ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm'])
                     ->maxSize($maxKb),
+                self::publicMediaUpload('audios')
+                    ->label('Project voice samples')
+                    ->directory('portfolios')
+                    ->multiple()
+                    ->reorderable()
+                    ->acceptedFileTypes(['audio/aac', 'audio/flac', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/webm'])
+                    ->maxSize($maxKb),
                 TextInput::make('external_url')->label('Sample / social URL')->url(),
                 Textarea::make('description')->label('What was delivered')->rows(3)->columnSpanFull(),
                 Toggle::make('is_featured')->label('Feature this project'),
             ])
             ->columns(2)
             ->columnSpanFull()
-            ->helperText('Each project can have a cover plus many photos and videos. The cover is the first image clients see in the portfolio grid.');
+            ->helperText('Each project can have a cover plus photos, videos, and voice samples. The cover is the first image clients see in the portfolio grid.');
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Notifications\LensAlert;
+use LogicException;
 
 class LensNotifier
 {
@@ -267,6 +268,9 @@ class LensNotifier
         if ($record = $id('issue_id')) {
             return \App\Filament\Resources\IssueReportResource::getUrl('edit', ['record' => $record]);
         }
+        if ($record = $id('vendor_id')) {
+            return \App\Filament\Resources\VendorResource::getUrl('edit', ['record' => $record]);
+        }
         if ($record = $id('conversation_id')) {
             return \App\Filament\Resources\ConversationResource::getUrl('edit', ['record' => $record]);
         }
@@ -324,6 +328,24 @@ class LensNotifier
         $path = rtrim((string) parse_url($url, PHP_URL_PATH), '/');
 
         return (bool) preg_match('#/admin/(bookings|vendors|conversations|reviews|coupons|payouts|issue-reports|notification-log|withdrawal-requests)?$#', $path);
+    }
+
+    public static function newVendorRegistered(Vendor $vendor): void
+    {
+        $vendor->loadMissing('user');
+        $user = $vendor->user;
+        if (!$user) {
+            throw new LogicException('A registered vendor must have an associated user.');
+        }
+
+        self::staff(
+            self::ACCOUNT_REGISTERED,
+            'New account',
+            $user->name.' registered as vendor.',
+            $user->id,
+            \App\Filament\Resources\VendorResource::getUrl('edit', ['record' => $vendor]),
+            ['vendor_id' => $vendor->id],
+        );
     }
 
     public static function payment(Booking $booking): void

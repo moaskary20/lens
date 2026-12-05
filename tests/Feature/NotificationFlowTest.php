@@ -94,10 +94,21 @@ class NotificationFlowTest extends TestCase
             'verification_status' => 'pending',
             'is_active' => true,
         ]);
+        LensNotifier::newVendorRegistered($vendor);
 
         $this->assertTrue($this->saw($admin->fresh(), 'New account'));
         $this->assertTrue($this->saw($user->fresh(), 'Welcome to Lens'));
         $this->assertGreaterThan($before, $admin->fresh()->notifications()->count());
+        $registration = $admin->notifications()
+            ->where('data->event', LensNotifier::ACCOUNT_REGISTERED)
+            ->where('data->vendor_id', $vendor->id)
+            ->firstOrFail();
+        $vendorUrl = \App\Filament\Resources\VendorResource::getUrl('edit', ['record' => $vendor]);
+        $this->assertSame($vendorUrl, $registration->data['admin_url'] ?? null);
+        $renderedNotification = \Filament\Notifications\Notification::fromDatabase($registration)
+            ->inline()
+            ->toHtml();
+        $this->assertStringContainsString('href="'.e($vendorUrl).'"', $renderedNotification);
 
         $vendor->update(['verification_status' => 'verified']);
         $this->assertTrue($this->saw($user->fresh(), 'Account approved'));

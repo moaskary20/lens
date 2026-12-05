@@ -267,6 +267,12 @@ class AppAccountTest extends TestCase
                     'description' => 'Summer lookbook.',
                     'is_featured' => true,
                 ],
+                [
+                    'type' => 'audio',
+                    'title' => 'Voice recording',
+                    'description' => 'Narration sample.',
+                    'is_featured' => false,
+                ],
             ],
         ];
 
@@ -314,6 +320,15 @@ class AppAccountTest extends TestCase
                 'cover_image' => UploadedFile::fake()->image('cover.jpg'),
                 'national_id_image' => UploadedFile::fake()->image('nid.jpg'),
                 'profile_photo' => UploadedFile::fake()->image('photo.jpg'),
+                'projects' => [
+                    $vendorPayload['projects'][0],
+                    [
+                        ...$vendorPayload['projects'][1],
+                        'files' => [
+                            UploadedFile::fake()->create('narration.mp3', 150, 'audio/mpeg'),
+                        ],
+                    ],
+                ],
             ]))
             ->assertOk();
 
@@ -330,6 +345,10 @@ class AppAccountTest extends TestCase
         $this->assertEquals(2100.0, (float) $vendor->half_day_price);
         $this->assertEqualsCanonicalizing(['wedding', 'editorial'], $vendor->specialties);
         $this->assertTrue($vendor->portfolios()->where('title', 'Gouna editorial')->exists());
+        $voiceSample = $vendor->portfolios()->where('title', 'Voice recording')->first();
+        $this->assertNotNull($voiceSample);
+        $this->assertSame('audio', $voiceSample->type);
+        $this->assertTrue(Storage::disk('public')->exists($voiceSample->path));
         $this->assertNull($vendor->pending_profile);
         $this->assertSame('Zamalek, Cairo', $vendor->address);
         $this->assertEquals(30.0626, (float) $vendor->latitude);

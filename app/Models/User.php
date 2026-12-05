@@ -211,16 +211,17 @@ class User extends Authenticatable implements FilamentUser
         static::created(function (User $user): void {
             app(WalletService::class)->ensure($user);
 
-            if (in_array($user->role, ['client', 'vendor'], true)) {
+            if ($user->role === 'client') {
                 LensNotifier::staff(
                     LensNotifier::ACCOUNT_REGISTERED,
                     'New account',
-                    $user->name.' registered as '.$user->role.'.',
+                    $user->name.' registered as client.',
                     $user->id,
-                    $user->role === 'client'
-                        ? \App\Filament\Resources\ClientResource::getUrl('edit', ['record' => $user])
-                        : \App\Filament\Resources\VendorResource::getUrl('index'),
+                    \App\Filament\Resources\ClientResource::getUrl('edit', ['record' => $user]),
                 );
+            }
+
+            if (in_array($user->role, ['client', 'vendor'], true)) {
                 LensNotifier::toUser(
                     $user,
                     LensNotifier::ACCOUNT_REGISTERED,

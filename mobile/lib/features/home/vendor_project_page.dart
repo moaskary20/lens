@@ -24,9 +24,20 @@ class VendorProjectPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photos = files.where((item) => item.kind == 'image' && item.url.isNotEmpty).toList();
-    final videos = files.where((item) => item.kind == 'video' && item.url.isNotEmpty).toList();
-    final links = files.where((item) => item.kind == 'link' || (item.externalUrl ?? '').isNotEmpty).toList();
+    final photos = files
+        .where((item) => item.kind == 'image' && item.url.isNotEmpty)
+        .toList();
+    final videos = files
+        .where((item) => item.kind == 'video' && item.url.isNotEmpty)
+        .toList();
+    final audios = files
+        .where((item) => item.kind == 'audio' && item.url.isNotEmpty)
+        .toList();
+    final links = files
+        .where(
+          (item) => item.kind == 'link' || (item.externalUrl ?? '').isNotEmpty,
+        )
+        .toList();
 
     return Scaffold(
       backgroundColor: LensColors.charcoal,
@@ -39,18 +50,44 @@ class VendorProjectPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
           if (completedOn.isNotEmpty)
-            Text(completedOn, style: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600)),
+            Text(
+              completedOn,
+              style: const TextStyle(
+                color: Color(0xFF8E8B84),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           if (location.isNotEmpty) ...[
             SizedBox(height: completedOn.isEmpty ? 0 : 6),
-            Text(location, style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+            Text(
+              location,
+              style: const TextStyle(
+                color: Color(0xFFB0ABA3),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
           if (description.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(description, style: const TextStyle(color: Color(0xFFE8E4DC), height: 1.45, fontSize: 14.5)),
+            Text(
+              description,
+              style: const TextStyle(
+                color: Color(0xFFE8E4DC),
+                height: 1.45,
+                fontSize: 14.5,
+              ),
+            ),
           ],
           if (photos.isNotEmpty) ...[
             const SizedBox(height: 18),
-            const Text('Photos', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text(
+              'Photos',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
             const SizedBox(height: 10),
             for (var index = 0; index < photos.length; index++) ...[
               Material(
@@ -81,7 +118,11 @@ class VendorProjectPage extends StatelessWidget {
                               ),
                               child: Padding(
                                 padding: EdgeInsets.all(6),
-                                child: Icon(Icons.fullscreen_rounded, color: Colors.white, size: 18),
+                                child: Icon(
+                                  Icons.fullscreen_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
                               ),
                             ),
                           ),
@@ -96,26 +137,89 @@ class VendorProjectPage extends StatelessWidget {
           ],
           if (videos.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Videos', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text(
+              'Videos',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
             const SizedBox(height: 10),
             for (final video in videos) ...[
               _ProjectVideoPlayer(url: video.url),
               const SizedBox(height: 12),
             ],
           ],
+          if (audios.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Text(
+              'Voice samples',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final audio in audios)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: Color(0xFF2A2D34)),
+                ),
+                tileColor: const Color(0xFF141518),
+                leading: const Icon(
+                  Icons.play_circle_outline_rounded,
+                  color: LensColors.primary,
+                  size: 28,
+                ),
+                title: const Text(
+                  'Play voice sample',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: const Text('Tap to play the audio sample'),
+                onTap: () async {
+                  final uri = Uri.tryParse(audio.url);
+                  if (uri != null) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+              ),
+          ],
           if (links.isNotEmpty || externalUrl.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Links', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+            const Text(
+              'Links',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
             const SizedBox(height: 8),
             if (externalUrl.isNotEmpty) _linkTile(externalUrl),
             for (final link in links)
-              if ((link.externalUrl ?? '').isNotEmpty && link.externalUrl != externalUrl)
+              if ((link.externalUrl ?? '').isNotEmpty &&
+                  link.externalUrl != externalUrl)
                 _linkTile(link.externalUrl!),
           ],
-          if (photos.isEmpty && videos.isEmpty && links.isEmpty && externalUrl.isEmpty)
+          if (photos.isEmpty &&
+              videos.isEmpty &&
+              audios.isEmpty &&
+              links.isEmpty &&
+              externalUrl.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 40),
-              child: Text('No media in this project yet.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF8E8B84))),
+              child: Text(
+                'No media in this project yet.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF8E8B84)),
+              ),
             ),
         ],
       ),
@@ -126,10 +230,18 @@ class VendorProjectPage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF2A2D34))),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFF2A2D34)),
+        ),
         tileColor: const Color(0xFF141518),
         leading: const Icon(Icons.link_rounded, color: LensColors.primary),
-        title: Text(url, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13)),
+        title: Text(
+          url,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+        ),
         onTap: () async {
           final uri = Uri.tryParse(url);
           if (uri != null) {
@@ -147,7 +259,8 @@ class VendorProjectPage extends StatelessWidget {
     return Image.network(
       url,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => const ColoredBox(color: Color(0xFF1C1D22)),
+      errorBuilder: (context, error, stackTrace) =>
+          const ColoredBox(color: Color(0xFF1C1D22)),
     );
   }
 }
@@ -167,11 +280,12 @@ void openProjectPhotoGallery(
     PageRouteBuilder<void>(
       opaque: false,
       barrierColor: Colors.black87,
-      pageBuilder: (context, animation, secondaryAnimation) => _ProjectPhotoGalleryPage(
-        urls: clean,
-        initialIndex: start,
-        title: title,
-      ),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          _ProjectPhotoGalleryPage(
+            urls: clean,
+            initialIndex: start,
+            title: title,
+          ),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(opacity: animation, child: child);
       },
@@ -191,13 +305,18 @@ class VendorProjectFile {
     final type = json['type']?.toString() ?? '';
     final kind = json['kind']?.toString().isNotEmpty == true
         ? json['kind'].toString()
-        : (type == 'video'
-            ? 'video'
-            : (type == 'link' ? 'link' : 'image'));
+        : switch (type) {
+            'video' => 'video',
+            'audio' => 'audio',
+            'link' => 'link',
+            _ => 'image',
+          };
     final rawUrl = json['url']?.toString().trim() ?? '';
     final path = json['path']?.toString().trim() ?? '';
     return VendorProjectFile(
-      id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
       url: _resolveMediaUrl(rawUrl.isNotEmpty ? rawUrl : path) ?? '',
       kind: kind,
       externalUrl: json['external_url']?.toString(),
@@ -242,7 +361,8 @@ class _ProjectPhotoGalleryPage extends StatefulWidget {
   final String title;
 
   @override
-  State<_ProjectPhotoGalleryPage> createState() => _ProjectPhotoGalleryPageState();
+  State<_ProjectPhotoGalleryPage> createState() =>
+      _ProjectPhotoGalleryPageState();
 }
 
 class _ProjectPhotoGalleryPageState extends State<_ProjectPhotoGalleryPage> {
@@ -283,9 +403,18 @@ class _ProjectPhotoGalleryPageState extends State<_ProjectPhotoGalleryPage> {
                         ? Image.network(
                             url,
                             fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image_outlined, color: Color(0xFF8E8B84), size: 48),
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Color(0xFF8E8B84),
+                                  size: 48,
+                                ),
                           )
-                        : const Icon(Icons.image_outlined, color: Color(0xFF8E8B84), size: 48),
+                        : const Icon(
+                            Icons.image_outlined,
+                            color: Color(0xFF8E8B84),
+                            size: 48,
+                          ),
                   ),
                 );
               },
@@ -351,7 +480,11 @@ class _ProjectPhotoGalleryPageState extends State<_ProjectPhotoGalleryPage> {
                   IconButton(
                     tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
                   Expanded(
                     child: Text(
@@ -359,14 +492,20 @@ class _ProjectPhotoGalleryPageState extends State<_ProjectPhotoGalleryPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
                     child: Text(
                       '${_index + 1}/${widget.urls.length}',
-                      style: const TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        color: Color(0xFFB0ABA3),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -401,7 +540,9 @@ class _ProjectVideoPlayerState extends State<_ProjectVideoPlayer> {
 
   Future<void> _init() async {
     try {
-      final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse(widget.url),
+      );
       _controller = controller;
       await controller.initialize();
       if (!mounted) {
@@ -427,15 +568,24 @@ class _ProjectVideoPlayerState extends State<_ProjectVideoPlayer> {
       return Container(
         height: 180,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFF141518), borderRadius: BorderRadius.circular(14)),
-        child: const Text('Could not load video', style: TextStyle(color: Color(0xFF8E8B84))),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141518),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Text(
+          'Could not load video',
+          style: TextStyle(color: Color(0xFF8E8B84)),
+        ),
       );
     }
     if (!_ready || _controller == null) {
       return Container(
         height: 180,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: const Color(0xFF141518), borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141518),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: const CircularProgressIndicator(color: LensColors.primary),
       );
     }
@@ -443,7 +593,9 @@ class _ProjectVideoPlayerState extends State<_ProjectVideoPlayer> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: AspectRatio(
-        aspectRatio: controller.value.aspectRatio == 0 ? 16 / 9 : controller.value.aspectRatio,
+        aspectRatio: controller.value.aspectRatio == 0
+            ? 16 / 9
+            : controller.value.aspectRatio,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -462,7 +614,9 @@ class _ProjectVideoPlayerState extends State<_ProjectVideoPlayer> {
                   });
                 },
                 icon: Icon(
-                  controller.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  controller.value.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
                   color: Colors.white,
                   size: 36,
                 ),

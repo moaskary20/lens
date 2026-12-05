@@ -76,10 +76,23 @@ class VendorTypeSpec {
   });
 
   factory VendorTypeSpec.fromJson(Map<String, dynamic> json) {
+    final slug = json['slug']?.toString() ?? '';
     final pricing = (json['pricing'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map((item) => RegisterFieldSpec.fromJson(Map<String, dynamic>.from(item)))
         .where((item) => item.key.isNotEmpty)
+        .toList();
+    final fields = (json['fields'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map((item) => RegisterFieldSpec.fromJson(Map<String, dynamic>.from(item)))
+        .where((item) => item.key.isNotEmpty)
+        .where((field) {
+          if (slug != 'reels') {
+            return true;
+          }
+          return field.key != 'extras.tiktok_url' &&
+              field.label.trim().toLowerCase() != 'tiktok sample link';
+        })
         .toList();
     final models = (json['pricing_models'] as List<dynamic>? ?? const [])
         .whereType<Map>()
@@ -87,16 +100,12 @@ class VendorTypeSpec {
         .where((item) => item.id.isNotEmpty)
         .toList();
     return VendorTypeSpec(
-      slug: json['slug']?.toString() ?? '',
+      slug: slug,
       label: json['label']?.toString() ?? json['name']?.toString() ?? '',
       profileTitle: json['profile_title']?.toString() ?? 'Type profile',
       profileDescription: json['profile_description']?.toString() ?? '',
       pricingModelName: json['pricing_model']?.toString(),
-      fields: (json['fields'] as List<dynamic>? ?? const [])
-          .whereType<Map>()
-          .map((item) => RegisterFieldSpec.fromJson(Map<String, dynamic>.from(item)))
-          .where((item) => item.key.isNotEmpty)
-          .toList(),
+      fields: fields,
       pricing: pricing,
       pricingModels: models.isNotEmpty
           ? models
@@ -245,12 +254,11 @@ class RegisterCatalog {
           slug: 'reels',
           label: 'Mobile Reels Creator',
           profileTitle: 'Mobile Reels Creator profile',
-          profileDescription: 'Write mobile type, light type, and other equipments freely, then add sample links.',
+          profileDescription: 'Write mobile type, light type, and other equipments freely; add samples under Previous projects.',
           fields: [
             RegisterFieldSpec(key: 'extras.mobile_type', type: 'textarea', label: 'Mobile type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.light_type', type: 'textarea', label: 'Light type', placeholder: 'Write freely — brands, models, kits, features, or notes'),
             RegisterFieldSpec(key: 'extras.other_equipments', type: 'textarea', label: 'Other equipments', placeholder: 'Write freely — brands, models, kits, features, or notes'),
-            RegisterFieldSpec(key: 'extras.tiktok_url', type: 'url', label: 'TikTok sample link'),
             RegisterFieldSpec(key: 'extras.instagram_url', type: 'url', label: 'Instagram / Reels sample link'),
           ],
           pricing: _halfFullPricing,

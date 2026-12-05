@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\City;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Support\LensNotifier;
 use Database\Seeders\LensSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -149,7 +150,16 @@ class AppAuthTest extends TestCase
             ->assertJsonPath('role', 'vendor');
 
         $user = User::query()->where('email', 'cairo.motion@lens.app')->firstOrFail();
-        $this->assertTrue(Vendor::query()->where('user_id', $user->id)->exists());
+        $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $registration = $admin->notifications()
+            ->where('data->event', LensNotifier::ACCOUNT_REGISTERED)
+            ->where('data->vendor_id', $vendor->id)
+            ->firstOrFail();
+        $this->assertSame(
+            \App\Filament\Resources\VendorResource::getUrl('edit', ['record' => $vendor]),
+            $registration->data['admin_url'] ?? null,
+        );
     }
 
     public function test_register_stores_admin_profile_and_payout_fields(): void

@@ -65,12 +65,24 @@ class VendorPortfolioProjectsTest extends TestCase
             'is_featured' => true,
             'sort_order' => 3,
         ]);
+        Portfolio::query()->create([
+            'vendor_id' => $vendor->id,
+            'type' => 'audio',
+            'path' => UploadedFile::fake()->create('voice-sample.mp3', 200, 'audio/mpeg')->store('portfolios', 'public'),
+            'title' => 'Yasmin Hall wedding',
+            'description' => 'Reception coverage',
+            'is_cover' => false,
+            'is_featured' => true,
+            'sort_order' => 4,
+        ]);
 
         $payload = $this->getJson('/api/app/vendors/'.$vendor->id)->assertOk();
         $projects = collect($payload->json('projects'));
         $this->assertCount(1, $projects);
         $this->assertSame('Yasmin Hall wedding', $projects->first()['title']);
-        $this->assertSame(3, $projects->first()['media_count']);
+        $this->assertSame(4, $projects->first()['media_count']);
+        $this->assertSame(1, $projects->first()['audio_count']);
+        $this->assertSame('audio', $projects->first()['files'][3]['kind']);
         $this->assertNotEmpty($projects->first()['cover_url']);
         $this->assertCount(1, $payload->json('portfolio'));
         $this->assertSame('Yasmin Hall wedding', $payload->json('portfolio.0.title'));
@@ -85,6 +97,7 @@ class VendorPortfolioProjectsTest extends TestCase
 
         $coverPath = UploadedFile::fake()->image('folder-cover.jpg')->store('portfolios', 'public');
         $photoPath = UploadedFile::fake()->image('a.jpg')->store('portfolios', 'public');
+        $audioPath = UploadedFile::fake()->create('voice-sample.mp3', 150, 'audio/mpeg')->store('portfolios', 'public');
         VendorAppProfile::syncAdminProjectGroups($vendor, [
             [
                 'title' => 'Brand lookbook',
@@ -99,18 +112,21 @@ class VendorPortfolioProjectsTest extends TestCase
                 'videos' => [
                     UploadedFile::fake()->create('reel.mp4', 120, 'video/mp4')->store('portfolios', 'public'),
                 ],
+                'audios' => [$audioPath],
             ],
         ]);
 
         $rows = $vendor->fresh()->portfolios()->orderBy('sort_order')->get();
-        $this->assertCount(4, $rows);
+        $this->assertCount(5, $rows);
         $this->assertTrue((bool) $rows->firstWhere('is_cover', true)?->is_cover);
         $this->assertSame(3, $rows->where('type', 'image')->count());
         $this->assertSame(1, $rows->where('type', 'video')->count());
+        $this->assertSame(1, $rows->where('type', 'audio')->count());
 
         $project = VendorAppProfile::presentProjectsForAdmin($vendor->fresh())[0];
         $this->assertSame($coverPath, $project['cover']);
         $this->assertContains($photoPath, $project['images']);
+        $this->assertContains($audioPath, $project['audios']);
 
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $this->actingAs($admin)
@@ -120,6 +136,7 @@ class VendorPortfolioProjectsTest extends TestCase
             ->assertSee('Project photos')
             ->assertSee('Brand lookbook')
             ->assertSee('Project videos')
+            ->assertSee('Project voice samples')
             ->assertSee('src="'.asset('storage/'.$coverPath).'"', false);
     }
 }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
-import 'package:lens/core/contact_launch.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -14,11 +13,13 @@ class MessagesPage extends StatefulWidget {
   const MessagesPage({
     super.key,
     required this.home,
+    this.api,
     this.embedded = false,
     this.onOpenMenu,
   });
 
   final HomeData home;
+  final ApiClient? api;
   final bool embedded;
   final VoidCallback? onOpenMenu;
 
@@ -27,24 +28,16 @@ class MessagesPage extends StatefulWidget {
 }
 
 class _MessagesPageState extends State<MessagesPage> {
-  final _api = ApiClient();
+  late final ApiClient _api;
   List<_Project> _items = [];
-  int? _selected;
   bool _loading = false;
 
-  bool get _live =>
-      LensConfig.useNetwork && !SessionStore.instance.isGuest;
-
-  _Project? get _current {
-    if (_items.isEmpty) {
-      return null;
-    }
-    return _items.cast<_Project?>().firstWhere((item) => item?.id == _selected, orElse: () => _items.first);
-  }
+  bool get _live => LensConfig.useNetwork && !SessionStore.instance.isGuest;
 
   @override
   void initState() {
     super.initState();
+    _api = widget.api ?? ApiClient();
     _load();
   }
 
@@ -52,7 +45,6 @@ class _MessagesPageState extends State<MessagesPage> {
     if (!_live) {
       setState(() {
         _items = const [];
-        _selected = null;
         _loading = false;
       });
       return;
@@ -69,50 +61,15 @@ class _MessagesPageState extends State<MessagesPage> {
           .toList();
       setState(() {
         _items = items;
-        _selected = items.isEmpty ? null : items.first.id;
         _loading = false;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
           _items = const [];
-          _selected = null;
           _loading = false;
         });
       }
-    }
-  }
-
-  Future<void> _call(_Project project) async {
-    if (project.phone.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No phone number from this booking yet.')),
-        );
-      }
-      return;
-    }
-    final opened = await ContactLaunch.confirmAndCall(context, project.phone);
-    if (opened == false && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the phone app.')),
-      );
-    }
-  }
-
-  Future<void> _whatsApp(_Project project) async {
-    final number = project.whatsapp.isNotEmpty ? project.whatsapp : project.phone;
-    if (number.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No WhatsApp number from this booking yet.')),
-        );
-      }
-      return;
-    }
-    final opened = await ContactLaunch.open(ContactLaunch.whatsapp(number));
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('WhatsApp $number')));
     }
   }
 
@@ -149,19 +106,27 @@ class _MessagesPageState extends State<MessagesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final project = _current;
     return ProfileScaffold(
       title: 'Messages',
       showBrand: true,
       embedded: widget.embedded,
       navIndex: AppShell.vendorMode ? 0 : AppShell.profileIndex,
-      action: LensHeaderActions(home: widget.home, onOpenMenu: widget.onOpenMenu),
+      action: LensHeaderActions(
+        home: widget.home,
+        onOpenMenu: widget.onOpenMenu,
+      ),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text('Choose the current project, then call, WhatsApp, or open Chat in App.', style: TextStyle(color: Color(0xFF8E8B84))),
+          const Text(
+            'Tap a project to open its in-app chat.',
+            style: TextStyle(color: Color(0xFF8E8B84)),
+          ),
           const SizedBox(height: 16),
-          if (_loading) const Center(child: CircularProgressIndicator(color: LensColors.primary)),
+          if (_loading)
+            const Center(
+              child: CircularProgressIndicator(color: LensColors.primary),
+            ),
           if (!_loading && _items.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 40),
@@ -174,83 +139,69 @@ class _MessagesPageState extends State<MessagesPage> {
               ),
             ),
           for (final item in _items) _projectTile(item),
-          if (project != null) ...[
-            const SizedBox(height: 18),
-            _contact(project),
-          ],
         ],
       ),
     );
   }
 
   Widget _projectTile(_Project item) {
-    final selected = item.id == _selected;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: selected ? const Color(0xFF24140E) : const Color(0xFF161412),
+        color: const Color(0xFF161412),
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          onTap: () => setState(() => _selected = item.id),
+          onTap: () => _chat(item),
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? LensColors.primary : const Color(0xFF8E8B84)),
+                const Icon(Icons.forum_outlined, color: LensColors.primary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                      Text(
+                        item.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         item.vendor?.displayName ??
-                            (SessionStore.instance.isVendor ? 'Client' : 'Creator'),
-                        style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+                            (SessionStore.instance.isVendor
+                                ? 'Client'
+                                : 'Creator'),
+                        style: const TextStyle(
+                          color: Color(0xFF8E8B84),
+                          fontSize: 13,
+                        ),
                       ),
-                      if (item.when.isNotEmpty) Text(item.when, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                      if (item.when.isNotEmpty)
+                        Text(
+                          item.when,
+                          style: const TextStyle(
+                            color: Color(0xFF8E8B84),
+                            fontSize: 12,
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                Text(item.status, style: const TextStyle(color: Color(0xFF7DCEA0), fontWeight: FontWeight.w700, fontSize: 12)),
+                Text(
+                  item.status,
+                  style: const TextStyle(
+                    color: Color(0xFF7DCEA0),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _contact(_Project project) {
-    return Column(
-      children: [
-        _pill(Icons.call_outlined, 'Call Now', Colors.black, const Color(0xFF3A3A3E), () => _call(project)),
-        const SizedBox(height: 10),
-        _pill(Icons.chat_outlined, 'WhatsApp', const Color(0xFF128C7E), const Color(0xFF128C7E), () => _whatsApp(project)),
-        const SizedBox(height: 10),
-        _pill(Icons.forum_outlined, 'Chat in App', LensColors.primary, LensColors.primary, () => _chat(project)),
-      ],
-    );
-  }
-
-  Widget _pill(IconData icon, String label, Color fill, Color border, VoidCallback onTap) {
-    return Material(
-      color: fill,
-      shape: StadiumBorder(side: BorderSide(color: border)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          height: 52,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: Colors.white, size: 18),
-              const SizedBox(width: 8),
-              Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-            ],
           ),
         ),
       ),
@@ -272,9 +223,13 @@ class _Project {
   });
 
   factory _Project.fromJson(Map<String, dynamic> json) {
-    final vendorJson = json['vendor'] is Map ? Map<String, dynamic>.from(json['vendor'] as Map) : null;
+    final vendorJson = json['vendor'] is Map
+        ? Map<String, dynamic>.from(json['vendor'] as Map)
+        : null;
     return _Project(
-      id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
       title: json['title']?.toString() ?? 'Session',
       when: json['when']?.toString() ?? '',
       location: json['location']?.toString() ?? '',

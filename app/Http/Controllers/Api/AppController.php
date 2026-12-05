@@ -282,11 +282,13 @@ class AppController extends Controller
         $portfolio = [];
         foreach (array_values($projects) as $index => $project) {
             $cover = $project['cover_url'] ?? null;
-            if (! $cover && ! empty($project['files'][0]['url'])) {
-                $cover = $project['files'][0]['url'];
+            $coverFile = collect($project['files'] ?? [])->firstWhere('kind', 'image')
+                ?? collect($project['files'] ?? [])->firstWhere('kind', 'video');
+            if (! $cover && ! empty($coverFile['url'])) {
+                $cover = $coverFile['url'];
             }
-            if (! $cover && ! empty($project['files'][0]['path'])) {
-                $cover = VendorAppProfile::publicUrl((string) $project['files'][0]['path']);
+            if (! $cover && ! empty($coverFile['path'])) {
+                $cover = VendorAppProfile::publicUrl((string) $coverFile['path']);
             }
             // Seeded / incomplete projects may have titles without uploaded files yet.
             $cover = $cover ?: VendorPhotos::cover($slug, $index);
@@ -301,6 +303,7 @@ class AppController extends Controller
                 'media_count' => (int) ($project['media_count'] ?? count($project['files'] ?? [])),
                 'photo_count' => (int) ($project['photo_count'] ?? 0),
                 'video_count' => (int) ($project['video_count'] ?? 0),
+                'audio_count' => (int) ($project['audio_count'] ?? 0),
             ];
             // Keep app Portfolio tab in sync with admin Previous projects.
             $projects[$index]['cover_url'] = $projects[$index]['cover_url'] ?: $cover;

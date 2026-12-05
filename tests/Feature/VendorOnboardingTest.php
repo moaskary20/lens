@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\VendorType;
 use App\Support\VendorProfile;
+use App\Support\VendorRegisterCatalog;
 use Database\Seeders\LensSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,7 +63,7 @@ class VendorOnboardingTest extends TestCase
 
         $cases = [
             'videographer' => ['Camera type', 'Lights', 'Lenses', 'Other equipments', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'reels' => ['Mobile type', 'Light type', 'Other equipments', 'TikTok sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
+            'reels' => ['Mobile type', 'Light type', 'Other equipments', 'Instagram / Reels sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'model' => ['Gender', 'Category', 'Height (cm)', 'Shoes (EU)', 'Size', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'ugc' => ['Category / Niche', 'Gender', 'Age Range', 'Language', 'Experience', 'About', 'Price per video'],
             'food_stylist' => ['Expertise & styling', 'Add-on notes', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
@@ -93,6 +94,37 @@ class VendorOnboardingTest extends TestCase
                 $response->assertSee($needle);
             }
         }
+    }
+
+    public function test_mobile_reels_profile_omits_the_standalone_tiktok_link(): void
+    {
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $type = VendorType::query()->where('slug', 'reels')->firstOrFail();
+        $user = User::query()->create([
+            'name' => 'Reels owner',
+            'email' => 'reels-owner@lens.test',
+            'password' => 'password',
+            'role' => 'vendor',
+            'is_active' => true,
+        ]);
+        $vendor = Vendor::query()->create([
+            'user_id' => $user->id,
+            'vendor_type_id' => $type->id,
+            'display_name' => 'Mobile Reels profile',
+            'verification_status' => 'pending',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get('/admin/vendors/'.$vendor->id.'/edit')
+            ->assertOk()
+            ->assertSee('Instagram / Reels sample link')
+            ->assertDontSee('TikTok sample link');
+
+        self::assertNotContains(
+            'extras.tiktok_url',
+            array_column(VendorRegisterCatalog::fieldsFor('reels'), 'key'),
+        );
     }
 
     public function test_vendor_can_store_type_extras_and_previous_projects(): void

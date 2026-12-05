@@ -163,7 +163,6 @@ class VendorRegisterCatalog
             'videographer' => $gear,
             'reels' => [
                 ...$gear,
-                self::url('extras.tiktok_url', 'TikTok sample link'),
                 self::url('extras.instagram_url', 'Instagram / Reels sample link'),
             ],
             'studio' => [
@@ -260,7 +259,7 @@ class VendorRegisterCatalog
         return match ($slug) {
             'photographer' => 'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.',
             'videographer' => 'Write camera type, lights, lenses, and other equipments freely — shown on your public vendor profile.',
-            'reels' => 'Write mobile type, light type, and other equipments freely, then add sample links.',
+            'reels' => 'Write mobile type, light type, and other equipments freely; add samples under Previous projects.',
             'studio' => 'Choose studio type and locations, then write features & equipment freely.',
             'model' => 'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.',
             'ugc' => 'Choose gender, age range, and language, then write experience and about.',

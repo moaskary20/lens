@@ -333,6 +333,7 @@ class AccountController extends Controller
                     'verification_status' => 'pending',
                     'is_active' => true,
                 ]);
+                \App\Support\LensNotifier::newVendorRegistered($vendor);
             }
             VendorAppProfile::assertIdentityImages($request, $vendor);
             if (VendorAppProfile::shouldStageEdits($vendor)) {

@@ -82,7 +82,7 @@ class VendorAppProfile
             'projects' => ['nullable', 'array', 'max:20'],
             'projects.*.ids' => ['nullable', 'array'],
             'projects.*.ids.*' => ['integer'],
-            'projects.*.type' => ['required_with:projects', Rule::in(['image', 'video', 'link'])],
+            'projects.*.type' => ['required_with:projects', Rule::in(['image', 'video', 'audio', 'link'])],
             'projects.*.title' => ['required_with:projects', 'string', 'max:255'],
             'projects.*.location' => ['nullable', 'string', 'max:120'],
             'projects.*.completed_on' => ['nullable', 'string', 'max:40'],
@@ -733,7 +733,9 @@ class VendorAppProfile
                     continue;
                 }
                 $mime = Storage::disk('public')->mimeType($path) ?: '';
-                $type = str_starts_with((string) $mime, 'video/') ? 'video' : 'image';
+                $type = str_starts_with((string) $mime, 'video/')
+                    ? 'video'
+                    : (str_starts_with((string) $mime, 'audio/') ? 'audio' : 'image');
                 $created = $vendor->portfolios()->create([
                     ...$meta,
                     'type' => $type,
@@ -934,10 +936,14 @@ class VendorAppProfile
                     continue;
                 }
                 $mime = (string) $file->getMimeType();
-                $type = str_starts_with($mime, 'video/') ? 'video' : ($projectType === 'link' ? 'image' : $projectType);
+                $type = str_starts_with($mime, 'video/')
+                    ? 'video'
+                    : (str_starts_with($mime, 'audio/')
+                        ? 'audio'
+                        : ($projectType === 'link' ? 'image' : $projectType));
                 $created = $vendor->portfolios()->create([
                     ...$meta,
-                    'type' => in_array($type, ['image', 'video', 'link'], true) ? $type : 'image',
+                    'type' => in_array($type, ['image', 'video', 'audio', 'link'], true) ? $type : 'image',
                     'path' => $file->store('portfolios', 'public'),
                     'is_cover' => false,
                     'sort_order' => ($index * 100) + 50 + $sort++,
@@ -1119,6 +1125,7 @@ class VendorAppProfile
                     'media_count' => 0,
                     'photo_count' => 0,
                     'video_count' => 0,
+                    'audio_count' => 0,
                 ];
             }
             $groups[$key]['ids'][] = $item->id;
@@ -1145,6 +1152,9 @@ class VendorAppProfile
                 if ($kind === 'video') {
                     $groups[$key]['video_count']++;
                 }
+                if ($kind === 'audio') {
+                    $groups[$key]['audio_count']++;
+                }
                 if ($item->is_cover && $url) {
                     $groups[$key]['cover_url'] = $url;
                     $groups[$key]['cover_id'] = $item->id;
@@ -1158,8 +1168,7 @@ class VendorAppProfile
         foreach ($groups as &$group) {
             if (! $group['cover_url']) {
                 $cover = collect($group['files'])->firstWhere('kind', 'image')
-                    ?? collect($group['files'])->firstWhere('kind', 'video')
-                    ?? collect($group['files'])->first();
+                    ?? collect($group['files'])->firstWhere('kind', 'video');
                 if ($cover) {
                     $group['cover_url'] = $cover['url'] ?? null;
                     $group['cover_id'] = $cover['id'] ?? null;
@@ -1205,6 +1214,7 @@ class VendorAppProfile
             $cover = self::normalizeUploadPath($group['cover'] ?? null);
             $images = self::normalizeUploadList($group['images'] ?? []);
             $videos = self::normalizeUploadList($group['videos'] ?? []);
+            $audios = self::normalizeUploadList($group['audios'] ?? []);
             $order = 0;
 
             if ($cover) {
@@ -1216,6 +1226,15 @@ class VendorAppProfile
                     'type' => 'image',
                     'path' => $cover,
                     'is_cover' => true,
+                    'sort_order' => ($index * 100) + $order++,
+                ])->id;
+            }
+
+            foreach ($audios as $path) {
+                $keep[] = self::upsertPortfolioMedia($vendor, $meta, [
+                    'type' => 'audio',
+                    'path' => $path,
+                    'is_cover' => false,
                     'sort_order' => ($index * 100) + $order++,
                 ])->id;
             }
@@ -1267,7 +1286,9 @@ class VendorAppProfile
     {
         return array_map(function (array $project): array {
             $files = collect($project['files'] ?? []);
-            $cover = $files->firstWhere('is_cover', true) ?? $files->firstWhere('kind', 'image');
+            $cover = $files->first(
+                fn (array $file): bool => ($file['is_cover'] ?? false) && ($file['kind'] ?? '') !== 'audio'
+            ) ?? $files->firstWhere('kind', 'image');
 
             return [
                 'title' => $project['title'],
@@ -1284,6 +1305,7 @@ class VendorAppProfile
                     ->values()
                     ->all(),
                 'videos' => $files->where('kind', 'video')->pluck('path')->filter()->values()->all(),
+                'audios' => $files->where('kind', 'audio')->pluck('path')->filter()->values()->all(),
             ];
         }, self::presentProjects($vendor));
     }
@@ -1382,8 +1404,8 @@ class VendorAppProfile
 
     protected static function mediaKind(Portfolio $item): string
     {
-        if ($item->type === 'video') {
-            return 'video';
+        if (in_array($item->type, ['video', 'audio'], true)) {
+            return $item->type;
         }
         if ($item->type === 'link' || (blank($item->path) && filled($item->external_url))) {
             return 'link';
@@ -1391,6 +1413,9 @@ class VendorAppProfile
         $path = strtolower((string) $item->path);
         if (str_ends_with($path, '.mp4') || str_ends_with($path, '.mov') || str_ends_with($path, '.webm')) {
             return 'video';
+        }
+        if (preg_match('/\\.(aac|flac|m4a|mp3|ogg|opus|wav|wma)$/', $path) === 1) {
+            return 'audio';
         }
 
         return 'image';
