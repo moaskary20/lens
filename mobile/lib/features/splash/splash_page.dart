@@ -24,12 +24,14 @@ class SplashPage extends StatefulWidget {
 }
 
 class _SplashPageState extends State<SplashPage> {
-  static const _holdDuration = Duration(milliseconds: 4940);
+  static const _holdDuration = Duration(milliseconds: 2040);
   static const _webHoldDuration = Duration(milliseconds: 900);
   static const _secureWindow = MethodChannel('lens/secure_window');
 
   Timer? _hold;
-  Map<String, dynamic> _payload = BootstrapCache.withFastTypes(DemoBootstrap.payload());
+  Map<String, dynamic> _payload = BootstrapCache.withFastTypes(
+    DemoBootstrap.payload(),
+  );
   VideoPlayerController? _videoController;
   var _opened = false;
   var _videoReady = false;
@@ -169,8 +171,9 @@ class _SplashPageState extends State<SplashPage> {
     _hold?.cancel();
 
     try {
-      await (_bootstrapFuture ?? _loadBootstrap())
-          .timeout(const Duration(seconds: 8));
+      await (_bootstrapFuture ?? _loadBootstrap()).timeout(
+        const Duration(seconds: 8),
+      );
     } catch (_) {}
 
     await SessionStore.instance.restore();
@@ -218,9 +221,9 @@ class _SplashPageState extends State<SplashPage> {
       next = OnboardingPage(bootstrap: DemoBootstrap.payload());
     }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => next),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute<void>(builder: (_) => next));
   }
 
   Widget _loginGate(Map<String, dynamic> bootstrap) {
@@ -278,7 +281,8 @@ class _SplashPageState extends State<SplashPage> {
         key: const Key('splash-black-background'),
         child: ColoredBox(
           color: Colors.black,
-          child: _videoReady &&
+          child:
+              _videoReady &&
                   controller != null &&
                   controller.value.isInitialized
               ? FittedBox(
@@ -292,9 +296,7 @@ class _SplashPageState extends State<SplashPage> {
                     ),
                   ),
                 )
-              : const SizedBox.expand(
-                  key: Key('splash-video-loading'),
-                ),
+              : const SizedBox.expand(key: Key('splash-video-loading')),
         ),
       ),
     );
