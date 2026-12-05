@@ -67,7 +67,10 @@ class LensAlert extends Notification
                 $this->data,
             ));
 
-            if ($this->event === LensNotifier::BOOKING_CREATED) {
+            if (
+                $this->event === LensNotifier::BOOKING_CREATED
+                || ($this->event === LensNotifier::ACCOUNT_REGISTERED && isset($this->data['vendor_id']))
+            ) {
                 $notification->title(sprintf(
                     '<a href="%s">%s</a>',
                     e($adminUrl),

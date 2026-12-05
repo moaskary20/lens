@@ -109,6 +109,10 @@ class NotificationFlowTest extends TestCase
             ->inline()
             ->toHtml();
         $this->assertStringContainsString('href="'.e($vendorUrl).'"', $renderedNotification);
+        $this->assertStringContainsString(
+            '<a href="'.e($vendorUrl).'">New account</a>',
+            $renderedNotification,
+        );
 
         $vendor->update(['verification_status' => 'verified']);
         $this->assertTrue($this->saw($user->fresh(), 'Account approved'));
