@@ -7,6 +7,7 @@ use App\Filament\Resources\PricingModelResource\Pages;
 use App\Models\PricingModel;
 use App\Support\Pricing;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Repeater;
@@ -71,6 +72,7 @@ class PricingModelResource extends Resource
                         ->relationship()
                         ->orderColumn('sort_order')
                         ->addActionLabel('Add price field')
+                        ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
                         ->schema([
                             Select::make('key')->label('Field type')->options(Pricing::keyOptions())->required()->live()
                                 ->afterStateUpdated(function ($state, Set $set): void {

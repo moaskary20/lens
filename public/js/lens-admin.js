@@ -119,8 +119,23 @@
     const imageExtensions = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
     let imageDialog;
     let previewImage;
+    let previewCounter;
+    let previewPrevious;
+    let previewNext;
+    let previewGallery = [];
+    let previewIndex = 0;
 
-    const openImagePreview = (url) => {
+    const showPreviewImage = (index) => {
+        previewIndex = index;
+        previewImage.src = previewGallery[index];
+        previewCounter.textContent = `${index + 1}/${previewGallery.length}`;
+        previewPrevious.hidden = previewGallery.length < 2;
+        previewNext.hidden = previewGallery.length < 2;
+        previewPrevious.disabled = index === 0;
+        previewNext.disabled = index === previewGallery.length - 1;
+    };
+
+    const openImagePreview = (urls, startIndex = 0) => {
         if (!imageDialog) {
             imageDialog = document.createElement('dialog');
             imageDialog.className = 'lens-image-preview';
@@ -136,24 +151,59 @@
             close.textContent = '×';
             close.addEventListener('click', () => imageDialog.close());
 
+            previewPrevious = document.createElement('button');
+            previewPrevious.className = 'lens-image-preview__nav is-previous';
+            previewPrevious.type = 'button';
+            previewPrevious.setAttribute('aria-label', 'Previous image');
+            previewPrevious.textContent = '‹';
+            previewPrevious.addEventListener('click', () => {
+                if (previewIndex > 0) {
+                    showPreviewImage(previewIndex - 1);
+                }
+            });
+
+            previewNext = document.createElement('button');
+            previewNext.className = 'lens-image-preview__nav is-next';
+            previewNext.type = 'button';
+            previewNext.setAttribute('aria-label', 'Next image');
+            previewNext.textContent = '›';
+            previewNext.addEventListener('click', () => {
+                if (previewIndex < previewGallery.length - 1) {
+                    showPreviewImage(previewIndex + 1);
+                }
+            });
+
             previewImage = document.createElement('img');
             previewImage.className = 'lens-image-preview__image';
             previewImage.alt = 'Image preview';
 
-            frame.append(close, previewImage);
+            previewCounter = document.createElement('span');
+            previewCounter.className = 'lens-image-preview__counter';
+            frame.append(close, previewPrevious, previewImage, previewNext, previewCounter);
             imageDialog.append(frame);
             imageDialog.addEventListener('click', (event) => {
                 if (event.target === imageDialog) {
                     imageDialog.close();
                 }
             });
+            imageDialog.addEventListener('keydown', (event) => {
+                if (event.key === 'ArrowLeft' && previewIndex > 0) {
+                    event.preventDefault();
+                    showPreviewImage(previewIndex - 1);
+                } else if (event.key === 'ArrowRight' && previewIndex < previewGallery.length - 1) {
+                    event.preventDefault();
+                    showPreviewImage(previewIndex + 1);
+                }
+            });
             imageDialog.addEventListener('close', () => {
                 previewImage.removeAttribute('src');
+                previewGallery = [];
             });
             document.body.append(imageDialog);
         }
 
-        previewImage.src = url;
+        previewGallery = urls;
+        showPreviewImage(Math.max(0, Math.min(startIndex, previewGallery.length - 1)));
         imageDialog.showModal();
     };
 
@@ -209,9 +259,42 @@
             return;
         }
 
+        const fileRoot = fileItem?.closest('.filepond--root');
+        const gallery = Array.from(fileRoot?.querySelectorAll('.filepond--item') ?? [])
+            .map((item) => {
+                const itemPreview = item.querySelector(
+                    '.filepond--image-preview-wrapper, .filepond--image-preview',
+                );
+                const itemImage = itemPreview?.matches('img')
+                    ? itemPreview
+                    : itemPreview?.querySelector('img');
+                const itemUrl =
+                    item.querySelector('a.filepond--open-icon[href]')?.href ||
+                    itemImage?.currentSrc ||
+                    itemImage?.src;
+
+                if (!itemUrl) {
+                    return null;
+                }
+
+                try {
+                    const path = new URL(itemUrl, window.location.href).pathname;
+                    return imageExtensions.test(path) || itemPreview
+                        ? { item, url: itemUrl }
+                        : null;
+                } catch (_) {
+                    return itemPreview ? { item, url: itemUrl } : null;
+                }
+            })
+            .filter(Boolean);
+        const selectedIndex = gallery.findIndex(({ item }) => item === fileItem);
+
         event.preventDefault();
         event.stopPropagation();
-        openImagePreview(url);
+        openImagePreview(
+            gallery.length ? gallery.map(({ url }) => url) : [url],
+            selectedIndex >= 0 ? selectedIndex : 0,
+        );
     }, true);
 
     const boot = () => {

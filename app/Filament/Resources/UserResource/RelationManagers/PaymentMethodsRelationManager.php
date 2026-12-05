@@ -4,6 +4,7 @@ namespace App\Filament\Resources\UserResource\RelationManagers;
 
 use App\Models\User;
 use App\Support\ClientPayment;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\KeyValue;
@@ -44,6 +45,7 @@ class PaymentMethodsRelationManager extends RelationManager
                 ->label('Sanitized details')
                 ->keyLabel('Field')
                 ->valueLabel('Value')
+                ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
                 ->helperText('Never store the full card number or CVV. Last 4 digits only.'),
         ]);
     }

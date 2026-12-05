@@ -163,6 +163,7 @@ class BookingResource extends Resource
                         ->label('Payment details')
                         ->keyLabel('Field')
                         ->valueLabel('Value')
+                        ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
                         ->helperText('Sanitized client payment details from Secure Checkout. Full card numbers are never stored.')
                         ->columnSpanFull(),
                     Select::make('escrow_status')->label('Escrow status')->options([
@@ -196,6 +197,7 @@ class BookingResource extends Resource
                         ->label('Specialty details')
                         ->keyLabel('Field')
                         ->valueLabel('Answer')
+                        ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
                         ->columnSpanFull(),
                     Textarea::make('client_brief')->label('Project brief')->rows(4)->columnSpanFull()
                         ->helperText('What the client wants delivered — mood, shot list, usage, and deadlines.'),

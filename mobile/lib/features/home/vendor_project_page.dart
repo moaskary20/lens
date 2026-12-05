@@ -290,6 +290,58 @@ class _ProjectPhotoGalleryPageState extends State<_ProjectPhotoGalleryPage> {
                 );
               },
             ),
+            if (widget.urls.length > 1) ...[
+              Positioned(
+                left: 8,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: Color(0x66000000),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      tooltip: 'Previous photo',
+                      onPressed: _index > 0
+                          ? () => _pages.previousPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            )
+                          : null,
+                      icon: const Icon(Icons.chevron_left_rounded),
+                      color: Colors.white,
+                      disabledColor: Colors.white38,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: Color(0x66000000),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      tooltip: 'Next photo',
+                      onPressed: _index < widget.urls.length - 1
+                          ? () => _pages.nextPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            )
+                          : null,
+                      icon: const Icon(Icons.chevron_right_rounded),
+                      color: Colors.white,
+                      disabledColor: Colors.white38,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             Positioned(
               top: 4,
               left: 4,

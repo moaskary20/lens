@@ -9,6 +9,7 @@ use App\Models\Vendor;
 use App\Models\VendorType;
 use App\Support\BookProjectCatalog;
 use Carbon\Carbon;
+use Filament\Actions\Action;
 use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
@@ -268,6 +269,7 @@ class VendorProfile
                     ->defaultItems(1)
                     ->minItems(1)
                     ->addActionLabel('Add From → To')
+                    ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
                     ->reorderable(false)
                     ->visible(fn (Get $get): bool => (bool) $get('open'))
                     ->columnSpanFull(),
@@ -859,6 +861,7 @@ class VendorProfile
         return Repeater::make('project_groups')
             ->label('Completed projects')
             ->addActionLabel('Add previous project')
+            ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
             ->itemLabel(function (array $state): HtmlString {
                 $title = trim((string) ($state['title'] ?? '')) ?: 'New project';
                 $cover = $state['cover'] ?? collect($state['images'] ?? [])->first();
