@@ -121,6 +121,52 @@ class NotificationFlowTest extends TestCase
         $this->assertTrue($this->saw($user->fresh(), 'Account rejected'));
     }
 
+    public function test_legacy_vendor_registration_notifications_open_the_vendor_editor(): void
+    {
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $user = User::query()->create([
+            'name' => 'Legacy Vendor',
+            'email' => 'legacy-vendor@lens.app',
+            'password' => 'password',
+            'role' => 'vendor',
+            'is_active' => true,
+        ]);
+        $vendor = Vendor::query()->create([
+            'user_id' => $user->id,
+            'vendor_type_id' => Vendor::query()->firstOrFail()->vendor_type_id,
+            'display_name' => 'Legacy Vendor',
+            'verification_status' => 'pending',
+            'is_active' => true,
+        ]);
+        $oldUrl = \App\Filament\Resources\VendorResource::getUrl('index');
+        $notification = $admin->notifications()->create([
+            'id' => (string) Str::uuid(),
+            'type' => LensAlert::class,
+            'data' => [
+                'title' => 'New account',
+                'body' => 'Legacy Vendor registered as vendor.',
+                'event' => LensNotifier::ACCOUNT_REGISTERED,
+                'admin_url' => $oldUrl,
+                'actions' => [['name' => 'open', 'url' => $oldUrl]],
+            ],
+        ]);
+
+        $migration = require database_path(
+            'migrations/2026_12_05_000001_backfill_vendor_registration_notification_links.php',
+        );
+        $migration->up();
+
+        $notification->refresh();
+        $vendorUrl = \App\Filament\Resources\VendorResource::getUrl('edit', ['record' => $vendor]);
+        $this->assertSame($vendor->id, $notification->data['vendor_id'] ?? null);
+        $this->assertSame($vendorUrl, $notification->data['admin_url'] ?? null);
+        $this->assertSame($vendorUrl, $notification->data['actions'][0]['url'] ?? null);
+        $this->assertStringContainsString(
+            '<a href="'.e($vendorUrl).'">New account</a>',
+            $notification->data['title'] ?? '',
+        );
+    }
+
     public function test_booking_payment_message_status_cancel_review_offer_and_money(): void
     {
         $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
