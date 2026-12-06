@@ -449,8 +449,10 @@ class _PillButton extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
           shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
@@ -458,7 +460,11 @@ class _PillButton extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, size: 24),
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: Icon(Icons.chevron_right_rounded, size: 24),
+            ),
           ],
         ),
       ),
