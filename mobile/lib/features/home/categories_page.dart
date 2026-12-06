@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_catalog.dart';
@@ -82,7 +83,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: LensLocalizations.text('Back'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(
                       Icons.chevron_left_rounded,
@@ -90,9 +91,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
                       size: 30,
                     ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'All Categories',
+                      LensLocalizations.text('All Categories'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -107,10 +108,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(10, 4, 10, 96),
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(2, 0, 2, 6),
                     child: Text(
-                      'Categories',
+                      LensLocalizations.text('Categories'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 14,
@@ -119,10 +120,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     ),
                   ),
                   if (categories.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Text(
-                        'No vendor types are enabled in the admin panel yet.',
+                        LensLocalizations.text(
+                          'No vendor types are enabled in the admin panel yet.',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13.5),
                       ),

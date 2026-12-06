@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 
 class SortResult {
-  const SortResult({
-    required this.sort,
-    this.price,
-  });
+  const SortResult({required this.sort, this.price});
 
   final String sort;
   final RangeValues? price;
@@ -45,7 +43,8 @@ class _SortPageState extends State<SortPage> {
     _price = RangeValues(start, end < start ? start : end);
   }
 
-  bool get _priceSelected => _selected == 'price_asc' || _selected == 'price_desc';
+  bool get _priceSelected =>
+      _selected == 'price_asc' || _selected == 'price_desc';
 
   double get _min => widget.priceMin;
   double get _max => widget.priceMax;
@@ -61,18 +60,32 @@ class _SortPageState extends State<SortPage> {
             Container(
               width: 42,
               height: 4,
-              decoration: BoxDecoration(color: const Color(0xFF3A3D44), borderRadius: BorderRadius.circular(99)),
+              decoration: BoxDecoration(
+                color: const Color(0xFF3A3D44),
+                borderRadius: BorderRadius.circular(99),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text('Sort', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(
+                      LensLocalizations.text('Sort'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, color: LensColors.cream, size: 26),
+                    icon: const Icon(
+                      Icons.close,
+                      color: LensColors.cream,
+                      size: 26,
+                    ),
                   ),
                 ],
               ),
@@ -83,20 +96,20 @@ class _SortPageState extends State<SortPage> {
                 children: [
                   _optionCard(
                     icon: Icons.star_border_rounded,
-                    title: 'Top Rated',
-                    subtitle: 'Highest rated professionals',
+                    title: LensLocalizations.text('Top Rated'),
+                    subtitle: LensLocalizations.text('Highest rated professionals'),
                     value: 'rating',
                   ),
                   _optionCard(
                     icon: Icons.chat_bubble_outline_rounded,
-                    title: 'Best Review',
-                    subtitle: 'Most positive client reviews',
+                    title: LensLocalizations.text('Best Review'),
+                    subtitle: LensLocalizations.text('Most positive client reviews'),
                     value: 'reviews',
                   ),
                   _optionCard(
                     icon: Icons.location_on_outlined,
-                    title: 'Location',
-                    subtitle: 'Nearest to you',
+                    title: LensLocalizations.text('Location'),
+                    subtitle: LensLocalizations.text('Nearest to you'),
                     value: 'location',
                   ),
                   _priceCard(),
@@ -120,7 +133,13 @@ class _SortPageState extends State<SortPage> {
                     foregroundColor: Colors.white,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text('Apply', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    LensLocalizations.text('Apply'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -129,7 +148,14 @@ class _SortPageState extends State<SortPage> {
                 _selected = 'rating';
                 _price = RangeValues(_min, _max);
               }),
-              child: const Text('Clear All', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 15)),
+              child: Text(
+                LensLocalizations.text('Clear All'),
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
+              ),
             ),
             const SizedBox(height: 12),
           ],
@@ -161,9 +187,17 @@ class _SortPageState extends State<SortPage> {
             ),
             child: Row(
               children: [
-                Icon(icon, color: selected ? LensColors.primary : const Color(0xFFD6D1C8), size: 22),
+                Icon(
+                  icon,
+                  color: selected
+                      ? LensColors.primary
+                      : const Color(0xFFD6D1C8),
+                  size: 22,
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _SortLabels(title: title, subtitle: subtitle)),
+                Expanded(
+                  child: _SortLabels(title: title, subtitle: subtitle),
+                ),
                 _radio(selected),
               ],
             ),
@@ -191,13 +225,26 @@ class _SortPageState extends State<SortPage> {
             }),
             child: Row(
               children: [
-                Icon(Icons.toll_outlined, color: _priceSelected ? LensColors.primary : const Color(0xFFD6D1C8), size: 22),
+                Icon(
+                  Icons.toll_outlined,
+                  color: _priceSelected
+                      ? LensColors.primary
+                      : const Color(0xFFD6D1C8),
+                  size: 22,
+                ),
                 const SizedBox(width: 12),
-                const Expanded(child: _SortLabels(title: 'Price', subtitle: 'Sort by project price')),
+                Expanded(
+                  child: _SortLabels(
+                    title: LensLocalizations.text('Price'),
+                    subtitle: LensLocalizations.text('Sort by project price'),
+                  ),
+                ),
                 Text(
                   _priceTrailing(_price),
                   style: TextStyle(
-                    color: _priceSelected ? LensColors.primary : const Color(0xFF8E8B84),
+                    color: _priceSelected
+                        ? LensColors.primary
+                        : const Color(0xFF8E8B84),
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -218,9 +265,9 @@ class _SortPageState extends State<SortPage> {
             ),
             child: Column(
               children: [
-                _nested('Lowest to Highest', 'price_asc'),
+                _nested(LensLocalizations.text('Lowest to Highest'), 'price_asc'),
                 const Divider(height: 1, color: Color(0xFF22242A)),
-                _nested('Highest to Lowest', 'price_desc'),
+                _nested(LensLocalizations.text('Highest to Lowest'), 'price_desc'),
               ],
             ),
           ),
@@ -237,10 +284,10 @@ class _SortPageState extends State<SortPage> {
     final divisions = span <= 0
         ? null
         : span <= 100
-            ? span.round().clamp(1, 100)
-            : span <= 2000
-                ? 40
-                : 100;
+        ? span.round().clamp(1, 100)
+        : span <= 2000
+        ? 40
+        : 100;
 
     return Column(
       children: [
@@ -250,7 +297,9 @@ class _SortPageState extends State<SortPage> {
             inactiveTrackColor: const Color(0xFF2A2D34),
             thumbColor: LensColors.primary,
             overlayColor: LensColors.primary.withValues(alpha: 0.16),
-            rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 8),
+            rangeThumbShape: const RoundRangeSliderThumbShape(
+              enabledThumbRadius: 8,
+            ),
             rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
             showValueIndicator: ShowValueIndicator.onDrag,
             valueIndicatorColor: LensColors.primary,
@@ -265,7 +314,10 @@ class _SortPageState extends State<SortPage> {
             min: _min,
             max: _max,
             divisions: divisions,
-            labels: RangeLabels(_formatAmount(safe.start), _formatAmount(safe.end)),
+            labels: RangeLabels(
+              _formatAmount(safe.start),
+              _formatAmount(safe.end),
+            ),
             values: safe,
             onChanged: (next) {
               setState(() {
@@ -290,12 +342,22 @@ class _SortPageState extends State<SortPage> {
             children: [
               Text(
                 'EGP ${_formatAmount(safe.start)}',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const Spacer(),
               Text(
-                safe.end >= _max ? 'EGP ${_formatAmount(_max)}+' : 'EGP ${_formatAmount(safe.end)}',
-                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                safe.end >= _max
+                    ? 'EGP ${_formatAmount(_max)}+'
+                    : 'EGP ${_formatAmount(safe.end)}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -307,7 +369,9 @@ class _SortPageState extends State<SortPage> {
   String _priceTrailing(RangeValues values) {
     final start = values.start.clamp(_min, _max);
     final end = values.end.clamp(_min, _max);
-    final endLabel = end >= _max ? '${_formatAmount(_max)}+' : _formatAmount(end);
+    final endLabel = end >= _max
+        ? '${_formatAmount(_max)}+'
+        : _formatAmount(end);
     return 'EGP ${_formatAmount(start)} - $endLabel';
   }
 
@@ -332,7 +396,14 @@ class _SortPageState extends State<SortPage> {
         child: Row(
           children: [
             Expanded(
-              child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+              child: Text(
+                LensLocalizations.text(title),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
             _radio(_selected == value),
           ],
@@ -347,7 +418,10 @@ class _SortPageState extends State<SortPage> {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: selected ? LensColors.primary : const Color(0xFF6B6E76), width: 2),
+        border: Border.all(
+          color: selected ? LensColors.primary : const Color(0xFF6B6E76),
+          width: 2,
+        ),
         color: selected ? LensColors.primary : Colors.transparent,
       ),
     );
@@ -365,9 +439,23 @@ class _SortLabels extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+        Text(
+          LensLocalizations.text(title),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(subtitle, style: const TextStyle(color: LensColors.slate, fontSize: 12, fontWeight: FontWeight.w500)),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            color: LensColors.slate,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
@@ -391,9 +479,13 @@ List<VendorCard> sortVendors(List<VendorCard> input, String sort) {
     case 'location':
       items.sort((a, b) => _distance(a).compareTo(_distance(b)));
     case 'price_asc':
-      items.sort((a, b) => (a.startingFrom ?? 1e12).compareTo(b.startingFrom ?? 1e12));
+      items.sort(
+        (a, b) => (a.startingFrom ?? 1e12).compareTo(b.startingFrom ?? 1e12),
+      );
     case 'price_desc':
-      items.sort((a, b) => (b.startingFrom ?? 0).compareTo(a.startingFrom ?? 0));
+      items.sort(
+        (a, b) => (b.startingFrom ?? 0).compareTo(a.startingFrom ?? 0),
+      );
   }
   return items;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 
 class LensNavBar {
@@ -90,7 +91,7 @@ class LensNavBar {
         child: Center(
           child: Semantics(
             button: true,
-            label: 'Create',
+            label: LensLocalizations.text('Create'),
             child: Container(
               width: 44,
               height: 44,
@@ -126,7 +127,7 @@ class LensNavBar {
             Icon(selected ? selectedIcon : icon, color: color, size: 24),
             const SizedBox(height: 4),
             Text(
-              label,
+              LensLocalizations.text(label),
               style: TextStyle(
                 color: color,
                 fontSize: 11,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -34,7 +35,12 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
     if (!_live) {
       setState(() {
         _items = [
-          const _SavedMethod(id: 1, type: 'card', label: 'Visa •••• 4242', details: {'card_brand': 'Visa', 'card_last4': '4242'}),
+          const _SavedMethod(
+            id: 1,
+            type: 'card',
+            label: 'Visa •••• 4242',
+            details: {'card_brand': 'Visa', 'card_last4': '4242'},
+          ),
         ];
       });
       return;
@@ -48,7 +54,9 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
       setState(() {
         _items = (payload['methods'] as List<dynamic>? ?? const [])
             .whereType<Map>()
-            .map((item) => _SavedMethod.fromJson(Map<String, dynamic>.from(item)))
+            .map(
+              (item) => _SavedMethod.fromJson(Map<String, dynamic>.from(item)),
+            )
             .toList();
         _loading = false;
       });
@@ -62,13 +70,22 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
   Future<void> _add(String type) async {
     final details = await Navigator.of(context).push<BookPaymentDetails>(
       MaterialPageRoute(
-        builder: (_) => BookPaymentPage(method: type, home: widget.home, amountLabel: 'Save for later'),
+        builder: (_) => BookPaymentPage(
+          method: type,
+          home: widget.home,
+          amountLabel: 'Save for later',
+        ),
       ),
     );
     if (details == null || !details.isComplete) {
       return;
     }
-    final local = _SavedMethod(id: DateTime.now().millisecondsSinceEpoch, type: type, label: details.summary, details: details.toApi());
+    final local = _SavedMethod(
+      id: DateTime.now().millisecondsSinceEpoch,
+      type: type,
+      label: details.summary,
+      details: details.toApi(),
+    );
     setState(() => _items = [..._items, local]);
     if (!_live) {
       return;
@@ -82,13 +99,17 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
 
   Future<void> _remove(_SavedMethod item) async {
-    setState(() => _items = _items.where((method) => method.id != item.id).toList());
+    setState(
+      () => _items = _items.where((method) => method.id != item.id).toList(),
+    );
     if (_live) {
       try {
         await _api.deleteJson('/app/account/payment-methods/${item.id}');
@@ -103,9 +124,15 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text('Cards, wallets, and PayPal saved to your Lens account.', style: TextStyle(color: Color(0xFF8E8B84))),
+          const Text(
+            'Cards, wallets, and PayPal saved to your Lens account.',
+            style: TextStyle(color: Color(0xFF8E8B84)),
+          ),
           const SizedBox(height: 16),
-          if (_loading) const Center(child: CircularProgressIndicator(color: LensColors.primary)),
+          if (_loading)
+            const Center(
+              child: CircularProgressIndicator(color: LensColors.primary),
+            ),
           for (final item in _items) _tile(item),
           const SizedBox(height: 8),
           _addButton(Icons.credit_card_outlined, 'Add bank card', 'card'),
@@ -124,11 +151,23 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
         borderRadius: BorderRadius.circular(16),
         child: ListTile(
           leading: Icon(item.icon, color: LensColors.primary),
-          title: Text(item.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          subtitle: Text(item.typeLabel, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+          title: Text(
+            item.label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            LensLocalizations.text(item.typeLabel),
+            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+          ),
           trailing: IconButton(
             onPressed: () => _remove(item),
-            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF4D4F)),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: Color(0xFFFF4D4F),
+            ),
           ),
         ),
       ),
@@ -141,7 +180,10 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
       child: OutlinedButton.icon(
         onPressed: () => _add(type),
         icon: Icon(icon, size: 18),
-        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(
+          LensLocalizations.text(label),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
         style: OutlinedButton.styleFrom(
           foregroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFF3A3A3E)),
@@ -154,11 +196,18 @@ class _PaymentMethodsPageState extends State<PaymentMethodsPage> {
 }
 
 class _SavedMethod {
-  const _SavedMethod({required this.id, required this.type, required this.label, this.details = const {}});
+  const _SavedMethod({
+    required this.id,
+    required this.type,
+    required this.label,
+    this.details = const {},
+  });
 
   factory _SavedMethod.fromJson(Map<String, dynamic> json) {
     return _SavedMethod(
-      id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
       type: json['type']?.toString() ?? 'card',
       label: json['label']?.toString() ?? 'Saved method',
       details: Map<String, dynamic>.from(json['details'] as Map? ?? const {}),
@@ -171,14 +220,14 @@ class _SavedMethod {
   final Map<String, dynamic> details;
 
   String get typeLabel => switch (type) {
-        'wallet' => 'Mobile wallet',
-        'paypal' => 'PayPal',
-        _ => 'Bank card',
-      };
+    'wallet' => 'Mobile wallet',
+    'paypal' => 'PayPal',
+    _ => 'Bank card',
+  };
 
   IconData get icon => switch (type) {
-        'wallet' => Icons.phone_iphone_rounded,
-        'paypal' => Icons.payments_outlined,
-        _ => Icons.credit_card_outlined,
-      };
+    'wallet' => Icons.phone_iphone_rounded,
+    'paypal' => Icons.payments_outlined,
+    _ => Icons.credit_card_outlined,
+  };
 }

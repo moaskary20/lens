@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
@@ -39,14 +40,17 @@ class RegisterScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 6, 20, 0),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   IconButton(
                     onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
-                  const Expanded(
-                    child: BrandHeader(),
-                  ),
+                  const Expanded(child: BrandHeader()),
                   const SupportHeaderButton(),
                 ],
               ),
@@ -61,14 +65,35 @@ class RegisterScaffold extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15)),
+                    Text(
+                      LensLocalizations.text(title),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(subtitle, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 14.5, height: 1.35)),
+                    Text(
+                      LensLocalizations.text(subtitle),
+                      style: const TextStyle(
+                        color: Color(0xFFB0ABA3),
+                        fontSize: 14.5,
+                        height: 1.35,
+                      ),
+                    ),
                     const SizedBox(height: 22),
                     child,
                     if (error != null) ...[
                       const SizedBox(height: 14),
-                      Text(error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                      Text(
+                        LensLocalizations.text(error!),
+                        style: const TextStyle(
+                          color: Color(0xFFFF6B6B),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -84,17 +109,38 @@ class RegisterScaffold extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: LensColors.primary,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: LensColors.primary.withValues(alpha: 0.5),
+                    disabledBackgroundColor: LensColors.primary.withValues(
+                      alpha: 0.5,
+                    ),
                     elevation: 0,
                     shape: const StadiumBorder(),
                   ),
                   child: busy
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Stack(
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Stack(
                           alignment: Alignment.center,
                           children: [
-                            Text('Continue', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                            Align(alignment: Alignment.centerRight, child: Icon(Icons.chevron_right_rounded, size: 26)),
+                            Text(
+                              LensLocalizations.text('Continue'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 26,
+                              ),
+                            ),
                           ],
                         ),
                 ),
@@ -108,7 +154,11 @@ class RegisterScaffold extends StatelessWidget {
 }
 
 class RegisterStepper extends StatelessWidget {
-  const RegisterStepper({super.key, required this.current, required this.total});
+  const RegisterStepper({
+    super.key,
+    required this.current,
+    required this.total,
+  });
 
   final int current;
   final int total;
@@ -123,10 +173,17 @@ class RegisterStepper extends StatelessWidget {
               child: Container(
                 height: 2,
                 margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: index <= current ? LensColors.primary : const Color(0xFF2A2A2E),
+                color: index <= current
+                    ? LensColors.primary
+                    : const Color(0xFF2A2A2E),
               ),
             ),
-          _StepDot(number: index + 1, state: index < current ? _StepState.done : (index == current ? _StepState.active : _StepState.todo)),
+          _StepDot(
+            number: index + 1,
+            state: index < current
+                ? _StepState.done
+                : (index == current ? _StepState.active : _StepState.todo),
+          ),
         ],
       ],
     );
@@ -151,13 +208,19 @@ class _StepDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: active ? LensColors.primary : const Color(0xFF141210),
         shape: BoxShape.circle,
-        border: Border.all(color: active ? LensColors.primary : const Color(0xFF2E2A26)),
+        border: Border.all(
+          color: active ? LensColors.primary : const Color(0xFF2E2A26),
+        ),
       ),
       child: state == _StepState.done
           ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
           : Text(
               '$number',
-              style: TextStyle(color: active ? Colors.white : const Color(0xFF8E8B84), fontWeight: FontWeight.w800, fontSize: 13),
+              style: TextStyle(
+                color: active ? Colors.white : const Color(0xFF8E8B84),
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
             ),
     );
   }
@@ -196,19 +259,25 @@ class RegisterField extends StatelessWidget {
       maxLines: maxLines,
       minLines: maxLines,
       maxLength: maxLength,
-      inputFormatters: [
-        if (digitsOnly) FilteringTextInputFormatter.digitsOnly,
-      ],
+      inputFormatters: [if (digitsOnly) FilteringTextInputFormatter.digitsOnly],
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
-        prefixIcon: icon == null ? null : Icon(icon, color: const Color(0xFF8E8B84)),
+        hintText: LensLocalizations.text(hint),
+        hintStyle: const TextStyle(
+          color: Color(0xFF8E8B84),
+          fontWeight: FontWeight.w500,
+        ),
+        prefixIcon: icon == null
+            ? null
+            : Icon(icon, color: const Color(0xFF8E8B84)),
         suffixIcon: suffix,
         counterText: '',
         filled: true,
         fillColor: const Color(0xE6121214),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 18,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 22 : 99),
           borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
@@ -268,7 +337,7 @@ class RegisterMultiChips extends StatelessWidget {
   String get _summary {
     final labels = options
         .where((item) => selected.contains(item.id))
-        .map((item) => item.label)
+        .map((item) => LensLocalizations.text(item.label))
         .toList();
     if (labels.isEmpty) {
       return '';
@@ -312,13 +381,23 @@ class RegisterMultiChips extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              hint,
-                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                              LensLocalizations.text(hint),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(sheetContext, draft),
-                            child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                            child: Text(
+                              LensLocalizations.text('Done'),
+                              style: const TextStyle(
+                                color: LensColors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -328,8 +407,16 @@ class RegisterMultiChips extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          draft.isEmpty ? 'Select one or more options' : '${draft.length} selected',
-                          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w600),
+                          LensLocalizations.text(
+                            draft.isEmpty
+                                ? 'Select one or more options'
+                                : '${draft.length} selected',
+                          ),
+                          style: const TextStyle(
+                            color: Color(0xFF8E8B84),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -344,22 +431,32 @@ class RegisterMultiChips extends StatelessWidget {
                             onTap: () {
                               setSheetState(() {
                                 if (on) {
-                                  draft = draft.where((id) => id != option.id).toList();
+                                  draft = draft
+                                      .where((id) => id != option.id)
+                                      .toList();
                                 } else {
                                   draft = [...draft, option.id];
                                 }
                               });
                             },
                             title: Text(
-                              option.label,
+                              LensLocalizations.text(option.label),
                               style: TextStyle(
-                                color: on ? Colors.white : const Color(0xFFD0CBC3),
-                                fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                                color: on
+                                    ? Colors.white
+                                    : const Color(0xFFD0CBC3),
+                                fontWeight: on
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                               ),
                             ),
                             trailing: Icon(
-                              on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                              color: on ? LensColors.primary : const Color(0xFF6F6C66),
+                              on
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              color: on
+                                  ? LensColors.primary
+                                  : const Color(0xFF6F6C66),
                             ),
                           );
                         },
@@ -388,12 +485,21 @@ class RegisterMultiChips extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         child: InputDecorator(
           decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+            hintText: LensLocalizations.text(hint),
+            hintStyle: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontWeight: FontWeight.w500,
+            ),
             filled: true,
             fillColor: const Color(0xE6121214),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 16,
+            ),
+            suffixIcon: const Icon(
+              Icons.expand_more_rounded,
+              color: Color(0xFF8E8B84),
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(99),
               borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
@@ -404,7 +510,7 @@ class RegisterMultiChips extends StatelessWidget {
             ),
           ),
           child: Text(
-            summary.isEmpty ? hint : summary,
+            summary.isEmpty ? LensLocalizations.text(hint) : summary,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -464,15 +570,21 @@ class _RegisterTagFieldState extends State<RegisterTagField> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _add(),
           decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+            hintText: LensLocalizations.text(widget.hint),
+            hintStyle: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontWeight: FontWeight.w500,
+            ),
             suffixIcon: IconButton(
               onPressed: _add,
               icon: const Icon(Icons.add_rounded, color: LensColors.primary),
             ),
             filled: true,
             fillColor: const Color(0xE6121214),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 16,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(99),
               borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
@@ -491,9 +603,14 @@ class _RegisterTagFieldState extends State<RegisterTagField> {
             children: [
               for (final value in widget.values)
                 GestureDetector(
-                  onTap: () => widget.onChanged(widget.values.where((item) => item != value).toList()),
+                  onTap: () => widget.onChanged(
+                    widget.values.where((item) => item != value).toList(),
+                  ),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1A120C),
                       borderRadius: BorderRadius.circular(99),
@@ -502,9 +619,20 @@ class _RegisterTagFieldState extends State<RegisterTagField> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(value, style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            color: LensColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
                         const SizedBox(width: 6),
-                        const Icon(Icons.close_rounded, color: LensColors.primary, size: 14),
+                        const Icon(
+                          Icons.close_rounded,
+                          color: LensColors.primary,
+                          size: 14,
+                        ),
                       ],
                     ),
                   ),
@@ -565,8 +693,12 @@ class RegisterDropdown extends StatelessWidget {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              hint,
-                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                              LensLocalizations.text(hint),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),
@@ -579,16 +711,24 @@ class RegisterDropdown extends StatelessWidget {
                               final active = option.id == selected;
                               return ListTile(
                                 title: Text(
-                                  option.label,
+                                  LensLocalizations.text(option.label),
                                   style: TextStyle(
-                                    color: active ? LensColors.primary : Colors.white,
-                                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+                                    color: active
+                                        ? LensColors.primary
+                                        : Colors.white,
+                                    fontWeight: active
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
                                   ),
                                 ),
                                 trailing: active
-                                    ? const Icon(Icons.check_rounded, color: LensColors.primary)
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        color: LensColors.primary,
+                                      )
                                     : null,
-                                onTap: () => Navigator.pop(sheetContext, option.id),
+                                onTap: () =>
+                                    Navigator.pop(sheetContext, option.id),
                               );
                             },
                           ),
@@ -604,11 +744,17 @@ class RegisterDropdown extends StatelessWidget {
             },
       child: InputDecorator(
         decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+          hintText: LensLocalizations.text(hint),
+          hintStyle: const TextStyle(
+            color: Color(0xFF8E8B84),
+            fontWeight: FontWeight.w500,
+          ),
           filled: true,
           fillColor: const Color(0xE6121214),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 16,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(99),
             borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
@@ -617,7 +763,10 @@ class RegisterDropdown extends StatelessWidget {
             borderRadius: BorderRadius.circular(99),
             borderSide: const BorderSide(color: LensColors.primary),
           ),
-          suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
+          suffixIcon: const Icon(
+            Icons.expand_more_rounded,
+            color: Color(0xFF8E8B84),
+          ),
         ),
         child: Text(
           () {
@@ -626,7 +775,7 @@ class RegisterDropdown extends StatelessWidget {
                 return option.label;
               }
             }
-            return hint;
+            return LensLocalizations.text(hint);
           }(),
           style: TextStyle(
             color: selected == null ? const Color(0xFF8E8B84) : Colors.white,

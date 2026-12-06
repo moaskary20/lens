@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/shell/app_shell.dart';
 
@@ -12,7 +13,7 @@ class PlaceholderPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: LensColors.charcoal,
       bottomNavigationBar: AppShell.navBar(context, index: 0),
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(LensLocalizations.text(title))),
       body: Center(
         child: Text(
           '$title is coming next.',

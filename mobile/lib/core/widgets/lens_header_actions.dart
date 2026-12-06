@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/favorites_store.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
@@ -23,6 +24,7 @@ class LensHeaderActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      textDirection: TextDirection.ltr,
       mainAxisSize: MainAxisSize.min,
       children: [
         ...?before,
@@ -35,7 +37,7 @@ class LensHeaderActions extends StatelessWidget {
             ]),
             builder: (context, _) => LensHeaderIcon(
               icon: Icons.notifications_none_rounded,
-              tooltip: 'Notifications',
+              tooltip: LensLocalizations.text('Notifications'),
               onPressed: () => openNotifications(context, home),
               badge: NotificationsStore.instance.unread,
             ),
@@ -54,7 +56,7 @@ class LensHeaderActions extends StatelessWidget {
               icon: FavoritesStore.instance.count > 0
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              tooltip: 'Favorites',
+              tooltip: LensLocalizations.text('Favorites'),
               onPressed: () => openFavorites(context, home),
               badge: FavoritesStore.instance.count,
             );
@@ -63,7 +65,7 @@ class LensHeaderActions extends StatelessWidget {
         if (onOpenMenu != null)
           LensHeaderIcon(
             icon: Icons.menu_rounded,
-            tooltip: 'Menu',
+            tooltip: LensLocalizations.text('Menu'),
             onPressed: onOpenMenu!,
           ),
       ],

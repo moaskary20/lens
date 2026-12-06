@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/auth/forgot_password_page.dart';
@@ -93,7 +94,7 @@ class _LoginViewState extends State<LoginView> {
   void _soon(String label) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$label is coming soon.'),
+        content: Text(LensLocalizations.text('$label is coming soon')),
         backgroundColor: const Color(0xFF1A1B1F),
       ),
     );
@@ -330,8 +331,14 @@ class _LoginViewState extends State<LoginView> {
                       height: 1.05,
                     ),
                     children: [
-                      TextSpan(text: _register ? 'Create your\n' : 'Welcome\n'),
-                      const TextSpan(text: 'to '),
+                      TextSpan(
+                        text:
+                            LensLocalizations.text(
+                              _register ? 'Create your' : 'Welcome',
+                            ) +
+                            '\n',
+                      ),
+                      TextSpan(text: LensLocalizations.text('to ')),
                       const TextSpan(
                         text: 'Lens',
                         style: TextStyle(color: LensColors.primary),
@@ -342,8 +349,8 @@ class _LoginViewState extends State<LoginView> {
                 const SizedBox(height: 20),
                 Text(
                   _register
-                      ? 'Join as a client or vendor and start booking on Lens.'
-                      : 'Sign in to book photographers, studios, models and more.',
+                      ? LensLocalizations.text('Join as a client or vendor and start booking on Lens.')
+                      : LensLocalizations.text('Sign in to book photographers, studios, models and more.'),
                   style: const TextStyle(
                     color: Color(0xFFC4BFB7),
                     fontSize: 14,
@@ -424,8 +431,8 @@ class _LoginViewState extends State<LoginView> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text(
-                        'Forgot password?',
+                      child: Text(
+                        LensLocalizations.text('Forgot password?'),
                         style: TextStyle(
                           color: Color(0xFFB8B3AB),
                           fontSize: 13,
@@ -436,7 +443,7 @@ class _LoginViewState extends State<LoginView> {
                   const SizedBox(height: 8),
                 ],
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   children: [
                     Expanded(
                       child: Divider(
@@ -448,8 +455,8 @@ class _LoginViewState extends State<LoginView> {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
-                        'Or continue with',
-                        style: TextStyle(
+                        LensLocalizations.text('Or continue with'),
+                        style: const TextStyle(
                           color: Color(0xFF8E8B84),
                           fontSize: 12,
                         ),
@@ -527,8 +534,8 @@ class _LoginViewState extends State<LoginView> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: VisualDensity.compact,
                       ),
-                      child: const Text(
-                        'Continue as a guest',
+                      child: Text(
+                        LensLocalizations.text('Continue as a guest'),
                         style: TextStyle(
                           color: Color(0xFFB8B3AB),
                           fontSize: 16,
@@ -559,7 +566,7 @@ class _LoginViewState extends State<LoginView> {
       keyboardType: keyboard,
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(
-        hintText: hint,
+        hintText: LensLocalizations.text(hint),
         hintStyle: const TextStyle(
           color: Color(0xFF8E8B84),
           fontWeight: FontWeight.w500,
@@ -610,7 +617,7 @@ class _LoginViewState extends State<LoginView> {
                 alignment: Alignment.center,
                 children: [
                   Text(
-                    label,
+                    LensLocalizations.text(label),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -645,7 +652,7 @@ class _LoginViewState extends State<LoginView> {
           alignment: Alignment.center,
           children: [
             Text(
-              label,
+              LensLocalizations.text(label),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             const Align(
@@ -683,7 +690,7 @@ class _LoginViewState extends State<LoginView> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                label,
+                LensLocalizations.text(label),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -713,7 +720,7 @@ class _LoginViewState extends State<LoginView> {
             ),
           ),
           child: Text(
-            label,
+            LensLocalizations.text(label),
             style: TextStyle(
               color: selected ? LensColors.primary : Colors.white,
               fontWeight: FontWeight.w700,

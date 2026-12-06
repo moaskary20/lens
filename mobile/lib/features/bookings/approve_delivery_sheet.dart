@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
@@ -82,9 +83,13 @@ class ApproveDeliverySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = vendorName.trim().isEmpty ? 'Creator' : vendorName;
+    final name = vendorName.trim().isEmpty
+        ? LensLocalizations.text('Creator')
+        : vendorName;
     final role = vendorRole.trim();
-    final project = projectName.trim().isEmpty ? 'Session' : projectName;
+    final project = projectName.trim().isEmpty
+        ? LensLocalizations.text('Session')
+        : projectName;
     final photo = _resolveUrl(vendorPhoto);
     final narrow = MediaQuery.sizeOf(context).width < 360;
 
@@ -113,6 +118,7 @@ class ApproveDeliverySheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   const Row(
+                    textDirection: TextDirection.ltr,
                     children: [
                       SizedBox(width: 48),
                       Expanded(child: Center(child: BrandHeader(height: 32))),
@@ -142,10 +148,10 @@ class ApproveDeliverySheet extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'Approve this delivery?',
+                          Text(
+                            LensLocalizations.text('Approve this delivery?'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 26,
                               fontWeight: FontWeight.w800,
@@ -153,10 +159,12 @@ class ApproveDeliverySheet extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Approval unlocks your original files and releases the protected payment to the creator.',
+                          Text(
+                            LensLocalizations.text(
+                              'Approval unlocks your original files and releases the protected payment to the creator.',
+                            ),
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: _muted,
                               fontSize: 14,
                               height: 1.4,
@@ -246,7 +254,7 @@ class ApproveDeliverySheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           _cardBox(
-                            child: const Row(
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Icon(
@@ -260,8 +268,10 @@ class ApproveDeliverySheet extends StatelessWidget {
                                     TextSpan(
                                       children: [
                                         TextSpan(
-                                          text: 'This action cannot be undone.\n',
-                                          style: TextStyle(
+                                          text: LensLocalizations.text(
+                                            'This action cannot be undone.\n',
+                                          ),
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w800,
                                             fontSize: 13,
@@ -269,9 +279,10 @@ class ApproveDeliverySheet extends StatelessWidget {
                                           ),
                                         ),
                                         TextSpan(
-                                          text:
-                                              'Once you approve, the files will be permanently unlocked and the payment will be released to the creator.',
-                                          style: TextStyle(
+                                          text: LensLocalizations.text(
+                                            'Once you approve, the files will be permanently unlocked and the payment will be released to the creator.',
+                                          ),
+                                          style: const TextStyle(
                                             color: _muted,
                                             fontSize: 13,
                                             height: 1.35,
@@ -305,8 +316,10 @@ class ApproveDeliverySheet extends StatelessWidget {
                           Expanded(
                             child: Text(
                               narrow
-                                  ? 'Approve & release'
-                                  : 'Approve & Release Funds',
+                                  ? LensLocalizations.text('Approve & release')
+                                  : LensLocalizations.text(
+                                      'Approve & Release Funds',
+                                    ),
                               textAlign: TextAlign.center,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -335,9 +348,9 @@ class ApproveDeliverySheet extends StatelessWidget {
                         ),
                         shape: const StadiumBorder(),
                       ),
-                      child: const Text(
-                        'Keep Reviewing',
-                        style: TextStyle(
+                      child: Text(
+                        LensLocalizations.text('Keep Reviewing'),
+                        style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
@@ -375,7 +388,10 @@ class ApproveDeliverySheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
+              Text(
+                LensLocalizations.text(label),
+                style: const TextStyle(color: _muted, fontSize: 13),
+              ),
               Text(
                 value,
                 maxLines: 2,

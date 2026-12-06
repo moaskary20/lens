@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -65,8 +66,8 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
-                  const Text(
-                    'Secure Checkout',
+                  Text(
+                    LensLocalizations.text('Secure Checkout'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 28,
@@ -75,9 +76,11 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Almost there! Review your order and complete your payment.',
-                    style: TextStyle(
+                  Text(
+                    LensLocalizations.text(
+                      'Almost there! Review your order and complete your payment.',
+                    ),
+                    style: const TextStyle(
                       color: Color(0xFF8E8B84),
                       fontSize: 14,
                       height: 1.35,
@@ -96,7 +99,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                   if (_payError != null) ...[
                     const SizedBox(height: 10),
                     Text(
-                      _payError!,
+                      LensLocalizations.text(_payError!),
                       style: const TextStyle(
                         color: Color(0xFFFF6B6B),
                         fontWeight: FontWeight.w600,
@@ -121,12 +124,12 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                         elevation: 0,
                         shape: const StadiumBorder(),
                       ),
-                      child: const Stack(
+                      child: Stack(
                         alignment: Alignment.center,
                         children: [
                           Text(
-                            'Confirm & Pay',
-                            style: TextStyle(
+                            LensLocalizations.text('Confirm & Pay'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
@@ -140,7 +143,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
@@ -150,8 +153,10 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                       ),
                       SizedBox(width: 6),
                       Text(
-                        'Your payment is protected with bank-level security.',
-                        style: TextStyle(
+                        LensLocalizations.text(
+                          'Your payment is protected with bank-level security.',
+                        ),
+                        style: const TextStyle(
                           color: Color(0xFF6B6B70),
                           fontSize: 12,
                         ),
@@ -173,7 +178,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(
               Icons.chevron_left_rounded,
@@ -307,7 +312,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
-                        draft.location.isEmpty ? 'No map pin' : draft.location,
+                        draft.bookingLocation.isEmpty
+                            ? LensLocalizations.text('No address entered')
+                            : draft.bookingLocation,
                         style: const TextStyle(
                           color: Color(0xFF8E8B84),
                           fontSize: 12,
@@ -331,11 +338,11 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           ),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
-            child: const Row(
+            child: Row(
               children: [
                 Text(
-                  'Edit',
-                  style: TextStyle(
+                  LensLocalizations.text('Edit'),
+                  style: const TextStyle(
                     color: Color(0xFF8E8B84),
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -372,9 +379,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Cost Breakdown',
-            style: TextStyle(
+          Text(
+            LensLocalizations.text('Cost Breakdown'),
+            style: const TextStyle(
               color: Color(0xFF8E8B84),
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -391,8 +398,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           _costRow(
             'Lens Platform Fee (10%)',
             _egp(_platform),
-            info:
-                'A 10% platform fee covers booking protection, escrow, and support.',
+            info: LensLocalizations.text(
+              'A 10% platform fee covers booking protection, escrow, and support.',
+            ),
           ),
           if (_tax > 0) ...[
             const SizedBox(height: 10),
@@ -408,10 +416,10 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           ),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Total',
-                  style: TextStyle(
+                  LensLocalizations.text('Total'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -441,7 +449,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
             children: [
               Flexible(
                 child: Text(
-                  label,
+                  LensLocalizations.text(label),
                   style: const TextStyle(
                     color: Color(0xFFD0CBC3),
                     fontSize: 14,
@@ -451,9 +459,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
               if (info != null) ...[
                 const SizedBox(width: 4),
                 GestureDetector(
-                  onTap: () => ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(info))),
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(LensLocalizations.text(info))),
+                  ),
                   child: const Icon(
                     Icons.info_outline,
                     color: Color(0xFF6B6B70),
@@ -502,7 +510,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _EscrowLockIcon(),
@@ -512,8 +520,8 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Secure Escrow Hold',
-                  style: TextStyle(
+                  LensLocalizations.text('Secure Escrow Hold'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -521,8 +529,10 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'Your payment is securely held by Lens according to the booking completion process.',
-                  style: TextStyle(
+                  LensLocalizations.text(
+                    'Your payment is securely held by Lens according to the booking completion process.',
+                  ),
+                  style: const TextStyle(
                     color: Color(0xFFD0CBC3),
                     fontSize: 12.5,
                     height: 1.35,
@@ -541,19 +551,19 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Payment Method',
-                style: TextStyle(
+                LensLocalizations.text('Payment Method'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const Text(
-              'Held in Lens escrow',
-              style: TextStyle(
+            Text(
+              LensLocalizations.text('Held in Lens escrow'),
+              style: const TextStyle(
                 color: Color(0xFF8E8B84),
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
@@ -665,7 +675,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    LensLocalizations.text(title),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
@@ -674,7 +684,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    subtitle,
+                    LensLocalizations.text(subtitle),
                     style: const TextStyle(
                       color: Color(0xFF8E8B84),
                       fontSize: 12,
@@ -721,18 +731,18 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Promo code',
-            style: TextStyle(
+          Text(
+            LensLocalizations.text('Promo code'),
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Add a Lens offer code before you pay.',
-            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
+          Text(
+            LensLocalizations.text('Add a Lens offer code before you pay.'),
+            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
           ),
           const SizedBox(height: 12),
           Row(
@@ -783,9 +793,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
                     foregroundColor: Colors.white,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text(
-                    'Apply',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  child: Text(
+                    LensLocalizations.text('Apply'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
@@ -794,7 +804,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           if (_promoError != null) ...[
             const SizedBox(height: 8),
             Text(
-              _promoError!,
+              LensLocalizations.text(_promoError!),
               style: const TextStyle(
                 color: Color(0xFFFF6B6B),
                 fontSize: 12.5,
@@ -805,7 +815,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           if (_discount > 0) ...[
             const SizedBox(height: 8),
             Text(
-              'Saved ${_egp(_discount)}',
+              LensLocalizations.text('Saved ${_egp(_discount)}'),
               style: const TextStyle(
                 color: Color(0xFF7DCE9A),
                 fontWeight: FontWeight.w700,
@@ -852,8 +862,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
   Future<void> _confirm() async {
     if (!draft.hasPaymentDetails) {
       setState(
-        () => _payError =
-            'Open ${_methodTitle(draft.paymentMethod)} and enter the payment details first.',
+        () => _payError = LensLocalizations.text(
+          'Open ${_methodTitle(draft.paymentMethod)} and enter the payment details first.',
+        ),
       );
       return;
     }
@@ -869,7 +880,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
           projectName: _title,
           dateLabel: draft.dateLabel,
           time: draft.time,
-          location: draft.location,
+          location: draft.bookingLocation,
           bookingId: bookingId,
         ),
       ),
@@ -877,9 +888,9 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
   }
 
   String _methodTitle(String id) => switch (id) {
-    'wallet' => 'Mobile wallet',
-    'paypal' => 'PayPal',
-    _ => 'Bank card',
+    'wallet' => LensLocalizations.text('Mobile wallet'),
+    'paypal' => LensLocalizations.text('PayPal'),
+    _ => LensLocalizations.text('Bank card'),
   };
 
   Future<void> _applyPromo() async {
@@ -898,7 +909,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
         'vendor_id': vendor.id,
         'session_price': _session,
         'promo_code': code,
-        'location_text': draft.location,
+        'location_text': draft.bookingLocation,
       });
       if (!mounted) {
         return;
@@ -908,13 +919,17 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
         _quotedTotal = (payload['total_paid'] as num?)?.toDouble() ?? 0;
         _promoError = _discount > 0
             ? null
-            : 'Code accepted with no extra discount.';
+            : LensLocalizations.text('Code accepted with no extra discount.');
       });
     } catch (_) {
       if (!mounted) {
         return;
       }
-      setState(() => _promoError = 'This promo code is not valid.');
+      setState(
+        () => _promoError = LensLocalizations.text(
+          'This promo code is not valid.',
+        ),
+      );
     }
   }
 
@@ -929,7 +944,7 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
         'project_name': _title,
         'project_type': draft.projectType,
         'client_brief': draft.brief,
-        'location_text': draft.location,
+        'location_text': draft.bookingLocation,
         'location_lat': draft.latitude,
         'location_lng': draft.longitude,
         'package_type': draft.packageKey,

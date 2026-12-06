@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 8.11.114+26
+version: 11.13.0+37
 
 environment:
   sdk: ^3.10.7
@@ -29,6 +29,8 @@ environment:
 # versions available, run `flutter pub outdated`.
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   cupertino_icons: ^1.0.8
   http: ^1.2.2
@@ -76,6 +78,7 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   assets:
+    - fonts/OFL-Tajawal.txt
     - lib/assits/lenslogo.png
     - lib/assits/lenslogo_mark.png
     - lib/assits/onboard1.png
@@ -106,3 +109,15 @@ flutter:
           weight: 500
         - asset: fonts/Roboto-Bold.ttf
           weight: 700
+    - family: Tajawal
+      fonts:
+        - asset: fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: fonts/Tajawal-Bold.ttf
+          weight: 700
+        - asset: fonts/Tajawal-ExtraBold.ttf
+          weight: 800
+        - asset: fonts/Tajawal-Black.ttf
+          weight: 900

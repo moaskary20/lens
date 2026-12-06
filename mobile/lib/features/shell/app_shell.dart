@@ -10,6 +10,7 @@ import 'package:lens/core/bootstrap_cache.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/favorites_store.dart';
 import 'package:lens/core/force_update.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/notice_navigation.dart';
 import 'package:lens/core/notifications_store.dart';
@@ -51,6 +52,7 @@ class AppShell extends StatefulWidget {
 
   static bool get bookingsOn => currentHome?.on('bookings') ?? true;
   static bool get vendorMode => SessionStore.instance.isVendor;
+
   /// Client: Search tab. Vendor: Wallet tab (same index).
   static int get searchIndex => bookingsOn ? 2 : 1;
   static int get walletIndex => searchIndex;
@@ -159,7 +161,9 @@ class AppShellState extends State<AppShell>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _bootstrap = BootstrapCache.withFastTypes(Map<String, dynamic>.from(widget.bootstrap));
+    _bootstrap = BootstrapCache.withFastTypes(
+      Map<String, dynamic>.from(widget.bootstrap),
+    );
     _home = HomeData.fromJson(_bootstrap);
     AppShell.currentBootstrap = _bootstrap;
     AppShell.currentHome = _home;
@@ -207,7 +211,7 @@ class AppShellState extends State<AppShell>
     }
     // Rebuild tabs when role flips to/from vendor (Home/Search ↔ Messages/Wallet).
     setState(() {
-      if (_index >= ( _home.on('bookings') ? 4 : 3)) {
+      if (_index >= (_home.on('bookings') ? 4 : 3)) {
         _index = 0;
       }
     });
@@ -320,7 +324,8 @@ class AppShellState extends State<AppShell>
       final nextSlugs = BootstrapCache.typeSlugs(richest);
       // Keep the already-painted grid stable unless admin added new type slugs.
       if (nextSlugs.difference(previousSlugs).isEmpty) {
-        merged['vendor_types'] = previousTypes is List && previousMaps.isNotEmpty
+        merged['vendor_types'] =
+            previousTypes is List && previousMaps.isNotEmpty
             ? previousTypes
             : richest;
       } else {
@@ -350,7 +355,11 @@ class AppShellState extends State<AppShell>
 
   bool _exitDialogOpen = false;
 
-  void _selectTab(int index, {bool resetHistory = false, bool guestBookings = false}) {
+  void _selectTab(
+    int index, {
+    bool resetHistory = false,
+    bool guestBookings = false,
+  }) {
     if (index == 0) {
       _refreshBootstrap();
     }
@@ -382,8 +391,8 @@ class AppShellState extends State<AppShell>
       builder: (dialogContext) => AlertDialog(
         key: const Key('exit-app-dialog'),
         backgroundColor: const Color(0xFF191A1F),
-        title: const Text(
-          'Exit Lens?',
+        title: Text(
+          LensLocalizations.text('Exit Lens?'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
         content: const Text(
@@ -393,13 +402,13 @@ class AppShellState extends State<AppShell>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(LensLocalizations.text('Cancel')),
           ),
           FilledButton(
             key: const Key('exit-app-confirm'),
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: LensColors.primary),
-            child: const Text('Exit'),
+            child: Text(LensLocalizations.text('Exit')),
           ),
         ],
       ),
@@ -420,9 +429,7 @@ class AppShellState extends State<AppShell>
       setState(() {
         _index = _tabHistory.last;
         _guestBookings = false;
-        final searchIndex = _home.on('bookings')
-            ? 2
-            : 1;
+        final searchIndex = _home.on('bookings') ? 2 : 1;
         if (_index != searchIndex) {
           _focusSearch = false;
         }
@@ -466,7 +473,10 @@ class AppShellState extends State<AppShell>
           if (vendorMode)
             WalletPage(home: home, embedded: true, onOpenMenu: _openMenu)
           else
-            SearchPage(data: home, autofocus: _focusSearch && _index == secondaryIndex),
+            SearchPage(
+              data: home,
+              autofocus: _focusSearch && _index == secondaryIndex,
+            ),
           ProfilePage(
             data: home,
             bootstrap: _bootstrap,
@@ -615,8 +625,8 @@ class AppShellState extends State<AppShell>
       barrierDismissible: true,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF191A1F),
-        title: const Text(
-          'Log out?',
+        title: Text(
+          LensLocalizations.text('Log out?'),
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
         content: const Text(
@@ -626,12 +636,12 @@ class AppShellState extends State<AppShell>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(LensLocalizations.text('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: FilledButton.styleFrom(backgroundColor: LensColors.primary),
-            child: const Text('Log Out'),
+            child: Text(LensLocalizations.text('Log Out')),
           ),
         ],
       ),
@@ -643,11 +653,7 @@ class AppShellState extends State<AppShell>
     if (!mounted || !context.mounted) {
       return;
     }
-    AuthNav.openLogin(
-      context,
-      bootstrap: widget.bootstrap,
-      clearStack: true,
-    );
+    AuthNav.openLogin(context, bootstrap: widget.bootstrap, clearStack: true);
   }
 
   void openBookings({bool guestPreview = false}) {
@@ -713,10 +719,9 @@ class _LensMenu extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 4, 12, 16),
                 children: [
                   Row(
+                    textDirection: TextDirection.ltr,
                     children: [
-                      Expanded(
-                        child: BrandLogo(name: home.name),
-                      ),
+                      Expanded(child: BrandLogo(name: home.name)),
                       IconButton(
                         tooltip: 'Close',
                         onPressed: onClose,
@@ -736,21 +741,21 @@ class _LensMenu extends StatelessWidget {
                       _item(
                         id: 'messages',
                         icon: Icons.chat_bubble_outline_rounded,
-                        label: 'Messages',
+                        label: LensLocalizations.text('Messages'),
                         fontSize: labelSize,
                       ),
                   ] else
                     _item(
                       id: 'home',
                       icon: Icons.home_outlined,
-                      label: 'Home',
+                      label: LensLocalizations.text('Home'),
                       fontSize: labelSize,
                     ),
                   if (!vendorMode && home.on('favorites'))
                     _item(
                       id: 'favorites',
                       icon: Icons.favorite_border_rounded,
-                      label: 'Favorites',
+                      label: LensLocalizations.text('Favorites'),
                       badge: FavoritesStore.instance.count,
                       fontSize: labelSize,
                     ),
@@ -758,41 +763,41 @@ class _LensMenu extends StatelessWidget {
                     _item(
                       id: 'bookings',
                       icon: Icons.calendar_month_outlined,
-                      label: 'Bookings',
+                      label: LensLocalizations.text('Bookings'),
                       fontSize: labelSize,
                     ),
                   if (vendorMode)
                     _item(
                       id: 'wallet',
                       icon: Icons.account_balance_wallet_outlined,
-                      label: 'Wallet',
+                      label: LensLocalizations.text('Wallet'),
                       fontSize: labelSize,
                     )
                   else
                     _item(
                       id: 'search',
                       icon: Icons.search,
-                      label: 'Search',
+                      label: LensLocalizations.text('Search'),
                       fontSize: labelSize,
                     ),
                   _item(
                     id: 'profile',
                     icon: Icons.person_outline,
-                    label: 'Profile',
+                    label: LensLocalizations.text('Profile'),
                     fontSize: labelSize,
                   ),
                   if (!vendorMode && home.on('wallets'))
                     _item(
                       id: 'wallet',
                       icon: Icons.account_balance_wallet_outlined,
-                      label: 'Wallet',
+                      label: LensLocalizations.text('Wallet'),
                       fontSize: labelSize,
                     ),
                   if (home.on('notifications'))
                     _item(
                       id: 'notifications',
                       icon: Icons.notifications_none_rounded,
-                      label: 'Notifications',
+                      label: LensLocalizations.text('Notifications'),
                       badge: NotificationsStore.instance.unread,
                       fontSize: labelSize,
                     ),
@@ -803,26 +808,28 @@ class _LensMenu extends StatelessWidget {
                     _item(
                       id: 'messages',
                       icon: Icons.chat_bubble_outline_rounded,
-                      label: 'Messages',
+                      label: LensLocalizations.text('Messages'),
                       fontSize: labelSize,
                     ),
                   if (home.on('issue_reports'))
                     _item(
                       id: 'report',
                       icon: Icons.help_outline_rounded,
-                      label: 'Report an Issue',
+                      label: LensLocalizations.text('Report an Issue'),
                       fontSize: labelSize,
                     ),
                   _item(
                     id: 'settings',
                     icon: Icons.settings_outlined,
-                    label: 'App Settings',
+                    label: LensLocalizations.text('App Settings'),
                     fontSize: labelSize,
                   ),
                   _item(
                     id: signedIn ? 'signout' : 'signin',
                     icon: signedIn ? Icons.logout_rounded : Icons.login_rounded,
-                    label: signedIn ? 'Log Out' : 'Sign In',
+                    label: LensLocalizations.text(
+                      signedIn ? 'Log Out' : 'Sign In',
+                    ),
                     fontSize: labelSize,
                   ),
                 ],
@@ -869,6 +876,9 @@ class _LensMenu extends StatelessWidget {
                   child: Text(
                     label,
                     style: LensTheme.text(
+                      fontFamily: LensTheme.fontFamilyForLocale(
+                        SessionStore.instance.locale,
+                      ),
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: fontSize,
@@ -891,6 +901,9 @@ class _LensMenu extends StatelessWidget {
                       child: Text(
                         badge > 99 ? '99+' : '$badge',
                         style: LensTheme.text(
+                          fontFamily: LensTheme.fontFamilyForLocale(
+                            SessionStore.instance.locale,
+                          ),
                           color: Colors.white,
                           fontSize: 10,
                           fontWeight: FontWeight.w800,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/session_store.dart';
@@ -19,12 +20,22 @@ void openReportIssue(
         openTickets: openTickets || issueId != null,
       ),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
-            child: ScaleTransition(scale: Tween<double>(begin: 0.96, end: 1).animate(curved), child: child),
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.06),
+              end: Offset.zero,
+            ).animate(curved),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
+              child: child,
+            ),
           ),
         );
       },
@@ -46,7 +57,8 @@ class ReportIssuePage extends StatefulWidget {
   State<ReportIssuePage> createState() => _ReportIssuePageState();
 }
 
-class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderStateMixin {
+class _ReportIssuePageState extends State<ReportIssuePage>
+    with TickerProviderStateMixin {
   static const _topics = [
     ('booking', Icons.calendar_today_outlined, 'Booking'),
     ('payment', Icons.payments_outlined, 'Payment'),
@@ -86,7 +98,8 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     if (_subject.text.trim().isEmpty || _body.text.trim().length < 8) {
       return false;
     }
-    if (!_signedIn && (_name.text.trim().isEmpty || !_email.text.contains('@'))) {
+    if (!_signedIn &&
+        (_name.text.trim().isEmpty || !_email.text.contains('@'))) {
       return false;
     }
     return true;
@@ -95,8 +108,14 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
   @override
   void initState() {
     super.initState();
-    _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
-    _sentMotion = AnimationController(vsync: this, duration: const Duration(milliseconds: 720));
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    _sentMotion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 720),
+    );
     final account = SessionStore.instance.account;
     if (account != null) {
       _name.text = account.name;
@@ -171,7 +190,10 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       final payload = await _api.getJson('/app/issues');
       final raw = payload['issues'];
       final list = raw is List
-          ? raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
+          ? raw
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList()
           : <Map<String, dynamic>>[];
       if (!mounted) {
         return;
@@ -190,7 +212,9 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       }
       setState(() {
         _loadingTickets = false;
-        _ticketsError = error is ApiException ? error.message : 'Could not load tickets.';
+        _ticketsError = error is ApiException
+            ? error.message
+            : 'Could not load tickets.';
       });
     }
   }
@@ -226,7 +250,9 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         return;
       }
       setState(() {
-        _selectedTicket = issue is Map ? Map<String, dynamic>.from(issue) : null;
+        _selectedTicket = issue is Map
+            ? Map<String, dynamic>.from(issue)
+            : null;
         _loadingDetail = false;
       });
     } catch (error) {
@@ -238,7 +264,9 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         _selectedTicket = fallback;
         _loadingDetail = false;
         if (fallback == null) {
-          _ticketsError = error is ApiException ? error.message : 'Could not open ticket.';
+          _ticketsError = error is ApiException
+              ? error.message
+              : 'Could not open ticket.';
         }
       });
     }
@@ -252,7 +280,8 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       _sending = true;
       _error = null;
     });
-    var reference = 'ISS-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+    var reference =
+        'ISS-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
     Map<String, dynamic>? created;
     if (_live) {
       try {
@@ -263,14 +292,17 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
           'name': _name.text.trim(),
           'email': _email.text.trim(),
           'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-          'booking_reference': _booking.text.trim().isEmpty ? null : _booking.text.trim(),
+          'booking_reference': _booking.text.trim().isEmpty
+              ? null
+              : _booking.text.trim(),
           'app_version': '1.0.0',
           'platform': _platform,
           'guest': !_signedIn,
         });
-        reference = payload['ticket_number']?.toString()
-            ?? payload['reference']?.toString()
-            ?? reference;
+        reference =
+            payload['ticket_number']?.toString() ??
+            payload['reference']?.toString() ??
+            reference;
         final issue = payload['issue'];
         if (issue is Map) {
           created = Map<String, dynamic>.from(issue);
@@ -281,7 +313,9 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         }
         setState(() {
           _sending = false;
-          _error = error is ApiException ? error.message : 'Could not send the report.';
+          _error = error is ApiException
+              ? error.message
+              : 'Could not send the report.';
         });
         return;
       }
@@ -351,13 +385,16 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
   }
 
   Widget _header() {
-    final viewingTicket = _ticketsTab && _selectedTicket != null && _reference == null;
+    final viewingTicket =
+        _ticketsTab && _selectedTicket != null && _reference == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 12, 4),
       child: Row(
         children: [
           IconButton(
-            tooltip: viewingTicket ? 'Back to tickets' : 'Back',
+            tooltip: LensLocalizations.text(
+              viewingTicket ? 'Back to tickets' : 'Back',
+            ),
             onPressed: () {
               if (viewingTicket) {
                 setState(() => _selectedTicket = null);
@@ -365,12 +402,22 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               }
               Navigator.of(context).pop();
             },
-            icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 30),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
           ),
           Expanded(
             child: Text(
-              viewingTicket ? 'Ticket' : 'Report an issue',
-              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+              LensLocalizations.text(
+                viewingTicket ? 'Ticket' : 'Report an issue',
+              ),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -391,15 +438,31 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         ),
         child: Row(
           children: [
-            Expanded(child: _tabChip(label: 'New report', selected: !_ticketsTab, onTap: () => _switchTab(false))),
-            Expanded(child: _tabChip(label: 'My tickets', selected: _ticketsTab, onTap: () => _switchTab(true))),
+            Expanded(
+              child: _tabChip(
+                label: 'New report',
+                selected: !_ticketsTab,
+                onTap: () => _switchTab(false),
+              ),
+            ),
+            Expanded(
+              child: _tabChip(
+                label: 'My tickets',
+                selected: _ticketsTab,
+                onTap: () => _switchTab(true),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _tabChip({required String label, required bool selected, required VoidCallback onTap}) {
+  Widget _tabChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -411,10 +474,12 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
           decoration: BoxDecoration(
             color: selected ? const Color(0xFF3A1A10) : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            border: selected ? Border.all(color: LensColors.primary.withValues(alpha: 0.7)) : null,
+            border: selected
+                ? Border.all(color: LensColors.primary.withValues(alpha: 0.7))
+                : null,
           ),
           child: Text(
-            label,
+            LensLocalizations.text(label),
             style: TextStyle(
               color: selected ? Colors.white : const Color(0xFFB0ABA3),
               fontWeight: FontWeight.w800,
@@ -438,12 +503,25 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         key: const ValueKey('tickets-error'),
         padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
         children: [
-          Text(_ticketsError!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8A7A), fontWeight: FontWeight.w700)),
+          Text(
+            LensLocalizations.text(_ticketsError!),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFFF8A7A),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 18),
           Center(
             child: TextButton(
               onPressed: () => _loadTickets(),
-              child: const Text('Try again', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+              child: Text(
+                LensLocalizations.text('Try again'),
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],
@@ -454,24 +532,44 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         key: const ValueKey('tickets-empty'),
         padding: const EdgeInsets.fromLTRB(28, 48, 28, 28),
         children: [
-          const Icon(Icons.confirmation_number_outlined, color: Color(0xFF6F6C66), size: 48),
+          const Icon(
+            Icons.confirmation_number_outlined,
+            color: Color(0xFF6F6C66),
+            size: 48,
+          ),
           const SizedBox(height: 16),
-          const Text(
-            'No tickets yet',
+          Text(
+            LensLocalizations.text('No tickets yet'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'When you send a report, it will show up here with support replies.',
+          Text(
+            LensLocalizations.text(
+              'When you send a report, it will show up here with support replies.',
+            ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 14, height: 1.4),
+            style: const TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontSize: 14,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 24),
           Center(
             child: TextButton(
               onPressed: () => _switchTab(false),
-              child: const Text('Write a report', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+              child: Text(
+                LensLocalizations.text('Write a report'),
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],
@@ -488,9 +586,20 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         separatorBuilder: (context, index) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final ticket = _tickets[index];
-          final reference = ticket['ticket_number']?.toString() ?? ticket['reference']?.toString() ?? '—';
+          final reference =
+              ticket['ticket_number']?.toString() ??
+              ticket['reference']?.toString() ??
+              '—';
           final subject = ticket['subject']?.toString() ?? 'Issue';
-          final status = ticket['status_label']?.toString() ?? ticket['status']?.toString() ?? 'Open';
+          final rawStatus =
+              ticket['status_label']?.toString() ??
+              ticket['status']?.toString() ??
+              'Open';
+          final status = LensLocalizations.text(
+            rawStatus.trim().toLowerCase() == 'open'
+                ? 'Open ticket status'
+                : rawStatus,
+          );
           final reply = ticket['staff_reply']?.toString().trim();
           final hasReply = reply != null && reply.isNotEmpty;
           final created = ticket['created_label']?.toString() ?? '';
@@ -519,24 +628,42 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                             children: [
                               Text(
                                 reference,
-                                style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800, fontSize: 12.5),
+                                style: const TextStyle(
+                                  color: LensColors.primary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               _StatusPill(label: status),
                               if (hasReply) ...[
                                 const SizedBox(width: 8),
-                                const Icon(Icons.mark_chat_unread_rounded, size: 14, color: Color(0xFFD0CBC3)),
+                                const Icon(
+                                  Icons.mark_chat_unread_rounded,
+                                  size: 14,
+                                  color: Color(0xFFD0CBC3),
+                                ),
                               ],
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(
                             subject,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
                           ),
                           if (created.isNotEmpty) ...[
                             const SizedBox(height: 6),
-                            Text(created, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                            Text(
+                              created,
+                              style: const TextStyle(
+                                color: Color(0xFF8E8B84),
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                           if (hasReply) ...[
                             const SizedBox(height: 8),
@@ -544,13 +671,20 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                               reply,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, height: 1.35),
+                              style: const TextStyle(
+                                color: Color(0xFFB0ABA3),
+                                fontSize: 13,
+                                height: 1.35,
+                              ),
                             ),
                           ],
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: Color(0xFF6F6C66)),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF6F6C66),
+                    ),
                   ],
                 ),
               ),
@@ -569,11 +703,24 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       );
     }
     final ticket = _selectedTicket ?? const <String, dynamic>{};
-    final reference = ticket['ticket_number']?.toString() ?? ticket['reference']?.toString() ?? '—';
+    final reference =
+        ticket['ticket_number']?.toString() ??
+        ticket['reference']?.toString() ??
+        '—';
     final subject = ticket['subject']?.toString() ?? 'Issue';
     final body = ticket['body']?.toString() ?? '';
-    final status = ticket['status_label']?.toString() ?? ticket['status']?.toString() ?? 'Open';
-    final topic = ticket['topic_label']?.toString() ?? ticket['topic']?.toString() ?? '';
+    final rawStatus =
+        ticket['status_label']?.toString() ??
+        ticket['status']?.toString() ??
+        'Open';
+    final status = LensLocalizations.text(
+      rawStatus.trim().toLowerCase() == 'open'
+          ? 'Open ticket status'
+          : rawStatus,
+    );
+    final topic = LensLocalizations.text(
+      ticket['topic_label']?.toString() ?? ticket['topic']?.toString() ?? '',
+    );
     final reply = ticket['staff_reply']?.toString().trim();
     final hasReply = reply != null && reply.isNotEmpty;
     final created = ticket['created_label']?.toString() ?? '';
@@ -595,29 +742,64 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
             children: [
               Row(
                 children: [
-                  Text(reference, style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800, fontSize: 14)),
+                  Text(
+                    reference,
+                    style: const TextStyle(
+                      color: LensColors.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
                   const Spacer(),
                   _StatusPill(label: status),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(subject, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, height: 1.2)),
+              Text(
+                subject,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                ),
+              ),
               if (topic.isNotEmpty || created.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
-                  [if (topic.isNotEmpty) topic, if (created.isNotEmpty) created].join(' · '),
-                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+                  [
+                    if (topic.isNotEmpty) topic,
+                    if (created.isNotEmpty) created,
+                  ].join(' · '),
+                  style: const TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 13,
+                  ),
                 ),
               ],
               if (booking != null && booking.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text('Booking $booking', style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(
+                  LensLocalizations.text('Booking $booking'),
+                  style: const TextStyle(
+                    color: Color(0xFFB0ABA3),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ],
           ),
         ),
         const SizedBox(height: 14),
-        const Text('Your message', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(
+          LensLocalizations.text('Your message'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
@@ -627,10 +809,24 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF2A2A2E)),
           ),
-          child: Text(body, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 14.5, height: 1.45)),
+          child: Text(
+            body,
+            style: const TextStyle(
+              color: Color(0xFFD0CBC3),
+              fontSize: 14.5,
+              height: 1.45,
+            ),
+          ),
         ),
         const SizedBox(height: 18),
-        const Text('Support reply', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+        Text(
+          LensLocalizations.text('Support reply'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+          ),
+        ),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
@@ -638,10 +834,18 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
           decoration: BoxDecoration(
             color: hasReply ? const Color(0xFF1A120C) : const Color(0xFF14100C),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: hasReply ? LensColors.primary.withValues(alpha: 0.55) : const Color(0xFF2A2A2E)),
+            border: Border.all(
+              color: hasReply
+                  ? LensColors.primary.withValues(alpha: 0.55)
+                  : const Color(0xFF2A2A2E),
+            ),
           ),
           child: Text(
-            hasReply ? reply : 'No reply yet. Lens support will update this ticket when they respond.',
+            hasReply
+                ? reply
+                : LensLocalizations.text(
+                    'No reply yet. Lens support will update this ticket when they respond.',
+                  ),
             style: TextStyle(
               color: hasReply ? Colors.white : const Color(0xFF8E8B84),
               fontSize: 14.5,
@@ -661,8 +865,18 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               _loadTickets();
             }
           },
-          icon: const Icon(Icons.refresh_rounded, color: LensColors.primary, size: 18),
-          label: const Text('Refresh reply', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+          icon: const Icon(
+            Icons.refresh_rounded,
+            color: LensColors.primary,
+            size: 18,
+          ),
+          label: Text(
+            LensLocalizations.text('Refresh reply'),
+            style: const TextStyle(
+              color: LensColors.primary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ),
       ],
     );
@@ -681,33 +895,95 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
               _Reveal(
                 animation: _enter,
                 start: 0.08,
-                child: const Text('What is this about?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                child: Text(
+                  LensLocalizations.text('What is this about?'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               _Reveal(animation: _enter, start: 0.12, child: _topicsGrid()),
               const SizedBox(height: 20),
-              _Reveal(animation: _enter, start: 0.22, child: _field(label: 'Subject', hint: 'Short summary', controller: _subject, maxLength: 120)),
+              _Reveal(
+                animation: _enter,
+                start: 0.22,
+                child: _field(
+                  label: 'Subject',
+                  hint: 'Short summary',
+                  controller: _subject,
+                  maxLength: 120,
+                ),
+              ),
               const SizedBox(height: 14),
               _Reveal(
                 animation: _enter,
                 start: 0.28,
-                child: _field(label: 'Tell us what happened', hint: 'Steps, booking ref, or a screenshot description…', controller: _body, maxLines: 5, maxLength: 2000),
+                child: _field(
+                  label: 'Tell us what happened',
+                  hint: 'Steps, booking ref, or a screenshot description…',
+                  controller: _body,
+                  maxLines: 5,
+                  maxLength: 2000,
+                ),
               ),
               if (_topic == 'booking') ...[
                 const SizedBox(height: 14),
-                _Reveal(animation: _enter, start: 0.32, child: _field(label: 'Booking reference (optional)', hint: 'LN-1001', controller: _booking)),
+                _Reveal(
+                  animation: _enter,
+                  start: 0.32,
+                  child: _field(
+                    label: 'Booking reference (optional)',
+                    hint: 'LN-1001',
+                    controller: _booking,
+                  ),
+                ),
               ],
               if (!_signedIn) ...[
                 const SizedBox(height: 14),
-                _Reveal(animation: _enter, start: 0.36, child: _field(label: 'Your name', hint: 'So we know who to reply to', controller: _name)),
+                _Reveal(
+                  animation: _enter,
+                  start: 0.36,
+                  child: _field(
+                    label: 'Your name',
+                    hint: 'So we know who to reply to',
+                    controller: _name,
+                  ),
+                ),
                 const SizedBox(height: 14),
-                _Reveal(animation: _enter, start: 0.4, child: _field(label: 'Email', hint: 'name@email.com', controller: _email, keyboard: TextInputType.emailAddress)),
+                _Reveal(
+                  animation: _enter,
+                  start: 0.4,
+                  child: _field(
+                    label: 'Email',
+                    hint: 'name@email.com',
+                    controller: _email,
+                    keyboard: TextInputType.emailAddress,
+                  ),
+                ),
                 const SizedBox(height: 14),
-                _Reveal(animation: _enter, start: 0.44, child: _field(label: 'Phone (optional)', hint: '01xxxxxxxxx', controller: _phone, keyboard: TextInputType.phone)),
+                _Reveal(
+                  animation: _enter,
+                  start: 0.44,
+                  child: _field(
+                    label: 'Phone (optional)',
+                    hint: '01xxxxxxxxx',
+                    controller: _phone,
+                    keyboard: TextInputType.phone,
+                  ),
+                ),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 14),
-                Text(_error!, style: const TextStyle(color: Color(0xFFFF8A7A), fontWeight: FontWeight.w700)),
+                Text(
+                  LensLocalizations.text(_error!),
+                  style: const TextStyle(
+                    color: Color(0xFFFF8A7A),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ],
           ),
@@ -728,12 +1004,28 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                 shape: const StadiumBorder(),
               ),
               child: _sending
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Stack(
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Stack(
                       alignment: Alignment.center,
                       children: [
-                        Text('Send report', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                        Align(alignment: Alignment.centerRight, child: Icon(Icons.chevron_right_rounded, size: 26)),
+                        Text(
+                          LensLocalizations.text('Send report'),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Icon(Icons.chevron_right_rounded, size: 26),
+                        ),
                       ],
                     ),
             ),
@@ -755,7 +1047,11 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
         ),
         border: Border.all(color: const Color(0x66FF5A1F)),
         boxShadow: [
-          BoxShadow(color: LensColors.primary.withValues(alpha: 0.18), blurRadius: 28, spreadRadius: -6),
+          BoxShadow(
+            color: LensColors.primary.withValues(alpha: 0.18),
+            blurRadius: 28,
+            spreadRadius: -6,
+          ),
         ],
       ),
       child: Row(
@@ -766,20 +1062,38 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
             decoration: BoxDecoration(
               color: LensColors.primary,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: LensColors.primary.withValues(alpha: 0.45), blurRadius: 16)],
+              boxShadow: [
+                BoxShadow(
+                  color: LensColors.primary.withValues(alpha: 0.45),
+                  blurRadius: 16,
+                ),
+              ],
             ),
             child: const Icon(Icons.flag_rounded, color: Colors.white),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Lens support', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(
+                  LensLocalizations.text('Lens support'),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 SizedBox(height: 4),
                 Text(
-                  'Every ticket lands in the admin desk. We reply in the app when we have an update.',
-                  style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, height: 1.35),
+                  LensLocalizations.text(
+                    'Every ticket lands in the admin desk. We reply in the app when we have an update.',
+                  ),
+                  style: TextStyle(
+                    color: Color(0xFFB0ABA3),
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
                 ),
               ],
             ),
@@ -816,7 +1130,14 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+        Text(
+          LensLocalizations.text(label),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -826,19 +1147,28 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
           style: const TextStyle(color: Colors.white, fontSize: 15),
           cursorColor: LensColors.primary,
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: LensLocalizations.text(hint),
             hintStyle: const TextStyle(color: Color(0xFF6F6C66)),
             filled: true,
             fillColor: const Color(0xFF161412),
-            counterStyle: const TextStyle(color: Color(0xFF6F6C66), fontSize: 11),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            counterStyle: const TextStyle(
+              color: Color(0xFF6F6C66),
+              fontSize: 11,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: LensColors.primary, width: 1.4),
+              borderSide: const BorderSide(
+                color: LensColors.primary,
+                width: 1.4,
+              ),
             ),
           ),
         ),
@@ -851,8 +1181,12 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       key: const ValueKey('success'),
       animation: _sentMotion,
       builder: (context, _) {
-        final t = Curves.easeOutBack.transform(_sentMotion.value.clamp(0.0, 1.0));
-        final glow = _sentMotion.value < 0.45 ? _sentMotion.value / 0.45 : 1 - ((_sentMotion.value - 0.45) / 0.55) * 0.28;
+        final t = Curves.easeOutBack.transform(
+          _sentMotion.value.clamp(0.0, 1.0),
+        );
+        final glow = _sentMotion.value < 0.45
+            ? _sentMotion.value / 0.45
+            : 1 - ((_sentMotion.value - 0.45) / 0.55) * 0.28;
         return ListView(
           padding: const EdgeInsets.fromLTRB(28, 28, 28, 32),
           children: [
@@ -866,41 +1200,73 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFF14100C),
-                    border: Border.all(color: const Color(0xFFFF7A3D), width: 3),
+                    border: Border.all(
+                      color: const Color(0xFFFF7A3D),
+                      width: 3,
+                    ),
                     boxShadow: [
-                      BoxShadow(color: LensColors.primary.withValues(alpha: 0.55 * glow), blurRadius: 22 + 18 * glow, spreadRadius: 2),
+                      BoxShadow(
+                        color: LensColors.primary.withValues(
+                          alpha: 0.55 * glow,
+                        ),
+                        blurRadius: 22 + 18 * glow,
+                        spreadRadius: 2,
+                      ),
                     ],
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 48),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 48,
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
-              'Ticket sent.',
+            Text(
+              LensLocalizations.text('Ticket sent.'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+              ),
             ),
             const SizedBox(height: 14),
             Center(
               child: Container(
                 key: const Key('report-ticket-number'),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1A120C),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: LensColors.primary.withValues(alpha: 0.65)),
+                  border: Border.all(
+                    color: LensColors.primary.withValues(alpha: 0.65),
+                  ),
                 ),
                 child: Column(
                   children: [
-                    const Text(
-                      'Ticket number',
-                      style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 12, fontWeight: FontWeight.w700),
+                    Text(
+                      LensLocalizations.text('Ticket number'),
+                      style: const TextStyle(
+                        color: Color(0xFFB0ABA3),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _reference ?? '—',
-                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.4),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ],
                 ),
@@ -908,9 +1274,15 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
             ),
             const SizedBox(height: 12),
             Text(
-              'Support has ticket number ${_reference ?? '—'}. We will follow up in your Lens inbox.',
+              LensLocalizations.text(
+                'Support has ticket number ${_reference ?? '—'}. We will follow up in your Lens inbox.',
+              ),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 15, height: 1.4),
+              style: const TextStyle(
+                color: Color(0xFFB0ABA3),
+                fontSize: 15,
+                height: 1.4,
+              ),
             ),
             const SizedBox(height: 28),
             Container(
@@ -924,7 +1296,15 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                 children: [
                   _meta('Ticket number', _reference ?? '—'),
                   const SizedBox(height: 10),
-                  _meta('Topic', _topics.firstWhere((item) => item.$1 == _topic, orElse: () => ('other', Icons.more_horiz, 'Other')).$3),
+                  _meta(
+                    'Topic',
+                    _topics
+                        .firstWhere(
+                          (item) => item.$1 == _topic,
+                          orElse: () => ('other', Icons.more_horiz, 'Other'),
+                        )
+                        .$3,
+                  ),
                   const SizedBox(height: 10),
                   _meta('Subject', _subject.text.trim()),
                 ],
@@ -948,7 +1328,10 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                     side: const BorderSide(color: Color(0xFF3A3A3E)),
                     shape: const StadiumBorder(),
                   ),
-                  child: const Text('View my tickets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  child: Text(
+                    LensLocalizations.text('View my tickets'),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -962,7 +1345,10 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),
-                child: const Text('Back to profile', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                child: Text(
+                  LensLocalizations.text('Back to profile'),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                ),
               ),
             ),
           ],
@@ -977,9 +1363,25 @@ class _ReportIssuePageState extends State<ReportIssuePage> with TickerProviderSt
       children: [
         SizedBox(
           width: 110,
-          child: Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w700)),
+          child: Text(
+            LensLocalizations.text(label),
+            style: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
-        Expanded(child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1000,8 +1402,12 @@ class _StatusPill extends StatelessWidget {
         border: Border.all(color: const Color(0x55FF5A1F)),
       ),
       child: Text(
-        label,
-        style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 11, fontWeight: FontWeight.w800),
+        LensLocalizations.text(label),
+        style: const TextStyle(
+          color: Color(0xFFD0CBC3),
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }
@@ -1034,15 +1440,29 @@ class _TopicChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? const Color(0xFF3A1A10) : const Color(0xFF161412),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2A2E), width: selected ? 1.4 : 1),
-            boxShadow: selected ? [BoxShadow(color: LensColors.primary.withValues(alpha: 0.22), blurRadius: 16)] : null,
+            border: Border.all(
+              color: selected ? LensColors.primary : const Color(0xFF2A2A2E),
+              width: selected ? 1.4 : 1,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: LensColors.primary.withValues(alpha: 0.22),
+                      blurRadius: 16,
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             children: [
-              Icon(icon, color: selected ? LensColors.primary : const Color(0xFFD0CBC3), size: 22),
+              Icon(
+                icon,
+                color: selected ? LensColors.primary : const Color(0xFFD0CBC3),
+                size: 22,
+              ),
               const SizedBox(height: 8),
               Text(
-                label,
+                LensLocalizations.text(label),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: selected ? Colors.white : const Color(0xFFD0CBC3),
@@ -1059,7 +1479,11 @@ class _TopicChip extends StatelessWidget {
 }
 
 class _Reveal extends StatelessWidget {
-  const _Reveal({required this.animation, required this.start, required this.child});
+  const _Reveal({
+    required this.animation,
+    required this.start,
+    required this.child,
+  });
 
   final Animation<double> animation;
   final double start;
@@ -1069,12 +1493,19 @@ class _Reveal extends StatelessWidget {
   Widget build(BuildContext context) {
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Interval(start.clamp(0, 0.75), (start + 0.34).clamp(0.2, 1), curve: Curves.easeOutCubic),
+      curve: Interval(
+        start.clamp(0, 0.75),
+        (start + 0.34).clamp(0.2, 1),
+        curve: Curves.easeOutCubic,
+      ),
     );
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
-        position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(curved),
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(curved),
         child: child,
       ),
     );
@@ -1089,9 +1520,21 @@ class _AmbientGlow extends StatelessWidget {
     return const IgnorePointer(
       child: Stack(
         children: [
-          Positioned(top: -70, right: -40, child: _Blob(size: 220, color: Color(0x33FF5A1F))),
-          Positioned(top: 280, left: -90, child: _Blob(size: 180, color: Color(0x18FF5A1F))),
-          Positioned(bottom: 60, right: -70, child: _Blob(size: 160, color: Color(0x14FF5A1F))),
+          Positioned(
+            top: -70,
+            right: -40,
+            child: _Blob(size: 220, color: Color(0x33FF5A1F)),
+          ),
+          Positioned(
+            top: 280,
+            left: -90,
+            child: _Blob(size: 180, color: Color(0x18FF5A1F)),
+          ),
+          Positioned(
+            bottom: 60,
+            right: -70,
+            child: _Blob(size: 160, color: Color(0x14FF5A1F)),
+          ),
         ],
       ),
     );

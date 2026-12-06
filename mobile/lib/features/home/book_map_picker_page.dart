@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/device_location.dart';
 import 'package:lens/core/google_places.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/book_draft.dart';
 
@@ -33,11 +34,31 @@ class BookMapPickerPage extends StatefulWidget {
 
 class _BookMapPickerPageState extends State<BookMapPickerPage> {
   static const _fallbackPlaces = [
-    PickedMapLocation(label: 'Zamalek, Cairo', latitude: 30.0626, longitude: 31.2197),
-    PickedMapLocation(label: 'New Cairo, Cairo', latitude: 30.0300, longitude: 31.4700),
-    PickedMapLocation(label: 'Maadi, Cairo', latitude: 29.9602, longitude: 31.2569),
-    PickedMapLocation(label: 'Alexandria, Egypt', latitude: 31.2001, longitude: 29.9187),
-    PickedMapLocation(label: 'Giza, Egypt', latitude: 30.0131, longitude: 31.2089),
+    PickedMapLocation(
+      label: 'Zamalek, Cairo',
+      latitude: 30.0626,
+      longitude: 31.2197,
+    ),
+    PickedMapLocation(
+      label: 'New Cairo, Cairo',
+      latitude: 30.0300,
+      longitude: 31.4700,
+    ),
+    PickedMapLocation(
+      label: 'Maadi, Cairo',
+      latitude: 29.9602,
+      longitude: 31.2569,
+    ),
+    PickedMapLocation(
+      label: 'Alexandria, Egypt',
+      latitude: 31.2001,
+      longitude: 29.9187,
+    ),
+    PickedMapLocation(
+      label: 'Giza, Egypt',
+      latitude: 30.0131,
+      longitude: 31.2089,
+    ),
   ];
 
   final _search = TextEditingController();
@@ -57,7 +78,8 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   @override
   void initState() {
     super.initState();
-    _picked = widget.initial ??
+    _picked =
+        widget.initial ??
         PickedMapLocation(
           label: widget.fallbackLabel,
           latitude: widget.fallbackLatitude,
@@ -71,7 +93,8 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   Future<void> _loadCurrentLocation() async {
     setState(() => _locating = true);
     try {
-      final resolved = await (widget.currentPlaceResolver?.call() ?? _devicePlace());
+      final resolved =
+          await (widget.currentPlaceResolver?.call() ?? _devicePlace());
       if (!mounted || resolved == null) {
         return;
       }
@@ -118,15 +141,23 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: LensLocalizations.text('Back'),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 32,
+                    ),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Pin on Google Maps',
+                      LensLocalizations.text('Pin on Google Maps'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -142,28 +173,46 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                 onChanged: _onSearchChanged,
                 onSubmitted: (_) => _lookup(),
                 decoration: InputDecoration(
-                  hintText: 'Search Google Maps',
+                  hintText: LensLocalizations.text('Search Google Maps'),
                   hintStyle: const TextStyle(color: Color(0xFF6B6B70)),
-                  prefixIcon: const Icon(Icons.search, color: Color(0xFF8E8B84)),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: Color(0xFF8E8B84),
+                  ),
                   suffixIcon: _searching
                       ? const Padding(
                           padding: EdgeInsets.all(12),
                           child: SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: LensColors.primary,
+                            ),
                           ),
                         )
                       : IconButton(
-                          tooltip: 'Search',
+                          tooltip: LensLocalizations.text('Search'),
                           onPressed: _lookup,
-                          icon: const Icon(Icons.arrow_forward, color: LensColors.primary),
+                          icon: const Icon(
+                            Icons.arrow_forward,
+                            color: LensColors.primary,
+                          ),
                         ),
                   filled: true,
                   fillColor: const Color(0xFF141416),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: LensColors.primary)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: LensColors.primary),
+                  ),
                 ),
               ),
             ),
@@ -192,16 +241,34 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.place_outlined, color: LensColors.primary),
-                        title: Text(place.description, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+                        leading: const Icon(
+                          Icons.place_outlined,
+                          color: LensColors.primary,
+                        ),
+                        title: Text(
+                          place.description,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                          ),
+                        ),
                         onTap: () => _selectPrediction(place),
                       ),
                     for (final place in _suggestions)
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.place_outlined, color: LensColors.primary),
-                        title: Text(place.label, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
+                        leading: const Icon(
+                          Icons.place_outlined,
+                          color: LensColors.primary,
+                        ),
+                        title: Text(
+                          place.label,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                          ),
+                        ),
                         onTap: () => _use(place),
                       ),
                   ],
@@ -228,11 +295,11 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                             flags: _draggingPin
                                 ? InteractiveFlag.none
                                 : InteractiveFlag.drag |
-                                    InteractiveFlag.flingAnimation |
-                                    InteractiveFlag.pinchZoom |
-                                    InteractiveFlag.scrollWheelZoom |
-                                    InteractiveFlag.doubleTapZoom |
-                                    InteractiveFlag.doubleTapDragZoom,
+                                      InteractiveFlag.flingAnimation |
+                                      InteractiveFlag.pinchZoom |
+                                      InteractiveFlag.scrollWheelZoom |
+                                      InteractiveFlag.doubleTapZoom |
+                                      InteractiveFlag.doubleTapDragZoom,
                           ),
                           onTap: (_, point) {
                             if (_draggingPin) {
@@ -266,7 +333,9 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                                     if (!_draggingPin) {
                                       return;
                                     }
-                                    final point = _latLngForGlobal(event.position);
+                                    final point = _latLngForGlobal(
+                                      event.position,
+                                    );
                                     if (point == null) {
                                       return;
                                     }
@@ -277,7 +346,9 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                                     if (!_draggingPin) {
                                       return;
                                     }
-                                    final point = _latLngForGlobal(event.position) ?? _point;
+                                    final point =
+                                        _latLngForGlobal(event.position) ??
+                                        _point;
                                     _finishPinDrag(point);
                                   },
                                   onPointerCancel: (_) => _cancelPinDrag(),
@@ -288,10 +359,16 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                                       children: [
                                         Icon(
                                           Icons.location_on,
-                                          color: _draggingPin ? Colors.white : LensColors.primary,
+                                          color: _draggingPin
+                                              ? Colors.white
+                                              : LensColors.primary,
                                           size: _draggingPin ? 52 : 46,
                                           shadows: const [
-                                            Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2)),
+                                            Shadow(
+                                              color: Colors.black54,
+                                              blurRadius: 8,
+                                              offset: Offset(0, 2),
+                                            ),
                                           ],
                                         ),
                                         if (_draggingPin)
@@ -299,9 +376,13 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                                             width: 10,
                                             height: 10,
                                             decoration: BoxDecoration(
-                                              color: LensColors.primary.withValues(alpha: 0.85),
+                                              color: LensColors.primary
+                                                  .withValues(alpha: 0.85),
                                               shape: BoxShape.circle,
-                                              border: Border.all(color: Colors.white70, width: 1.5),
+                                              border: Border.all(
+                                                color: Colors.white70,
+                                                width: 1.5,
+                                              ),
                                             ),
                                           ),
                                       ],
@@ -320,13 +401,13 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                           children: [
                             _ZoomButton(
                               icon: Icons.add_rounded,
-                              tooltip: 'Zoom in',
+                              tooltip: LensLocalizations.text('Zoom in'),
                               onTap: () => _zoomBy(1),
                             ),
                             const SizedBox(height: 8),
                             _ZoomButton(
                               icon: Icons.remove_rounded,
-                              tooltip: 'Zoom out',
+                              tooltip: LensLocalizations.text('Zoom out'),
                               onTap: () => _zoomBy(-1),
                             ),
                           ],
@@ -342,8 +423,8 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
               child: Column(
                 children: [
                   if (_locating)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -357,37 +438,63 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
                           ),
                           SizedBox(width: 8),
                           Text(
-                            'Finding your current location...',
-                            style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5),
+                            LensLocalizations.text(
+                              'Finding your current location...',
+                            ),
+                            style: TextStyle(
+                              color: Color(0xFFB0ABA3),
+                              fontSize: 12.5,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   Text(
-                    _picked.label,
+                    LensLocalizations.text(_picked.label),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _draggingPin
-                        ? 'Release to drop the pin'
-                        : (_geocoding
-                            ? 'Updating address…'
-                            : 'Pinch or use + / − to zoom · drag the pin to move it · tap the map to place'),
+                    LensLocalizations.text(
+                      _draggingPin
+                          ? 'Release to drop the pin'
+                          : (_geocoding
+                                ? 'Updating address…'
+                                : 'Pinch or use + / − to zoom · drag the pin to move it · tap the map to place'),
+                    ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 11.5),
+                    style: const TextStyle(
+                      color: Color(0xFF6B6B70),
+                      fontSize: 11.5,
+                    ),
                   ),
                   const SizedBox(height: 2),
-                  const Text('Powered by Google Maps', style: TextStyle(color: Color(0xFF6B6B70), fontSize: 11.5)),
+                  Text(
+                    LensLocalizations.text('Powered by Google Maps'),
+                    style: const TextStyle(
+                      color: Color(0xFF6B6B70),
+                      fontSize: 11.5,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: 52,
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).pop(_picked),
-                      style: FilledButton.styleFrom(backgroundColor: LensColors.primary, foregroundColor: Colors.white, shape: const StadiumBorder()),
-                      child: const Text('Use this location', style: TextStyle(fontWeight: FontWeight.w800)),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LensColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        LensLocalizations.text('Use this location'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
                     ),
                   ),
                 ],
@@ -416,14 +523,27 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
               const SizedBox(
                 width: 12,
                 height: 12,
-                child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: LensColors.primary,
+                ),
               )
             else
-              const Icon(Icons.my_location_rounded, color: LensColors.primary, size: 14),
+              const Icon(
+                Icons.my_location_rounded,
+                color: LensColors.primary,
+                size: 14,
+              ),
             const SizedBox(width: 6),
             Text(
-              _locating ? 'Locating...' : 'Current location',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5),
+              LensLocalizations.text(
+                _locating ? 'Locating...' : 'Current location',
+              ),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+              ),
             ),
           ],
         ),
@@ -440,9 +560,18 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
         decoration: BoxDecoration(
           color: selected ? const Color(0x33FF5A1F) : const Color(0xFF141416),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2A2E)),
+          border: Border.all(
+            color: selected ? LensColors.primary : const Color(0xFF2A2A2E),
+          ),
         ),
-        child: Text(place.label, style: TextStyle(color: selected ? Colors.white : const Color(0xFFB0ABA3), fontWeight: FontWeight.w600, fontSize: 12.5)),
+        child: Text(
+          place.label,
+          style: TextStyle(
+            color: selected ? Colors.white : const Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+            fontSize: 12.5,
+          ),
+        ),
       ),
     );
   }
@@ -480,7 +609,9 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
         return;
       }
       final local = _fallbackPlaces
-          .where((place) => place.label.toLowerCase().contains(query.toLowerCase()))
+          .where(
+            (place) => place.label.toLowerCase().contains(query.toLowerCase()),
+          )
           .toList();
       setState(() {
         _predictions = const [];
@@ -516,7 +647,12 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
       setState(() {
         _predictions = const [];
         _suggestions = mapped.isEmpty
-            ? _fallbackPlaces.where((place) => place.label.toLowerCase().contains(query.toLowerCase())).toList()
+            ? _fallbackPlaces
+                  .where(
+                    (place) =>
+                        place.label.toLowerCase().contains(query.toLowerCase()),
+                  )
+                  .toList()
             : mapped;
         _searching = false;
       });
@@ -527,7 +663,11 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
       if (!mounted) {
         return;
       }
-      final local = _fallbackPlaces.where((place) => place.label.toLowerCase().contains(query.toLowerCase())).toList();
+      final local = _fallbackPlaces
+          .where(
+            (place) => place.label.toLowerCase().contains(query.toLowerCase()),
+          )
+          .toList();
       setState(() {
         _predictions = const [];
         _suggestions = local;
@@ -602,7 +742,7 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
   void _movePinTo(LatLng point, {required bool live}) {
     setState(() {
       _picked = PickedMapLocation(
-        label: live ? 'Moving pin…' : _picked.label,
+        label: live ? LensLocalizations.text('Moving pin…') : _picked.label,
         latitude: point.latitude,
         longitude: point.longitude,
       );
@@ -638,7 +778,8 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
       setState(() {
         _geocoding = true;
         _picked = PickedMapLocation(
-          label: '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}',
+          label:
+              '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}',
           latitude: point.latitude,
           longitude: point.longitude,
         );
@@ -650,9 +791,13 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
       }
     }
 
-    var label = '${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}';
+    var label =
+        '${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}';
     try {
-      final formatted = await GooglePlaces.reverseGeocode(point.latitude, point.longitude);
+      final formatted = await GooglePlaces.reverseGeocode(
+        point.latitude,
+        point.longitude,
+      );
       if (formatted != null && formatted.isNotEmpty) {
         label = formatted;
       }
@@ -687,7 +832,11 @@ class _BookMapPickerPageState extends State<BookMapPickerPage> {
 }
 
 class _ZoomButton extends StatelessWidget {
-  const _ZoomButton({required this.icon, required this.onTap, required this.tooltip});
+  const _ZoomButton({
+    required this.icon,
+    required this.onTap,
+    required this.tooltip,
+  });
 
   final IconData icon;
   final VoidCallback onTap;

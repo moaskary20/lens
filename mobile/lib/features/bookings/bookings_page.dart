@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/contact_launch.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
@@ -112,7 +113,9 @@ class _BookingsPageState extends State<BookingsPage> {
     }
     // Only active bookings unlock contact / hide Book Now. Cancel + delivered/approved clear them.
     BookedVendorsStore.instance.syncActive(
-      items.where((item) => item.unlocksContact).map((item) => item.vendorId ?? item.vendor?.id ?? 0),
+      items
+          .where((item) => item.unlocksContact)
+          .map((item) => item.vendorId ?? item.vendor?.id ?? 0),
     );
   }
 
@@ -145,15 +148,19 @@ class _BookingsPageState extends State<BookingsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  textDirection: TextDirection.ltr,
                   children: [
                     const Expanded(child: BrandHeader()),
-                    LensHeaderActions(home: widget.home, onOpenMenu: widget.onOpenMenu),
+                    LensHeaderActions(
+                      home: widget.home,
+                      onOpenMenu: widget.onOpenMenu,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Incoming bookings',
-                  style: TextStyle(
+                Text(
+                  LensLocalizations.text('Incoming bookings'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
@@ -215,10 +222,9 @@ class _ClientBookings extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
-                  const Expanded(
-                    child: BrandHeader(),
-                  ),
+                  const Expanded(child: BrandHeader()),
                   LensHeaderActions(home: home, onOpenMenu: onOpenMenu),
                 ],
               ),
@@ -226,6 +232,7 @@ class _ClientBookings extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   IconButton(
                     onPressed:
@@ -239,9 +246,9 @@ class _ClientBookings extends StatelessWidget {
                       size: 30,
                     ),
                   ),
-                  const Text(
-                    'My Bookings',
-                    style: TextStyle(
+                  Text(
+                    LensLocalizations.text('My Bookings'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
@@ -263,7 +270,9 @@ class _ClientBookings extends StatelessWidget {
             Expanded(
               child: loading
                   ? const Center(
-                      child: CircularProgressIndicator(color: LensColors.primary),
+                      child: CircularProgressIndicator(
+                        color: LensColors.primary,
+                      ),
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 96),
@@ -322,7 +331,7 @@ class _ClientBookings extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              '$label ($count)',
+              '${LensLocalizations.text(label)} ($count)',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: selected ? Colors.white : const Color(0xFF8E8B84),
@@ -348,7 +357,7 @@ class _ClientBookings extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title,
+              LensLocalizations.text(title),
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 17,
@@ -359,11 +368,11 @@ class _ClientBookings extends StatelessWidget {
           if (onViewAll != null)
             GestureDetector(
               onTap: onViewAll,
-              child: const Row(
+              child: Row(
                 children: [
                   Text(
-                    'View all',
-                    style: TextStyle(
+                    LensLocalizations.text('View all'),
+                    style: const TextStyle(
                       color: LensColors.primary,
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
@@ -385,7 +394,10 @@ class _ClientBookings extends StatelessWidget {
   Widget _empty(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Text(text, style: const TextStyle(color: Color(0xFF8E8B84))),
+      child: Text(
+        LensLocalizations.text(text),
+        style: const TextStyle(color: Color(0xFF8E8B84)),
+      ),
     );
   }
 
@@ -464,7 +476,7 @@ class _ClientCard extends StatelessWidget {
                             border: Border.all(color: colors.$1),
                           ),
                           child: Text(
-                            item.badge,
+                            LensLocalizations.text(item.badge),
                             maxLines: 1,
                             style: TextStyle(
                               color: colors.$1,
@@ -474,7 +486,7 @@ class _ClientCard extends StatelessWidget {
                           ),
                         ),
                         PopupMenuButton<String>(
-                          tooltip: 'Booking actions',
+                          tooltip: LensLocalizations.text('Booking actions'),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
                             minWidth: 32,
@@ -488,42 +500,44 @@ class _ClientCard extends StatelessWidget {
                           ),
                           onSelected: (value) => _menu(context, value),
                           itemBuilder: (context) => [
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'deliverables',
                               child: Text(
-                                'Deliverables',
-                                style: TextStyle(color: Colors.white),
+                                LensLocalizations.text('Deliverables'),
+                                style: const TextStyle(color: Colors.white),
                               ),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'request_edit',
                               child: Text(
-                                'Request edit',
-                                style: TextStyle(color: Colors.white),
+                                LensLocalizations.text('Request edit'),
+                                style: const TextStyle(color: Colors.white),
                               ),
                             ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'approve',
                               child: Text(
-                                'Approve delivery',
-                                style: TextStyle(color: Colors.white),
+                                LensLocalizations.text('Approve delivery'),
+                                style: const TextStyle(color: Colors.white),
                               ),
                             ),
                             if (home.on('disputes'))
                               PopupMenuItem(
                                 value: 'dispute',
                                 child: Text(
-                                  item.dispute != null
-                                      ? 'View dispute'
-                                      : 'Open dispute',
+                                  LensLocalizations.text(
+                                    item.dispute != null
+                                        ? 'View dispute'
+                                        : 'Open dispute',
+                                  ),
                                   style: const TextStyle(color: Colors.white),
                                 ),
                               ),
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'refuse',
                               child: Text(
-                                'Refuse',
-                                style: TextStyle(color: Colors.white),
+                                LensLocalizations.text('Refuse'),
+                                style: const TextStyle(color: Colors.white),
                               ),
                             ),
                           ],
@@ -533,7 +547,7 @@ class _ClientCard extends StatelessWidget {
                     if (item.role.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
-                        item.role,
+                        LensLocalizations.text(item.role),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -725,15 +739,18 @@ class _ClientCard extends StatelessWidget {
     }
 
     // Show the policy sheet immediately; load the live quote inside it.
-    final result = await showModalBottomSheet<({bool confirmed, String reason, Map<String, dynamic> quote})>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF191A1F),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => _ClientCancelSheet(item: item),
-    );
+    final result =
+        await showModalBottomSheet<
+          ({bool confirmed, String reason, Map<String, dynamic> quote})
+        >(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: const Color(0xFF191A1F),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          builder: (sheetContext) => _ClientCancelSheet(item: item),
+        );
 
     if (!context.mounted || result == null || !result.confirmed) {
       return;
@@ -745,12 +762,19 @@ class _ClientCard extends StatelessWidget {
     }
 
     final quote = result.quote;
-    if (!LensConfig.useNetwork || !SessionStore.instance.isClient || item.id <= 0) {
+    if (!LensConfig.useNetwork ||
+        !SessionStore.instance.isClient ||
+        item.id <= 0) {
       final policy = quote['policy'];
-      final policyName = policy is Map ? policy['name']?.toString() ?? 'policy' : 'policy';
+      final policyName = policy is Map
+          ? policy['name']?.toString() ?? 'policy'
+          : 'policy';
       final refund = (quote['client_refund'] as num?)?.toDouble() ?? 0;
       final currency = quote['currency']?.toString() ?? 'EGP';
-      _toast(context, 'Cancelled under $policyName. Refund ${_money(refund, currency)}.');
+      _toast(
+        context,
+        'Cancelled under $policyName. Refund ${_money(refund, currency)}.',
+      );
       onReload?.call();
       return;
     }
@@ -783,7 +807,7 @@ class _ClientCard extends StatelessWidget {
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(LensLocalizations.text(message))));
   }
 
   void _openVendor(BuildContext context) {
@@ -901,7 +925,7 @@ class _ClientCard extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF161412),
         title: Text(
-          title,
+          LensLocalizations.text(title),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w800,
@@ -912,20 +936,20 @@ class _ClientCard extends StatelessWidget {
           maxLines: 4,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: LensLocalizations.text(hint),
             hintStyle: const TextStyle(color: Color(0xFF8E8B84)),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(LensLocalizations.text('Cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(dialogContext, note.text.trim().isNotEmpty),
             style: FilledButton.styleFrom(backgroundColor: LensColors.primary),
-            child: Text(confirm),
+            child: Text(LensLocalizations.text(confirm)),
           ),
         ],
       ),
@@ -933,7 +957,7 @@ class _ClientCard extends StatelessWidget {
     final text = note.text.trim();
     note.dispose();
     if (sent == true && text.isNotEmpty && context.mounted) {
-      await _post(context, path, {field: text}, done);
+      await _post(context, path, {field: text}, LensLocalizations.text(done));
     }
   }
 
@@ -948,19 +972,23 @@ class _ClientCard extends StatelessWidget {
     if (LensConfig.useNetwork && SessionStore.instance.isClient) {
       try {
         final payload = await ApiClient().postJson(path, body);
-        message = payload['message']?.toString() ?? fallback;
+        message = LensLocalizations.text(
+          payload['message']?.toString() ?? fallback,
+        );
         success = true;
       } catch (error) {
-        message = error is ApiException
-            ? error.message
-            : 'Could not update this booking.';
+        message = LensLocalizations.text(
+          error is ApiException
+              ? error.message
+              : 'Could not update this booking.',
+        );
         success = false;
       }
     }
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ).showSnackBar(SnackBar(content: Text(LensLocalizations.text(message))));
       if (success) {
         onReload?.call();
       }
@@ -1008,7 +1036,7 @@ class _VendorPhoto extends StatelessWidget {
         child: label.isEmpty
             ? const Icon(Icons.person, color: LensColors.cream)
             : Text(
-                label,
+                LensLocalizations.text(label),
                 style: TextStyle(
                   color: LensColors.primary,
                   fontWeight: FontWeight.w800,
@@ -1070,7 +1098,9 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
   }
 
   Future<void> _loadQuote() async {
-    if (!LensConfig.useNetwork || !SessionStore.instance.isClient || widget.item.id <= 0) {
+    if (!LensConfig.useNetwork ||
+        !SessionStore.instance.isClient ||
+        widget.item.id <= 0) {
       return;
     }
     setState(() {
@@ -1130,7 +1160,7 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
         children: [
           Expanded(
             child: Text(
-              label,
+              LensLocalizations.text(label),
               style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13),
             ),
           ),
@@ -1178,8 +1208,8 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Cancel this booking?',
+            Text(
+              LensLocalizations.text('Cancel this booking?'),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 22,
@@ -1201,7 +1231,9 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
                 ),
               ),
             Text(
-              policy['name']?.toString() ?? 'Cancellation policy',
+              LensLocalizations.text(
+                policy['name']?.toString() ?? 'Cancellation policy',
+              ),
               style: const TextStyle(
                 color: LensColors.primary,
                 fontWeight: FontWeight.w800,
@@ -1210,13 +1242,15 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              '$hours hours notice · refund $refundPct%',
+              LensLocalizations.text(
+                '$hours hours notice · refund $refundPct%',
+              ),
               style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
             ),
             if (_quoteError != null) ...[
               const SizedBox(height: 8),
               Text(
-                'Using estimated terms. $_quoteError',
+                LensLocalizations.text('Using estimated terms. $_quoteError'),
                 style: const TextStyle(color: Color(0xFFFFB080), fontSize: 12),
               ),
             ],
@@ -1227,7 +1261,7 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
             if ((policy['description']?.toString() ?? '').isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                policy['description'].toString(),
+                LensLocalizations.text(policy['description'].toString()),
                 style: const TextStyle(
                   color: Color(0xFF8E8B84),
                   fontSize: 12,
@@ -1241,7 +1275,7 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
               maxLines: 3,
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                hintText: 'Why are you cancelling?',
+                hintText: LensLocalizations.text('Why are you cancelling?'),
                 hintStyle: const TextStyle(color: LensColors.slate),
                 filled: true,
                 fillColor: const Color(0xFF121316),
@@ -1273,7 +1307,7 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('Keep booking'),
+                    child: Text(LensLocalizations.text('Keep booking')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1293,7 +1327,7 @@ class _ClientCancelSheetState extends State<_ClientCancelSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('Cancel booking'),
+                    child: Text(LensLocalizations.text('Cancel booking')),
                   ),
                 ),
               ],
@@ -1413,14 +1447,16 @@ class _VendorBookings extends StatelessWidget {
                       const SizedBox(height: 14),
                       Center(
                         child: Text(
-                          items.isEmpty
-                              ? 'No bookings yet'
-                              : switch (selectedTab) {
-                                  'new' => 'No new requests',
-                                  'active' => 'Nothing in progress',
-                                  'delivered' => 'No deliveries waiting',
-                                  _ => 'Nothing in history yet',
-                                },
+                          LensLocalizations.text(
+                            items.isEmpty
+                                ? 'No bookings yet'
+                                : switch (selectedTab) {
+                                    'new' => 'No new requests',
+                                    'active' => 'Nothing in progress',
+                                    'delivered' => 'No deliveries waiting',
+                                    _ => 'Nothing in history yet',
+                                  },
+                          ),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -1433,9 +1469,11 @@ class _VendorBookings extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 36),
                           child: Text(
-                            selectedTab == 'new'
-                                ? 'When a client books you, accept or decline the request here — chat notifies them instantly.'
-                                : 'Your client requests, project files and deliveries will appear here.',
+                            LensLocalizations.text(
+                              selectedTab == 'new'
+                                  ? 'When a client books you, accept or decline the request here — chat notifies them instantly.'
+                                  : 'Your client requests, project files and deliveries will appear here.',
+                            ),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: LensColors.slate,
@@ -1503,7 +1541,7 @@ class _VendorTab extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                label,
+                LensLocalizations.text(label),
                 style: TextStyle(
                   color: selected ? LensColors.primary : LensColors.cream,
                   fontSize: 12,
@@ -1558,7 +1596,7 @@ class _VendorCard extends StatelessWidget {
   void _toast(BuildContext context, String message) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ).showSnackBar(SnackBar(content: Text(LensLocalizations.text(message))));
   }
 
   Future<void> _cancel(BuildContext context) async {
@@ -1590,8 +1628,8 @@ class _VendorCard extends StatelessWidget {
 
         return AlertDialog(
           backgroundColor: const Color(0xFF191A1F),
-          title: const Text(
-            'Cancel this booking?',
+          title: Text(
+            LensLocalizations.text('Cancel this booking?'),
             style: TextStyle(color: Colors.white),
           ),
           content: SingleChildScrollView(
@@ -1601,7 +1639,9 @@ class _VendorCard extends StatelessWidget {
               children: [
                 if (policy.isNotEmpty) ...[
                   Text(
-                    policy['name']?.toString() ?? 'Cancellation policy',
+                    LensLocalizations.text(
+                      policy['name']?.toString() ?? 'Cancellation policy',
+                    ),
                     style: const TextStyle(
                       color: LensColors.primary,
                       fontWeight: FontWeight.w800,
@@ -1609,18 +1649,31 @@ class _VendorCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '$hours hours notice',
-                    style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+                    LensLocalizations.text('$hours hours notice'),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Client refund: $currency ${refund.toStringAsFixed(2)}',
-                    style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13),
+                    LensLocalizations.text(
+                      'Client refund: $currency ${refund.toStringAsFixed(2)}',
+                    ),
+                    style: const TextStyle(
+                      color: Color(0xFFD0CBC3),
+                      fontSize: 13,
+                    ),
                   ),
                   if (penalty > 0)
                     Text(
-                      'Your penalty: $currency ${penalty.toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFFFF3B30), fontSize: 13),
+                      LensLocalizations.text(
+                        'Your penalty: $currency ${penalty.toStringAsFixed(2)}',
+                      ),
+                      style: const TextStyle(
+                        color: Color(0xFFFF3B30),
+                        fontSize: 13,
+                      ),
                     ),
                   const SizedBox(height: 14),
                 ],
@@ -1628,9 +1681,11 @@ class _VendorCard extends StatelessWidget {
                   controller: reason,
                   maxLines: 3,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    hintText: 'Please tell the client why',
-                    hintStyle: TextStyle(color: LensColors.slate),
+                  decoration: InputDecoration(
+                    hintText: LensLocalizations.text(
+                      'Please tell the client why',
+                    ),
+                    hintStyle: const TextStyle(color: LensColors.slate),
                   ),
                 ),
               ],
@@ -1639,11 +1694,11 @@ class _VendorCard extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Keep booking'),
+              child: Text(LensLocalizations.text('Keep booking')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Cancel booking'),
+              child: Text(LensLocalizations.text('Cancel booking')),
             ),
           ],
         );
@@ -1683,28 +1738,28 @@ class _VendorCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF191A1F),
-        title: const Text(
-          'Open a complaint',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          LensLocalizations.text('Open a complaint'),
+          style: const TextStyle(color: Colors.white),
         ),
         content: TextField(
           controller: reason,
           maxLines: 4,
           maxLength: 2000,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Describe what happened',
-            hintStyle: TextStyle(color: LensColors.slate),
+          decoration: InputDecoration(
+            hintText: LensLocalizations.text('Describe what happened'),
+            hintStyle: const TextStyle(color: LensColors.slate),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Not now'),
+            child: Text(LensLocalizations.text('Not now')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, reason.text.trim()),
-            child: const Text('Send complaint'),
+            child: Text(LensLocalizations.text('Send complaint')),
           ),
         ],
       ),
@@ -1831,23 +1886,25 @@ class _VendorCard extends StatelessWidget {
                   const SizedBox(height: 16),
                   _RequestDetailBlock(
                     label: 'Client',
-                    value: item.counterpart.isEmpty ? 'Client' : item.counterpart,
+                    value: item.counterpart.isEmpty
+                        ? LensLocalizations.text('Client')
+                        : item.counterpart,
                   ),
                   if (item.projectType.trim().isNotEmpty)
                     _RequestDetailBlock(
                       label: 'Project type',
-                      value: item.projectType,
+                      value: LensLocalizations.text(item.projectType),
                     ),
                   _RequestDetailBlock(
                     label: 'Client brief',
                     value: item.clientBrief.trim().isEmpty
-                        ? 'No brief was added.'
+                        ? LensLocalizations.text('No brief was added.')
                         : item.clientBrief,
                   ),
                   if (details.isNotEmpty) ...[
-                    const Text(
-                      'Project details',
-                      style: TextStyle(
+                    Text(
+                      LensLocalizations.text('Project details'),
+                      style: const TextStyle(
                         color: LensColors.primary,
                         fontWeight: FontWeight.w800,
                         fontSize: 12,
@@ -1858,7 +1915,7 @@ class _VendorCard extends StatelessWidget {
                       (entry) => Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                          '${entry.key}: ${entry.value}',
+                          '${LensLocalizations.text(entry.key)}: ${entry.value}',
                           style: const TextStyle(
                             color: Color(0xFFD0CBC3),
                             height: 1.4,
@@ -1872,13 +1929,16 @@ class _VendorCard extends StatelessWidget {
                     _RequestDetailBlock(
                       label: 'Package',
                       value: item.durationHours != null
-                          ? '${item.package} · ${item.durationHours!.toStringAsFixed(item.durationHours! % 1 == 0 ? 0 : 1)} hours'
-                          : item.package,
+                          ? '${LensLocalizations.text(item.package)} · ${item.durationHours!.toStringAsFixed(item.durationHours! % 1 == 0 ? 0 : 1)} ${LensLocalizations.text('hours')}'
+                          : LensLocalizations.text(item.package),
                     ),
                   if (item.when.trim().isNotEmpty)
                     _RequestDetailBlock(label: 'When', value: item.when),
                   if (item.location.trim().isNotEmpty)
-                    _RequestDetailBlock(label: 'Location', value: item.location),
+                    _RequestDetailBlock(
+                      label: 'Location',
+                      value: item.location,
+                    ),
                   if (item.total > 0)
                     _RequestDetailBlock(
                       label: 'Total',
@@ -1894,7 +1954,7 @@ class _VendorCard extends StatelessWidget {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('Close'),
+                      child: Text(LensLocalizations.text('Close')),
                     ),
                   ),
                 ],
@@ -1911,22 +1971,24 @@ class _VendorCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF191A1F),
-        title: const Text(
-          'Accept this request?',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          LensLocalizations.text('Accept this request?'),
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Confirm ${item.displayProject} for ${item.counterpart.isEmpty ? 'this client' : item.counterpart}.',
+          LensLocalizations.text(
+            'Confirm ${item.displayProject} for ${item.counterpart.isEmpty ? 'this client' : item.counterpart}.',
+          ),
           style: const TextStyle(color: Color(0xFFD0CBC3), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Not now'),
+            child: Text(LensLocalizations.text('Not now')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Accept'),
+            child: Text(LensLocalizations.text('Accept')),
           ),
         ],
       ),
@@ -1957,27 +2019,27 @@ class _VendorCard extends StatelessWidget {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF191A1F),
-        title: const Text(
-          'Decline this request?',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          LensLocalizations.text('Decline this request?'),
+          style: const TextStyle(color: Colors.white),
         ),
         content: TextField(
           controller: reason,
           maxLines: 3,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Optional note for your records',
-            hintStyle: TextStyle(color: LensColors.slate),
+          decoration: InputDecoration(
+            hintText: LensLocalizations.text('Optional note for your records'),
+            hintStyle: const TextStyle(color: LensColors.slate),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep request'),
+            child: Text(LensLocalizations.text('Keep request')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Decline'),
+            child: Text(LensLocalizations.text('Decline')),
           ),
         ],
       ),
@@ -2005,14 +2067,16 @@ class _VendorCard extends StatelessWidget {
   }
 
   VendorCard get _clientCard {
-    final name = item.counterpart.isEmpty ? 'Client' : item.counterpart;
+    final name = item.counterpart.isEmpty
+        ? LensLocalizations.text('Client')
+        : item.counterpart;
     final parts = name
         .trim()
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .toList();
     final initials = parts.isEmpty
-        ? 'C'
+        ? 'م'
         : parts
               .take(2)
               .map((part) => part.substring(0, 1).toUpperCase())
@@ -2139,7 +2203,7 @@ class _VendorCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item.counterpart.isEmpty
-                                ? 'Client'
+                                ? LensLocalizations.text('Client')
                                 : item.counterpart,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2164,7 +2228,7 @@ class _VendorCard extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            item.statusLabel,
+                            LensLocalizations.text(item.statusLabel),
                             maxLines: 1,
                             style: const TextStyle(
                               color: LensColors.primary,
@@ -2222,11 +2286,13 @@ class _VendorCard extends StatelessWidget {
             ),
           ],
           if (item.status == 'pending')
-            const Padding(
-              padding: EdgeInsets.only(top: 10),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
               child: Text(
-                'Review the brief, then accept or chat with the client.',
-                style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+                LensLocalizations.text(
+                  'Review the brief, then accept or chat with the client.',
+                ),
+                style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
               ),
             ),
           const SizedBox(height: 14),
@@ -2259,19 +2325,11 @@ class _VendorCard extends StatelessWidget {
           ),
           if (decisionActions.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: decisionActions,
-            ),
+            Wrap(spacing: 8, runSpacing: 8, children: decisionActions),
           ],
           if (moreActions.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: moreActions,
-            ),
+            Wrap(spacing: 8, runSpacing: 8, children: moreActions),
           ],
         ],
       ),
@@ -2293,7 +2351,7 @@ class _RequestDetailBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            label,
+            LensLocalizations.text(label),
             style: const TextStyle(
               color: LensColors.primary,
               fontWeight: FontWeight.w800,
@@ -2371,7 +2429,7 @@ class _VendorContactChip extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  label,
+                  LensLocalizations.text(label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -2407,7 +2465,7 @@ class _BookingAction extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 15),
-      label: Text(label),
+      label: Text(LensLocalizations.text(label)),
       style: OutlinedButton.styleFrom(
         foregroundColor: highlighted ? LensColors.primary : LensColors.cream,
         side: BorderSide(
@@ -2465,7 +2523,10 @@ class _BookingItem {
     return '';
   }
 
-  static String? _photoOf(Map<String, dynamic> json, Map<String, dynamic>? vendorJson) {
+  static String? _photoOf(
+    Map<String, dynamic> json,
+    Map<String, dynamic>? vendorJson,
+  ) {
     final clientJson = json['client'] is Map
         ? Map<String, dynamic>.from(json['client'] as Map)
         : null;
@@ -2523,11 +2584,13 @@ class _BookingItem {
       phone: _BookingItem._contactDigits(json['phone']),
       whatsapp: _BookingItem._contactDigits(json['whatsapp']),
       canChat: json['can_chat'] != false,
-      canAccept: json['can_accept'] == true ||
+      canAccept:
+          json['can_accept'] == true ||
           (json['can_accept'] == null &&
               status == 'pending' &&
               json['client_id'] != null),
-      canReject: json['can_reject'] == true ||
+      canReject:
+          json['can_reject'] == true ||
           (json['can_reject'] == null &&
               status == 'pending' &&
               json['client_id'] != null),
@@ -2703,11 +2766,11 @@ class _BookingItem {
       'canceled' => 'Canceled',
       'completed' => 'Completed',
       _ => switch (status) {
-          'pending' => 'Pending',
-          'in_progress' => 'In progress',
-          'in_revision' => 'In revision',
-          _ => 'Confirmed',
-        },
+        'pending' => 'Pending',
+        'in_progress' => 'In progress',
+        'in_revision' => 'In revision',
+        _ => 'Confirmed',
+      },
     };
   }
 

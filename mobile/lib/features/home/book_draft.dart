@@ -13,8 +13,12 @@ class BookPriceOption {
     return BookPriceOption(
       key: json['key']?.toString() ?? json['label']?.toString() ?? 'custom',
       label: json['label']?.toString() ?? 'Package',
-      price: json['price'] is num ? (json['price'] as num).toDouble() : double.tryParse('${json['price']}') ?? 0,
-      durationHours: json['duration_hours'] is num ? (json['duration_hours'] as num).toInt() : int.tryParse('${json['duration_hours']}'),
+      price: json['price'] is num
+          ? (json['price'] as num).toDouble()
+          : double.tryParse('${json['price']}') ?? 0,
+      durationHours: json['duration_hours'] is num
+          ? (json['duration_hours'] as num).toInt()
+          : int.tryParse('${json['duration_hours']}'),
     );
   }
 
@@ -50,6 +54,7 @@ class BookDraft {
     this.sessionPrice = 0,
     this.projectName = '',
     this.projectType = '',
+    this.address = '',
     this.location = '',
     this.latitude,
     this.longitude,
@@ -78,6 +83,7 @@ class BookDraft {
   double sessionPrice;
   String projectName;
   String projectType;
+  String address;
   String location;
   double? latitude;
   double? longitude;
@@ -91,10 +97,18 @@ class BookDraft {
   BookPaymentDetails? payment;
 
   bool get hasMoodboard => moodboard != null && moodboard!.isAttached;
-  bool get hasPaymentDetails => payment != null && payment!.method == paymentMethod && payment!.isComplete;
+  bool get hasPaymentDetails =>
+      payment != null &&
+      payment!.method == paymentMethod &&
+      payment!.isComplete;
+  String get bookingLocation =>
+      address.trim().isNotEmpty ? address.trim() : location.trim();
 
   String get durationLabel {
-    final hours = RegExp(r'(\d+)\s*Hours?', caseSensitive: false).firstMatch(packageDetails);
+    final hours = RegExp(
+      r'(\d+)\s*Hours?',
+      caseSensitive: false,
+    ).firstMatch(packageDetails);
     if (hours != null) {
       return '${hours.group(1)} Hours';
     }
@@ -133,45 +147,46 @@ class BookPaymentDetails {
   final String paypalName;
 
   bool get isComplete => switch (method) {
-        'card' => cardHolder.isNotEmpty && cardLast4.length == 4 && cardExpiry.isNotEmpty,
-        'wallet' => walletPhone.length == 11 && walletTelecom.isNotEmpty,
-        'paypal' => paypalEmail.contains('@') && paypalName.isNotEmpty,
-        _ => false,
-      };
+    'card' =>
+      cardHolder.isNotEmpty && cardLast4.length == 4 && cardExpiry.isNotEmpty,
+    'wallet' => walletPhone.length == 11 && walletTelecom.isNotEmpty,
+    'paypal' => paypalEmail.contains('@') && paypalName.isNotEmpty,
+    _ => false,
+  };
 
   String get summary => switch (method) {
-        'card' => [
-            if (cardBrand.isNotEmpty) cardBrand,
-            if (cardLast4.isNotEmpty) '•••• $cardLast4',
-            if (cardExpiry.isNotEmpty) cardExpiry,
-          ].join('  •  '),
-        'wallet' => [
-            if (walletTelecom.isNotEmpty) walletTelecom,
-            if (walletPhone.isNotEmpty) walletPhone,
-          ].join('  •  '),
-        'paypal' => paypalEmail,
-        _ => '',
-      };
+    'card' => [
+      if (cardBrand.isNotEmpty) cardBrand,
+      if (cardLast4.isNotEmpty) '•••• $cardLast4',
+      if (cardExpiry.isNotEmpty) cardExpiry,
+    ].join('  •  '),
+    'wallet' => [
+      if (walletTelecom.isNotEmpty) walletTelecom,
+      if (walletPhone.isNotEmpty) walletPhone,
+    ].join('  •  '),
+    'paypal' => paypalEmail,
+    _ => '',
+  };
 
   Map<String, String> toApi() {
     return switch (method) {
       'card' => {
-          'method': 'card',
-          'card_holder': cardHolder,
-          'card_brand': cardBrand,
-          'card_last4': cardLast4,
-          'card_expiry': cardExpiry,
-        },
+        'method': 'card',
+        'card_holder': cardHolder,
+        'card_brand': cardBrand,
+        'card_last4': cardLast4,
+        'card_expiry': cardExpiry,
+      },
       'wallet' => {
-          'method': 'wallet',
-          'wallet_phone': walletPhone,
-          'wallet_telecom': walletTelecom,
-        },
+        'method': 'wallet',
+        'wallet_phone': walletPhone,
+        'wallet_telecom': walletTelecom,
+      },
       'paypal' => {
-          'method': 'paypal',
-          'paypal_email': paypalEmail,
-          'paypal_name': paypalName,
-        },
+        'method': 'paypal',
+        'paypal_email': paypalEmail,
+        'paypal_name': paypalName,
+      },
       _ => {'method': method},
     };
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_catalog.dart';
@@ -67,11 +68,7 @@ class CategoryFilters {
   ];
 
   static const ageBands = ['13 - 17', '17 - 25', '26 - 35', '36 - 50', '50+'];
-  static const kidsAgeBands = [
-    '1 - 6',
-    '7 - 12',
-    '13 - 17',
-  ];
+  static const kidsAgeBands = ['1 - 6', '7 - 12', '13 - 17'];
 
   static const heightBands = [
     '70 - 90',
@@ -96,9 +93,43 @@ class CategoryFilters {
   static const topSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   static const pantSizes = ['28', '30', '32', '34', '36', '38'];
   static const shoeSizes = [
-    '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20',
-    '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32',
-    '33', '34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45+',
+    '9',
+    '10',
+    '11',
+    '12',
+    '13',
+    '14',
+    '15',
+    '16',
+    '17',
+    '18',
+    '19',
+    '20',
+    '21',
+    '22',
+    '23',
+    '24',
+    '25',
+    '26',
+    '27',
+    '28',
+    '29',
+    '30',
+    '31',
+    '32',
+    '33',
+    '34',
+    '35',
+    '36',
+    '37',
+    '38',
+    '39',
+    '40',
+    '41',
+    '42',
+    '43',
+    '44',
+    '45+',
   ];
 
   static const studioTypes = [
@@ -253,7 +284,13 @@ class CategoryFilters {
 
   static const ugcGenders = ['All', 'Men', 'Women', 'Non-binary'];
   static const ugcAges = ['All Ages', '18 - 24', '25 - 34', '35 - 44', '45+'];
-  static const ugcLanguages = ['All Languages', 'Arabic', 'English', 'Bilingual', 'Other'];
+  static const ugcLanguages = [
+    'All Languages',
+    'Arabic',
+    'English',
+    'Bilingual',
+    'Other',
+  ];
 
   static const foodExpertise = [
     'All Expertise',
@@ -522,21 +559,30 @@ class _FilterPageState extends State<FilterPage> {
   late CategoryFilters _filters;
   late String? _slug;
   late final TextEditingController _cityQuery;
+
   /// All filter groups start collapsed; tap a row to expand.
   final _open = <String>{};
 
-  String get _activeSlug => (_slug ?? widget.vendorTypeSlug ?? '').toLowerCase();
+  String get _activeSlug =>
+      (_slug ?? widget.vendorTypeSlug ?? '').toLowerCase();
 
   bool get _hasTypePicker => widget.types.length > 1;
 
-  bool get _isModel => _activeSlug == 'model' || (!_hasTypePicker && widget.title.toLowerCase().contains('model'));
+  bool get _isModel =>
+      _activeSlug == 'model' ||
+      (!_hasTypePicker && widget.title.toLowerCase().contains('model'));
 
-  bool get _isStudio => _activeSlug == 'studio' || (!_hasTypePicker && widget.title.toLowerCase().contains('studio'));
+  bool get _isStudio =>
+      _activeSlug == 'studio' ||
+      (!_hasTypePicker && widget.title.toLowerCase().contains('studio'));
 
-  bool get _isUgc => _activeSlug == 'ugc' || (!_hasTypePicker && widget.title.toLowerCase().contains('ugc'));
+  bool get _isUgc =>
+      _activeSlug == 'ugc' ||
+      (!_hasTypePicker && widget.title.toLowerCase().contains('ugc'));
 
   bool get _isFood =>
-      _activeSlug == 'food_stylist' || (!_hasTypePicker && widget.title.toLowerCase().contains('food'));
+      _activeSlug == 'food_stylist' ||
+      (!_hasTypePicker && widget.title.toLowerCase().contains('food'));
 
   @override
   void initState() {
@@ -626,7 +672,12 @@ class _FilterPageState extends State<FilterPage> {
     return fallback;
   }
 
-  void _toggle(String value, {required Set<String> current, required void Function(Set<String>) apply, bool single = false}) {
+  void _toggle(
+    String value, {
+    required Set<String> current,
+    required void Function(Set<String>) apply,
+    bool single = false,
+  }) {
     final next = {...current};
     if (single) {
       next
@@ -677,7 +728,10 @@ class _FilterPageState extends State<FilterPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF09090B),
-      bottomNavigationBar: AppShell.navBar(context, index: AppShell.searchIndex),
+      bottomNavigationBar: AppShell.navBar(
+        context,
+        index: AppShell.searchIndex,
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -688,359 +742,451 @@ class _FilterPageState extends State<FilterPage> {
           ),
         ),
         child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                children: [
-                  _roundIconButton(
-                    icon: Icons.close_rounded,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _activeCount == 0 ? 'Refine results' : '$_activeCount filters selected',
-                          style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ],
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    _roundIconButton(
+                      icon: Icons.close_rounded,
+                      onTap: () => Navigator.of(context).pop(),
                     ),
-                  ),
-                  TextButton(
-                    key: const Key('filter-reset-all'),
-                    onPressed: _resetAll,
-                    child: const Text('Reset All', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700)),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                cacheExtent: 2000,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                children: [
-                  if (_hasTypePicker) ...[
-                    _typePicker(),
-                    const SizedBox(height: 14),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _activeCount == 0
+                                ? 'Refine results'
+                                : '$_activeCount filters selected',
+                            style: const TextStyle(
+                              color: Color(0xFFB0ABA3),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('filter-reset-all'),
+                      onPressed: _resetAll,
+                      child: Text(
+                        LensLocalizations.text('Reset All'),
+                        style: const TextStyle(
+                          color: LensColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ],
-                  if (_isFood) ..._foodSections() else if (_isUgc) ..._ugcSections() else if (_isStudio) ...[
-                    _section(
-                      id: 'type',
-                      icon: Icons.view_in_ar_outlined,
-                      title: 'Studio Type',
-                      child: _chips(
-                        _labels('studio_type', CategoryFilters.studioTypes),
-                        _filters.services,
-                        (value) => _toggleAll(
-                          value,
-                          allLabel: 'All Types',
-                          current: _filters.services,
-                          apply: (next) => _filters = _filters.copyWith(services: next),
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  cacheExtent: 2000,
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  children: [
+                    if (_hasTypePicker) ...[
+                      _typePicker(),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_isFood)
+                      ..._foodSections()
+                    else if (_isUgc)
+                      ..._ugcSections()
+                    else if (_isStudio) ...[
+                      _section(
+                        id: 'type',
+                        icon: Icons.view_in_ar_outlined,
+                        title: 'Studio Type',
+                        child: _chips(
+                          _labels('studio_type', CategoryFilters.studioTypes),
+                          _filters.services,
+                          (value) => _toggleAll(
+                            value,
+                            allLabel: 'All Types',
+                            current: _filters.services,
+                            apply: (next) =>
+                                _filters = _filters.copyWith(services: next),
+                          ),
                         ),
                       ),
-                    ),
-                  ] else if (_isModel) ...[
-                    _genderTabs(),
-                    const SizedBox(height: 12),
-                    _section(
-                      id: 'category',
-                      icon: Icons.person_outline,
-                      title: 'Category',
-                      child: _chips(
-                        _labels('model_category', CategoryFilters.modelCategories),
-                        _filters.services,
-                        (value) => _toggle(value, current: _filters.services, apply: (next) => _filters = _filters.copyWith(services: next)),
-                      ),
-                    ),
-                    _section(
-                      id: 'age',
-                      icon: Icons.calendar_today_outlined,
-                      title: 'Age Range',
-                      trailing: '${_filters.age.start.round()} - ${_filters.age.end.round()} years',
-                      child: Column(
-                        children: [
-                          _rangeSlider(
-                            min: _filters.gender == 'Kids' ? 1 : 9,
-                            max: _filters.gender == 'Kids' ? 17 : 60,
-                            values: _filters.age,
-                            unitSuffix: ' yrs',
-                            onChanged: (value) => setState(() => _filters = _filters.copyWith(age: value)),
+                    ] else if (_isModel) ...[
+                      _genderTabs(),
+                      const SizedBox(height: 12),
+                      _section(
+                        id: 'category',
+                        icon: Icons.person_outline,
+                        title: 'Category',
+                        child: _chips(
+                          _labels(
+                            'model_category',
+                            CategoryFilters.modelCategories,
                           ),
-                          _chips(
-                            _labels(
-                              'model_age',
-                              _filters.gender == 'Kids'
-                                  ? CategoryFilters.kidsAgeBands
-                                  : CategoryFilters.ageBands,
-                            ),
-                            _selectedAgeBands,
-                            _selectAgeBand,
+                          _filters.services,
+                          (value) => _toggle(
+                            value,
+                            current: _filters.services,
+                            apply: (next) =>
+                                _filters = _filters.copyWith(services: next),
                           ),
-                        ],
-                      ),
-                    ),
-                    _section(
-                      id: 'height',
-                      icon: Icons.straighten_rounded,
-                      title: 'Height (cm)',
-                      trailing: '${_filters.height.start.round()} - ${_filters.height.end.round()} cm',
-                      child: Column(
-                        children: [
-                          _rangeSlider(
-                            min: _filters.gender == 'Kids' ? 70 : 140,
-                            max: 210,
-                            values: _filters.height,
-                            unitSuffix: ' cm',
-                            onChanged: (value) => setState(() => _filters = _filters.copyWith(height: value)),
-                          ),
-                          _chips(
-                            _labels(
-                              'model_height',
-                              _filters.gender == 'Kids'
-                                  ? CategoryFilters.kidsHeightBands
-                                  : CategoryFilters.heightBands,
-                            ),
-                            _selectedHeightBands,
-                            _selectHeightBand,
-                          ),
-                        ],
-                      ),
-                    ),
-                    _section(
-                      id: 'size',
-                      icon: Icons.ice_skating_outlined,
-                      title: 'Shoes (EU)',
-                      child: _chips(
-                        _labels('model_shoes', CategoryFilters.shoeSizes),
-                        _filters.shoes,
-                        (value) => _toggle(value, current: _filters.shoes, apply: (next) => _filters = _filters.copyWith(shoes: next)),
-                      ),
-                    ),
-                  ] else
-                    _section(
-                      id: 'service',
-                      icon: Icons.person_outline,
-                      title: 'Service Type',
-                      child: _multiDropdownField(
-                        hint: 'Service Type',
-                        options: CategoryFilters.serviceOptions,
-                        selected: _filters.services,
-                        apply: (next) => _filters = _filters.copyWith(services: next),
-                      ),
-                    ),
-                  if (!_isUgc && !_isFood) ...[
-                  _section(
-                    id: 'location',
-                    icon: Icons.location_on_outlined,
-                    title: 'Location',
-                    child: Column(
-                      children: [
-                        if (_isModel || _isStudio) ...[
-                          _citySearch(),
-                          const SizedBox(height: 12),
-                        ],
-                        _multiDropdownField(
-                          hint: 'Location',
-                          options: _visibleCities,
-                          selected: _filters.cities,
-                          apply: (next) => _filters = _filters.copyWith(cities: next),
                         ),
-                      ],
-                    ),
-                  ),
-                  if (_isStudio) ...[
-                    _section(
-                      id: 'price',
-                      icon: Icons.payments_outlined,
-                      title: 'Price Range (EGP/hour)',
-                      trailing: _priceTrailing(_filters.price, min: 0, max: 2000),
-                      child: Column(
-                        children: [
-                          _rangeSlider(
+                      ),
+                      _section(
+                        id: 'age',
+                        icon: Icons.calendar_today_outlined,
+                        title: 'Age Range',
+                        trailing:
+                            '${_filters.age.start.round()} - ${_filters.age.end.round()} years',
+                        child: Column(
+                          children: [
+                            _rangeSlider(
+                              min: _filters.gender == 'Kids' ? 1 : 9,
+                              max: _filters.gender == 'Kids' ? 17 : 60,
+                              values: _filters.age,
+                              unitSuffix: ' yrs',
+                              onChanged: (value) => setState(
+                                () => _filters = _filters.copyWith(age: value),
+                              ),
+                            ),
+                            _chips(
+                              _labels(
+                                'model_age',
+                                _filters.gender == 'Kids'
+                                    ? CategoryFilters.kidsAgeBands
+                                    : CategoryFilters.ageBands,
+                              ),
+                              _selectedAgeBands,
+                              _selectAgeBand,
+                            ),
+                          ],
+                        ),
+                      ),
+                      _section(
+                        id: 'height',
+                        icon: Icons.straighten_rounded,
+                        title: 'Height (cm)',
+                        trailing:
+                            '${_filters.height.start.round()} - ${_filters.height.end.round()} cm',
+                        child: Column(
+                          children: [
+                            _rangeSlider(
+                              min: _filters.gender == 'Kids' ? 70 : 140,
+                              max: 210,
+                              values: _filters.height,
+                              unitSuffix: ' cm',
+                              onChanged: (value) => setState(
+                                () =>
+                                    _filters = _filters.copyWith(height: value),
+                              ),
+                            ),
+                            _chips(
+                              _labels(
+                                'model_height',
+                                _filters.gender == 'Kids'
+                                    ? CategoryFilters.kidsHeightBands
+                                    : CategoryFilters.heightBands,
+                              ),
+                              _selectedHeightBands,
+                              _selectHeightBand,
+                            ),
+                          ],
+                        ),
+                      ),
+                      _section(
+                        id: 'size',
+                        icon: Icons.ice_skating_outlined,
+                        title: 'Shoes (EU)',
+                        child: _chips(
+                          _labels('model_shoes', CategoryFilters.shoeSizes),
+                          _filters.shoes,
+                          (value) => _toggle(
+                            value,
+                            current: _filters.shoes,
+                            apply: (next) =>
+                                _filters = _filters.copyWith(shoes: next),
+                          ),
+                        ),
+                      ),
+                    ] else
+                      _section(
+                        id: 'service',
+                        icon: Icons.person_outline,
+                        title: 'Service Type',
+                        child: _multiDropdownField(
+                          hint: 'Service Type',
+                          options: CategoryFilters.serviceOptions,
+                          selected: _filters.services,
+                          apply: (next) =>
+                              _filters = _filters.copyWith(services: next),
+                        ),
+                      ),
+                    if (!_isUgc && !_isFood) ...[
+                      _section(
+                        id: 'location',
+                        icon: Icons.location_on_outlined,
+                        title: 'Location',
+                        child: Column(
+                          children: [
+                            if (_isModel || _isStudio) ...[
+                              _citySearch(),
+                              const SizedBox(height: 12),
+                            ],
+                            _multiDropdownField(
+                              hint: 'Location',
+                              options: _visibleCities,
+                              selected: _filters.cities,
+                              apply: (next) =>
+                                  _filters = _filters.copyWith(cities: next),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_isStudio) ...[
+                        _section(
+                          id: 'price',
+                          icon: Icons.payments_outlined,
+                          title: 'Price Range (EGP/hour)',
+                          trailing: _priceTrailing(
+                            _filters.price,
                             min: 0,
                             max: 2000,
+                          ),
+                          child: Column(
+                            children: [
+                              _rangeSlider(
+                                min: 0,
+                                max: 2000,
+                                values: _filters.price,
+                                unitPrefix: 'EGP ',
+                                openEndedMax: true,
+                                onChanged: (value) => setState(
+                                  () => _filters = _filters.copyWith(
+                                    price: value,
+                                  ),
+                                ),
+                              ),
+                              _chips(
+                                _labels(
+                                  'studio_hourly',
+                                  CategoryFilters.studioPriceBands,
+                                ),
+                                _selectedStudioPriceBands,
+                                _selectStudioPriceBand,
+                              ),
+                            ],
+                          ),
+                        ),
+                        _section(
+                          id: 'studioSize',
+                          icon: Icons.open_with_rounded,
+                          title: 'Studio Size (m²)',
+                          trailing:
+                              '${_filters.studioSize.start.round()} - ${_filters.studioSize.end.round()}+ m²',
+                          child: Column(
+                            children: [
+                              _rangeSlider(
+                                min: 0,
+                                max: 1000,
+                                values: _filters.studioSize,
+                                unitSuffix: ' m²',
+                                openEndedMax: true,
+                                onChanged: (value) => setState(
+                                  () => _filters = _filters.copyWith(
+                                    studioSize: value,
+                                  ),
+                                ),
+                              ),
+                              _chips(
+                                _labels(
+                                  'studio_size',
+                                  CategoryFilters.studioSizeBands,
+                                ),
+                                _selectedStudioSizeBands,
+                                _selectStudioSizeBand,
+                              ),
+                            ],
+                          ),
+                        ),
+                        _section(
+                          id: 'features',
+                          icon: Icons.tune_rounded,
+                          title: 'Features & Equipment',
+                          child: _chips(
+                            _labels(
+                              'studio_features',
+                              CategoryFilters.studioEquipment,
+                            ),
+                            _filters.equipment,
+                            (value) => _toggleAll(
+                              value,
+                              allLabel: 'All Equipment',
+                              current: _filters.equipment,
+                              apply: (next) =>
+                                  _filters = _filters.copyWith(equipment: next),
+                            ),
+                          ),
+                        ),
+                      ] else
+                        _section(
+                          id: 'price',
+                          icon: Icons.calendar_view_day_outlined,
+                          title: 'Price Range (EGP)',
+                          trailing: _priceTrailing(
+                            _filters.price,
+                            min: _isModel ? 500 : 0,
+                            max: 10000,
+                          ),
+                          child: _rangeSlider(
+                            min: _isModel ? 500 : 0,
+                            max: 10000,
                             values: _filters.price,
                             unitPrefix: 'EGP ',
                             openEndedMax: true,
-                            onChanged: (value) => setState(() => _filters = _filters.copyWith(price: value)),
+                            onChanged: (value) => setState(
+                              () => _filters = _filters.copyWith(price: value),
+                            ),
                           ),
-                          _chips(
-                            _labels('studio_hourly', CategoryFilters.studioPriceBands),
-                            _selectedStudioPriceBands,
-                            _selectStudioPriceBand,
+                        ),
+                      if (_isStudio)
+                        _section(
+                          id: 'availability',
+                          icon: Icons.calendar_today_outlined,
+                          title: 'Availability',
+                          child: _chips(
+                            const [
+                              'Any Date',
+                              'This Week',
+                              'This Month',
+                              'Custom Date',
+                            ],
+                            {_availabilityLabel},
+                            _selectAvailability,
+                            single: true,
                           ),
-                        ],
+                        ),
+                      _section(
+                        id: 'rating',
+                        icon: Icons.star_border_rounded,
+                        title: _isStudio ? 'Rating' : 'Minimum Rating',
+                        child: _chips(
+                          _isStudio
+                              ? CategoryFilters.studioRatings
+                              : _labels('rating', const [
+                                  'Any',
+                                  '4.0+',
+                                  '4.5+',
+                                  '4.8+',
+                                ]).where(_isRatingChip).toList(),
+                          _isStudio
+                              ? {
+                                  if (_filters.minRating == null) 'Any Rating',
+                                  if (_filters.minRating == 4.5) '4.5+',
+                                  if (_filters.minRating == 4.0) '4.0+',
+                                  if (_filters.minRating == 3.5) '3.5+',
+                                }
+                              : {
+                                  if (_filters.minRating == null) 'Any',
+                                  if (_filters.minRating == 4.0) '4.0+',
+                                  if (_filters.minRating == 4.5) '4.5+',
+                                  if (_filters.minRating == 4.8) '4.8+',
+                                },
+                          (value) {
+                            setState(() {
+                              _filters = switch (value) {
+                                '3.5+' => _filters.copyWith(minRating: 3.5),
+                                '4.0+' => _filters.copyWith(minRating: 4.0),
+                                '4.5+' => _filters.copyWith(minRating: 4.5),
+                                '4.8+' => _filters.copyWith(minRating: 4.8),
+                                _ => _filters.copyWith(clearRating: true),
+                              };
+                            });
+                          },
+                          single: true,
+                        ),
+                      ),
+                      if (!_isStudio)
+                        _section(
+                          id: 'availability',
+                          icon: Icons.calendar_today_outlined,
+                          title: 'Availability',
+                          child: _chips(
+                            _labels('availability', const [
+                              'Any Date',
+                              'This Week',
+                              'This Month',
+                              'Custom Date',
+                            ]).where(_isAvailabilityChip).toList(),
+                            {_availabilityLabel},
+                            _selectAvailability,
+                            single: true,
+                          ),
+                        ),
+                      if (_isStudio) _verifiedToggle(),
+                    ],
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                decoration: const BoxDecoration(
+                  color: Color(0xF00B0B0D),
+                  border: Border(top: BorderSide(color: Color(0xFF22242A))),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _bottomButton(
+                        label: 'Cancel',
+                        background: const Color(0xFF17181C),
+                        foreground: Colors.white,
+                        onTap: () => Navigator.of(context).pop(),
                       ),
                     ),
-                    _section(
-                      id: 'studioSize',
-                      icon: Icons.open_with_rounded,
-                      title: 'Studio Size (m²)',
-                      trailing: '${_filters.studioSize.start.round()} - ${_filters.studioSize.end.round()}+ m²',
-                      child: Column(
-                        children: [
-                          _rangeSlider(
-                            min: 0,
-                            max: 1000,
-                            values: _filters.studioSize,
-                            unitSuffix: ' m²',
-                            openEndedMax: true,
-                            onChanged: (value) => setState(() => _filters = _filters.copyWith(studioSize: value)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: _bottomButton(
+                        label: 'Apply Filters',
+                        background: LensColors.primary,
+                        foreground: Colors.white,
+                        onTap: () => Navigator.of(context).pop(
+                          _filters.copyWith(
+                            vendorSlug: _activeSlug.isEmpty
+                                ? null
+                                : _activeSlug,
                           ),
-                          _chips(
-                            _labels('studio_size', CategoryFilters.studioSizeBands),
-                            _selectedStudioSizeBands,
-                            _selectStudioSizeBand,
-                          ),
-                        ],
-                      ),
-                    ),
-                    _section(
-                      id: 'features',
-                      icon: Icons.tune_rounded,
-                      title: 'Features & Equipment',
-                      child: _chips(
-                        _labels('studio_features', CategoryFilters.studioEquipment),
-                        _filters.equipment,
-                        (value) => _toggleAll(
-                          value,
-                          allLabel: 'All Equipment',
-                          current: _filters.equipment,
-                          apply: (next) => _filters = _filters.copyWith(equipment: next),
                         ),
                       ),
                     ),
-                  ] else
-                    _section(
-                      id: 'price',
-                      icon: Icons.calendar_view_day_outlined,
-                      title: 'Price Range (EGP)',
-                      trailing: _priceTrailing(
-                        _filters.price,
-                        min: _isModel ? 500 : 0,
-                        max: 10000,
-                      ),
-                      child: _rangeSlider(
-                        min: _isModel ? 500 : 0,
-                        max: 10000,
-                        values: _filters.price,
-                        unitPrefix: 'EGP ',
-                        openEndedMax: true,
-                        onChanged: (value) => setState(() => _filters = _filters.copyWith(price: value)),
-                      ),
-                    ),
-                  if (_isStudio)
-                    _section(
-                      id: 'availability',
-                      icon: Icons.calendar_today_outlined,
-                      title: 'Availability',
-                      child: _chips(
-                        const ['Any Date', 'This Week', 'This Month', 'Custom Date'],
-                        {_availabilityLabel},
-                        _selectAvailability,
-                        single: true,
-                      ),
-                    ),
-                  _section(
-                    id: 'rating',
-                    icon: Icons.star_border_rounded,
-                    title: _isStudio ? 'Rating' : 'Minimum Rating',
-                    child: _chips(
-                      _isStudio
-                          ? CategoryFilters.studioRatings
-                          : _labels('rating', const ['Any', '4.0+', '4.5+', '4.8+']).where(_isRatingChip).toList(),
-                      _isStudio
-                          ? {
-                              if (_filters.minRating == null) 'Any Rating',
-                              if (_filters.minRating == 4.5) '4.5+',
-                              if (_filters.minRating == 4.0) '4.0+',
-                              if (_filters.minRating == 3.5) '3.5+',
-                            }
-                          : {
-                        if (_filters.minRating == null) 'Any',
-                        if (_filters.minRating == 4.0) '4.0+',
-                        if (_filters.minRating == 4.5) '4.5+',
-                        if (_filters.minRating == 4.8) '4.8+',
-                      },
-                      (value) {
-                        setState(() {
-                          _filters = switch (value) {
-                            '3.5+' => _filters.copyWith(minRating: 3.5),
-                            '4.0+' => _filters.copyWith(minRating: 4.0),
-                            '4.5+' => _filters.copyWith(minRating: 4.5),
-                            '4.8+' => _filters.copyWith(minRating: 4.8),
-                            _ => _filters.copyWith(clearRating: true),
-                          };
-                        });
-                      },
-                      single: true,
-                    ),
-                  ),
-                  if (!_isStudio)
-                    _section(
-                      id: 'availability',
-                      icon: Icons.calendar_today_outlined,
-                      title: 'Availability',
-                      child: _chips(
-                        _labels('availability', const ['Any Date', 'This Week', 'This Month', 'Custom Date']).where(_isAvailabilityChip).toList(),
-                        {_availabilityLabel},
-                        _selectAvailability,
-                        single: true,
-                      ),
-                    ),
-                  if (_isStudio) _verifiedToggle(),
                   ],
-                ],
+                ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-              decoration: const BoxDecoration(
-                color: Color(0xF00B0B0D),
-                border: Border(top: BorderSide(color: Color(0xFF22242A))),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _bottomButton(
-                      label: 'Cancel',
-                      background: const Color(0xFF17181C),
-                      foreground: Colors.white,
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: _bottomButton(
-                      label: 'Apply Filters',
-                      background: LensColors.primary,
-                      foreground: Colors.white,
-                      onTap: () => Navigator.of(context).pop(_filters.copyWith(vendorSlug: _activeSlug.isEmpty ? null : _activeSlug)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 
-  Widget _roundIconButton({required IconData icon, required VoidCallback onTap}) {
+  Widget _roundIconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return Material(
       color: const Color(0xFF17181C),
       shape: const CircleBorder(),
@@ -1062,9 +1208,19 @@ class _FilterPageState extends State<FilterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Creator type', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(
+          LensLocalizations.text('Creator type'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 4),
-        const Text('Choose who you want to book, then refine below.', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+        const Text(
+          'Choose who you want to book, then refine below.',
+          style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+        ),
         const SizedBox(height: 12),
         SizedBox(
           height: cardHeight,
@@ -1169,7 +1325,8 @@ class _FilterPageState extends State<FilterPage> {
     };
   }
 
-  Set<String> get _selectedHeightBands => switch ((_filters.height.start.round(), _filters.height.end.round())) {
+  Set<String> get _selectedHeightBands =>
+      switch ((_filters.height.start.round(), _filters.height.end.round())) {
         (70, 90) => {'70 - 90'},
         (90, 110) => {'90 - 110'},
         (110, 130) => {'110 - 130'},
@@ -1198,7 +1355,8 @@ class _FilterPageState extends State<FilterPage> {
     setState(() => _filters = _filters.copyWith(age: range));
   }
 
-  Set<String> get _selectedStudioPriceBands => switch ((_filters.price.start.round(), _filters.price.end.round())) {
+  Set<String> get _selectedStudioPriceBands =>
+      switch ((_filters.price.start.round(), _filters.price.end.round())) {
         (0, 99) => {'Under 100'},
         (100, 250) => {'100 - 250'},
         (250, 500) => {'250 - 500'},
@@ -1208,15 +1366,18 @@ class _FilterPageState extends State<FilterPage> {
         _ => {},
       };
 
-  Set<String> get _selectedStudioSizeBands => switch ((_filters.studioSize.start.round(), _filters.studioSize.end.round())) {
-        (0, 49) => {'Under 50'},
-        (50, 100) => {'50 - 100'},
-        (100, 200) => {'100 - 200'},
-        (200, 500) => {'200 - 500'},
-        (500, 1000) => {'500 - 1,000'},
-        (1000, 1000) => {'1,000+'},
-        _ => {},
-      };
+  Set<String> get _selectedStudioSizeBands => switch ((
+    _filters.studioSize.start.round(),
+    _filters.studioSize.end.round(),
+  )) {
+    (0, 49) => {'Under 50'},
+    (50, 100) => {'50 - 100'},
+    (100, 200) => {'100 - 200'},
+    (200, 500) => {'200 - 500'},
+    (500, 1000) => {'500 - 1,000'},
+    (1000, 1000) => {'1,000+'},
+    _ => {},
+  };
 
   void _selectStudioPriceBand(String value) {
     final range = switch (value) {
@@ -1252,7 +1413,11 @@ class _FilterPageState extends State<FilterPage> {
         decoration: BoxDecoration(
           color: const Color(0xFF121316),
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: _filters.verifiedOnly ? const Color(0x66FF5A1F) : const Color(0xFF22242A)),
+          border: Border.all(
+            color: _filters.verifiedOnly
+                ? const Color(0x66FF5A1F)
+                : const Color(0xFF22242A),
+          ),
         ),
         child: Row(
           children: [
@@ -1263,16 +1428,30 @@ class _FilterPageState extends State<FilterPage> {
                 color: const Color(0xFF2A140E),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.verified_outlined, color: LensColors.primary, size: 20),
+              child: const Icon(
+                Icons.verified_outlined,
+                color: LensColors.primary,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Verified Only', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(
+                    LensLocalizations.text('Verified Only'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   SizedBox(height: 2),
-                  Text('Show only verified studios', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                  Text(
+                    'Show only verified studios',
+                    style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -1280,7 +1459,9 @@ class _FilterPageState extends State<FilterPage> {
               value: _filters.verifiedOnly,
               activeThumbColor: Colors.white,
               activeTrackColor: LensColors.primary,
-              onChanged: (value) => setState(() => _filters = _filters.copyWith(verifiedOnly: value)),
+              onChanged: (value) => setState(
+                () => _filters = _filters.copyWith(verifiedOnly: value),
+              ),
             ),
           ],
         ),
@@ -1305,16 +1486,22 @@ class _FilterPageState extends State<FilterPage> {
     setState(() => _filters = _filters.copyWith(height: range));
   }
 
-  bool _isRatingChip(String label) => const {'Any', '4.0+', '4.5+', '4.8+'}.contains(label);
+  bool _isRatingChip(String label) =>
+      const {'Any', '4.0+', '4.5+', '4.8+'}.contains(label);
 
-  bool _isAvailabilityChip(String label) => const {'Any Date', 'This Week', 'This Month', 'Custom Date'}.contains(label);
+  bool _isAvailabilityChip(String label) => const {
+    'Any Date',
+    'This Week',
+    'This Month',
+    'Custom Date',
+  }.contains(label);
 
   String get _availabilityLabel => switch (_filters.availability) {
-        'week' => 'This Week',
-        'month' => 'This Month',
-        'custom' => 'Custom Date',
-        _ => 'Any Date',
-      };
+    'week' => 'This Week',
+    'month' => 'This Month',
+    'custom' => 'Custom Date',
+    _ => 'Any Date',
+  };
 
   List<Widget> _foodSections() {
     return [
@@ -1325,7 +1512,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('food_expertise', CategoryFilters.foodExpertise),
           _filters.services,
-          (value) => _toggleAll(value, allLabel: 'All Expertise', current: _filters.services, apply: (next) => _filters = _filters.copyWith(services: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Expertise',
+            current: _filters.services,
+            apply: (next) => _filters = _filters.copyWith(services: next),
+          ),
         ),
       ),
       _section(
@@ -1335,7 +1527,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('food_cuisine', CategoryFilters.foodCuisines),
           _filters.accents,
-          (value) => _toggleAll(value, allLabel: 'All Cuisines', current: _filters.accents, apply: (next) => _filters = _filters.copyWith(accents: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Cuisines',
+            current: _filters.accents,
+            apply: (next) => _filters = _filters.copyWith(accents: next),
+          ),
         ),
       ),
       _section(
@@ -1362,9 +1559,14 @@ class _FilterPageState extends State<FilterPage> {
               values: _filters.price,
               unitPrefix: 'EGP ',
               openEndedMax: true,
-              onChanged: (value) => setState(() => _filters = _filters.copyWith(price: value)),
+              onChanged: (value) =>
+                  setState(() => _filters = _filters.copyWith(price: value)),
             ),
-            _chips(_labels('food_price', CategoryFilters.ugcPriceBands), _selectedUgcPriceBands, _selectUgcPriceBand),
+            _chips(
+              _labels('food_price', CategoryFilters.ugcPriceBands),
+              _selectedUgcPriceBands,
+              _selectUgcPriceBand,
+            ),
           ],
         ),
       ),
@@ -1375,7 +1577,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('food_content', CategoryFilters.foodContentTypes),
           _filters.contentTypes,
-          (value) => _toggleAll(value, allLabel: 'All Types', current: _filters.contentTypes, apply: (next) => _filters = _filters.copyWith(contentTypes: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Types',
+            current: _filters.contentTypes,
+            apply: (next) => _filters = _filters.copyWith(contentTypes: next),
+          ),
         ),
       ),
     ];
@@ -1390,7 +1597,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_niche', CategoryFilters.ugcNiches),
           _filters.services,
-          (value) => _toggleAll(value, allLabel: 'All Categories', current: _filters.services, apply: (next) => _filters = _filters.copyWith(services: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Categories',
+            current: _filters.services,
+            apply: (next) => _filters = _filters.copyWith(services: next),
+          ),
         ),
       ),
       _section(
@@ -1411,7 +1623,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_accent', CategoryFilters.ugcAccents),
           _filters.accents,
-          (value) => _toggleAll(value, allLabel: 'All Accents', current: _filters.accents, apply: (next) => _filters = _filters.copyWith(accents: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Accents',
+            current: _filters.accents,
+            apply: (next) => _filters = _filters.copyWith(accents: next),
+          ),
         ),
       ),
       _section(
@@ -1427,9 +1644,15 @@ class _FilterPageState extends State<FilterPage> {
               values: _filters.followers,
               compact: true,
               openEndedMax: true,
-              onChanged: (value) => setState(() => _filters = _filters.copyWith(followers: value)),
+              onChanged: (value) => setState(
+                () => _filters = _filters.copyWith(followers: value),
+              ),
             ),
-            _chips(_labels('ugc_followers', CategoryFilters.ugcFollowerBands), _selectedFollowerBands, _selectFollowerBand),
+            _chips(
+              _labels('ugc_followers', CategoryFilters.ugcFollowerBands),
+              _selectedFollowerBands,
+              _selectFollowerBand,
+            ),
           ],
         ),
       ),
@@ -1446,9 +1669,14 @@ class _FilterPageState extends State<FilterPage> {
               values: _filters.price,
               unitPrefix: 'EGP ',
               openEndedMax: true,
-              onChanged: (value) => setState(() => _filters = _filters.copyWith(price: value)),
+              onChanged: (value) =>
+                  setState(() => _filters = _filters.copyWith(price: value)),
             ),
-            _chips(_labels('ugc_price', CategoryFilters.ugcPriceBands), _selectedUgcPriceBands, _selectUgcPriceBand),
+            _chips(
+              _labels('ugc_price', CategoryFilters.ugcPriceBands),
+              _selectedUgcPriceBands,
+              _selectUgcPriceBand,
+            ),
           ],
         ),
       ),
@@ -1459,7 +1687,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_content', CategoryFilters.ugcContentTypes),
           _filters.contentTypes,
-          (value) => _toggleAll(value, allLabel: 'All Types', current: _filters.contentTypes, apply: (next) => _filters = _filters.copyWith(contentTypes: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Types',
+            current: _filters.contentTypes,
+            apply: (next) => _filters = _filters.copyWith(contentTypes: next),
+          ),
         ),
       ),
       _section(
@@ -1469,7 +1702,8 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_gender', CategoryFilters.ugcGenders),
           {_filters.gender},
-          (value) => setState(() => _filters = _filters.copyWith(gender: value)),
+          (value) =>
+              setState(() => _filters = _filters.copyWith(gender: value)),
           single: true,
         ),
       ),
@@ -1480,7 +1714,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_age', CategoryFilters.ugcAges),
           _filters.ageGroups,
-          (value) => _toggleAll(value, allLabel: 'All Ages', current: _filters.ageGroups, apply: (next) => _filters = _filters.copyWith(ageGroups: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Ages',
+            current: _filters.ageGroups,
+            apply: (next) => _filters = _filters.copyWith(ageGroups: next),
+          ),
         ),
       ),
       _section(
@@ -1490,7 +1729,12 @@ class _FilterPageState extends State<FilterPage> {
         child: _chips(
           _labels('ugc_language', CategoryFilters.ugcLanguages),
           _filters.languages,
-          (value) => _toggleAll(value, allLabel: 'All Languages', current: _filters.languages, apply: (next) => _filters = _filters.copyWith(languages: next)),
+          (value) => _toggleAll(
+            value,
+            allLabel: 'All Languages',
+            current: _filters.languages,
+            apply: (next) => _filters = _filters.copyWith(languages: next),
+          ),
         ),
       ),
       _section(
@@ -1521,17 +1765,21 @@ class _FilterPageState extends State<FilterPage> {
     return '${fmt(_filters.followers.start)} - ${fmt(_filters.followers.end)}';
   }
 
-  Set<String> get _selectedFollowerBands => switch ((_filters.followers.start.round(), _filters.followers.end.round())) {
-        (0, 999) => {'Under 1K'},
-        (1000, 10000) => {'1K - 10K'},
-        (10000, 50000) => {'10K - 50K'},
-        (50000, 100000) => {'50K - 100K'},
-        (100000, 500000) => {'100K - 500K'},
-        (500000, 1000000) => {'500K - 1M+'},
-        _ => {},
-      };
+  Set<String> get _selectedFollowerBands => switch ((
+    _filters.followers.start.round(),
+    _filters.followers.end.round(),
+  )) {
+    (0, 999) => {'Under 1K'},
+    (1000, 10000) => {'1K - 10K'},
+    (10000, 50000) => {'10K - 50K'},
+    (50000, 100000) => {'50K - 100K'},
+    (100000, 500000) => {'100K - 500K'},
+    (500000, 1000000) => {'500K - 1M+'},
+    _ => {},
+  };
 
-  Set<String> get _selectedUgcPriceBands => switch ((_filters.price.start.round(), _filters.price.end.round())) {
+  Set<String> get _selectedUgcPriceBands =>
+      switch ((_filters.price.start.round(), _filters.price.end.round())) {
         (0, 499) => {'Under 500'},
         (500, 1000) => {'500 - 1,000'},
         (1000, 2500) => {'1,000 - 2,500'},
@@ -1568,16 +1816,16 @@ class _FilterPageState extends State<FilterPage> {
   }
 
   String get _ugcAvailabilityLabel => switch (_filters.availability) {
-        'week' => 'This Week',
-        'month' => 'This Month',
-        'custom' => 'Custom Date',
-        _ => 'Any Time',
-      };
+    'week' => 'This Week',
+    'month' => 'This Month',
+    'custom' => 'Custom Date',
+    _ => 'Any Time',
+  };
 
   void _resetAll() {
-    final cleared = _normalizeRanges(_clearedForType).copyWith(
-      vendorSlug: _activeSlug.isEmpty ? null : _activeSlug,
-    );
+    final cleared = _normalizeRanges(
+      _clearedForType,
+    ).copyWith(vendorSlug: _activeSlug.isEmpty ? null : _activeSlug);
     _cityQuery.clear();
     Navigator.of(context).pop(cleared);
   }
@@ -1598,11 +1846,23 @@ class _FilterPageState extends State<FilterPage> {
         height = const RangeValues(140, 190);
       }
     }
-    setState(() => _filters = _filters.copyWith(gender: option, age: age, height: height));
+    setState(
+      () => _filters = _filters.copyWith(
+        gender: option,
+        age: age,
+        height: height,
+      ),
+    );
   }
 
   Widget _genderTabs() {
-    final options = ['All', ..._labels('model_identity', CategoryFilters.genders).where((item) => item != 'All')];
+    final options = [
+      'All',
+      ..._labels(
+        'model_identity',
+        CategoryFilters.genders,
+      ).where((item) => item != 'All'),
+    ];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -1641,7 +1901,9 @@ class _FilterPageState extends State<FilterPage> {
                         option,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: selected ? Colors.white : const Color(0xFFD0CBC3),
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFFD0CBC3),
                           fontWeight: FontWeight.w700,
                           fontSize: 12.5,
                         ),
@@ -1668,7 +1930,10 @@ class _FilterPageState extends State<FilterPage> {
         prefixIcon: const Icon(Icons.search, color: LensColors.slate, size: 20),
         filled: true,
         fillColor: const Color(0xFF141518),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: Color(0xFF2A2D34)),
@@ -1695,7 +1960,14 @@ class _FilterPageState extends State<FilterPage> {
           children: [
             Icon(icon, color: LensColors.cream, size: 16),
             const SizedBox(width: 6),
-            Text(label, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFFD0CBC3),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -1721,18 +1993,28 @@ class _FilterPageState extends State<FilterPage> {
     final n = value.round();
     if (n >= 1000000) {
       final m = n / 1000000;
-      return m == m.roundToDouble() ? '${m.round()}M' : '${m.toStringAsFixed(1)}M';
+      return m == m.roundToDouble()
+          ? '${m.round()}M'
+          : '${m.toStringAsFixed(1)}M';
     }
     if (n >= 1000) {
       final k = n / 1000;
-      return k == k.roundToDouble() ? '${k.round()}K' : '${k.toStringAsFixed(1)}K';
+      return k == k.roundToDouble()
+          ? '${k.round()}K'
+          : '${k.toStringAsFixed(1)}K';
     }
     return _formatAmount(n);
   }
 
-  String _priceTrailing(RangeValues values, {required double min, required double max}) {
+  String _priceTrailing(
+    RangeValues values, {
+    required double min,
+    required double max,
+  }) {
     final safe = _clampRange(values, min, max);
-    final endLabel = safe.end >= max - 0.001 ? '${_formatAmount(max)}+' : _formatAmount(safe.end);
+    final endLabel = safe.end >= max - 0.001
+        ? '${_formatAmount(max)}+'
+        : _formatAmount(safe.end);
     return 'EGP ${_formatAmount(safe.start)} – $endLabel';
   }
 
@@ -1777,7 +2059,9 @@ class _FilterPageState extends State<FilterPage> {
     final divisions = _rangeDivisions(min, max);
     String labelFor(double value, {required bool isEnd}) {
       final raw = compact ? _formatCompact(value) : _formatAmount(value);
-      final withPlus = openEndedMax && isEnd && value >= max - 0.001 ? '$raw+' : raw;
+      final withPlus = openEndedMax && isEnd && value >= max - 0.001
+          ? '$raw+'
+          : raw;
       if (unitPrefix != null) {
         return '$unitPrefix$withPlus';
       }
@@ -1809,16 +2093,30 @@ class _FilterPageState extends State<FilterPage> {
                     child: Text(
                       startLabel,
                       key: ValueKey('range-start-$startLabel'),
-                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const Text('—', style: TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w700)),
+                  const Text(
+                    '—',
+                    style: TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   Expanded(
                     child: Text(
                       endLabel,
                       key: ValueKey('range-end-$endLabel'),
                       textAlign: TextAlign.right,
-                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -1831,7 +2129,9 @@ class _FilterPageState extends State<FilterPage> {
             inactiveTrackColor: const Color(0xFF2A2D34),
             thumbColor: LensColors.primary,
             overlayColor: LensColors.primary.withValues(alpha: 0.18),
-            rangeThumbShape: const RoundRangeSliderThumbShape(enabledThumbRadius: 10),
+            rangeThumbShape: const RoundRangeSliderThumbShape(
+              enabledThumbRadius: 10,
+            ),
             rangeTrackShape: const RoundedRectRangeSliderTrackShape(),
             // Custom labels already render above the track; always-visible paddles
             // leak as orange dots at the top of the screen on this filter page.
@@ -1872,7 +2172,8 @@ class _FilterPageState extends State<FilterPage> {
         child: Column(
           children: [
             InkWell(
-              onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+              onTap: () =>
+                  setState(() => open ? _open.remove(id) : _open.add(id)),
               child: Row(
                 children: [
                   Container(
@@ -1886,21 +2187,37 @@ class _FilterPageState extends State<FilterPage> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      LensLocalizations.text(title),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                   if (trailing != null)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
-                      child: Text(trailing, style: const TextStyle(color: Color(0xFFE8E4DC), fontSize: 12, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        trailing,
+                        style: const TextStyle(
+                          color: Color(0xFFE8E4DC),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  Icon(open ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: LensColors.cream),
+                  Icon(
+                    open
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: LensColors.cream,
+                  ),
                 ],
               ),
             ),
-            if (open) ...[
-              const SizedBox(height: 14),
-              child,
-            ],
+            if (open) ...[const SizedBox(height: 14), child],
           ],
         ),
       ),
@@ -1917,8 +2234,8 @@ class _FilterPageState extends State<FilterPage> {
     final summary = labels.isEmpty
         ? ''
         : labels.length <= 2
-            ? labels.join(', ')
-            : '${labels.take(2).join(', ')} +${labels.length - 2}';
+        ? labels.join(', ')
+        : '${labels.take(2).join(', ')} +${labels.length - 2}';
 
     return Material(
       color: Colors.transparent,
@@ -1932,12 +2249,21 @@ class _FilterPageState extends State<FilterPage> {
         borderRadius: BorderRadius.circular(99),
         child: InputDecorator(
           decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+            hintText: LensLocalizations.text(hint),
+            hintStyle: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontWeight: FontWeight.w500,
+            ),
             filled: true,
             fillColor: const Color(0xFF1A1B1F),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            suffixIcon: const Icon(Icons.expand_more_rounded, color: Color(0xFF8E8B84)),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 16,
+            ),
+            suffixIcon: const Icon(
+              Icons.expand_more_rounded,
+              color: Color(0xFF8E8B84),
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(99),
               borderSide: const BorderSide(color: Color(0xFF2A2D34)),
@@ -2001,12 +2327,22 @@ class _FilterPageState extends State<FilterPage> {
                           Expanded(
                             child: Text(
                               title,
-                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(sheetContext, draft),
-                            child: const Text('Done', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                            child: Text(
+                              LensLocalizations.text('Done'),
+                              style: const TextStyle(
+                                color: LensColors.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -2016,8 +2352,14 @@ class _FilterPageState extends State<FilterPage> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          draft.isEmpty ? 'Select one or more' : '${draft.length} selected',
-                          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w600),
+                          draft.isEmpty
+                              ? 'Select one or more'
+                              : '${draft.length} selected',
+                          style: const TextStyle(
+                            color: Color(0xFF8E8B84),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -2041,13 +2383,21 @@ class _FilterPageState extends State<FilterPage> {
                             title: Text(
                               option,
                               style: TextStyle(
-                                color: on ? Colors.white : const Color(0xFFD0CBC3),
-                                fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                                color: on
+                                    ? Colors.white
+                                    : const Color(0xFFD0CBC3),
+                                fontWeight: on
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
                               ),
                             ),
                             trailing: Icon(
-                              on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                              color: on ? LensColors.primary : const Color(0xFF6F6C66),
+                              on
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              color: on
+                                  ? LensColors.primary
+                                  : const Color(0xFF6F6C66),
                             ),
                           );
                         },
@@ -2092,7 +2442,9 @@ class _FilterPageState extends State<FilterPage> {
             decoration: BoxDecoration(
               color: isOn ? LensColors.primary : const Color(0xFF1A1B1F),
               borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: isOn ? LensColors.primary : const Color(0xFF2A2D34)),
+              border: Border.all(
+                color: isOn ? LensColors.primary : const Color(0xFF2A2D34),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2108,7 +2460,12 @@ class _FilterPageState extends State<FilterPage> {
                 if (isOn) ...[
                   const SizedBox(width: 4),
                   const Icon(Icons.check, color: Colors.white, size: 14),
-                  if (showChevron) const Icon(Icons.expand_more_rounded, color: Colors.white, size: 16),
+                  if (showChevron)
+                    const Icon(
+                      Icons.expand_more_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                 ],
               ],
             ),
@@ -2133,7 +2490,14 @@ class _FilterPageState extends State<FilterPage> {
         child: SizedBox(
           height: 54,
           child: Center(
-            child: Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w800, fontSize: 15)),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: foreground,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
+            ),
           ),
         ),
       ),

@@ -100,7 +100,7 @@ class AppController extends Controller
         $version = (string) $types->pluck('id')->sort()->implode('-')
             .'.v'.Vendor::query()->marketplaceVisible()->count();
 
-        return Cache::store('file')->remember('lens.app.bootstrap.catalog.v11.'.$version, now()->addMinutes(5), function () use ($types): array {
+        return Cache::store('file')->remember('lens.app.bootstrap.catalog.v12.'.$version, now()->addMinutes(5), function () use ($types): array {
             $categories = Category::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')

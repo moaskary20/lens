@@ -10,11 +10,13 @@ import 'package:lens/core/demo_bootstrap.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_theme.dart';
 import 'package:lens/core/session_store.dart';
+import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/profile/addresses_page.dart';
 import 'package:lens/features/profile/app_settings_page.dart';
 import 'package:lens/features/profile/edit_profile_page.dart';
 import 'package:lens/features/profile/messages_page.dart';
 import 'package:lens/features/profile/payment_methods_page.dart';
+import 'package:lens/features/profile/profile_scaffold.dart';
 import 'package:lens/features/profile/report_issue_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -135,6 +137,35 @@ void main() {
     await tester.tap(find.text('What is Lens?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('find, book, and chat'), findsOneWidget);
+  });
+
+  testWidgets('profile header keeps the English layout in Arabic', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: ProfileScaffold(
+            title: 'Settings',
+            showBrand: true,
+            embedded: true,
+            action: const SizedBox(
+              key: Key('header-action'),
+              width: 40,
+              height: 40,
+            ),
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+
+    final brandLeft = tester.getTopLeft(find.byType(BrandHeader)).dx;
+    final actionLeft = tester
+        .getTopLeft(find.byKey(const Key('header-action')))
+        .dx;
+    expect(brandLeft, lessThan(actionLeft));
   });
 
   testWidgets('edit profile shows admin account fields and saves them', (

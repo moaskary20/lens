@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/device_location.dart';
 import 'package:lens/core/google_places.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -121,7 +122,10 @@ class _MapPageState extends State<MapPage> {
       final vendor = _visible.first;
       return LatLng(vendor.mapLatitude, vendor.mapLongitude);
     }
-    return LatLng(LensCities.latitude(_cityName), LensCities.longitude(_cityName));
+    return LatLng(
+      LensCities.latitude(_cityName),
+      LensCities.longitude(_cityName),
+    );
   }
 
   List<VendorCard> get _visible {
@@ -130,13 +134,23 @@ class _MapPageState extends State<MapPage> {
     }
     final needle = _chip.toLowerCase();
     return _vendors.where((vendor) {
-      return [...vendor.tags, vendor.vendorTypeName].any((item) => item.toLowerCase().contains(needle));
+      return [
+        ...vendor.tags,
+        vendor.vendorTypeName,
+      ].any((item) => item.toLowerCase().contains(needle));
     }).toList();
   }
 
   List<String> get _chips {
     if (widget.type.slug == 'studio') {
-      return const ['All Types', 'Photo', 'Video', 'Podcast', 'Event Space', 'Green Screen'];
+      return const [
+        'All Types',
+        'Photo',
+        'Video',
+        'Podcast',
+        'Event Space',
+        'Green Screen',
+      ];
     }
     final tags = <String>{};
     for (final vendor in widget.vendors) {
@@ -146,13 +160,13 @@ class _MapPageState extends State<MapPage> {
   }
 
   String get _sortLabel => switch (_sort) {
-        'location' => 'Distance',
-        'rating' => 'Top rated',
-        'reviews' => 'Best review',
-        'price_asc' => 'Price: low',
-        'price_desc' => 'Price: high',
-        _ => 'Recommended',
-      };
+    'location' => LensLocalizations.text('Distance'),
+    'rating' => LensLocalizations.text('Top rated'),
+    'reviews' => LensLocalizations.text('Best review'),
+    'price_asc' => LensLocalizations.text('Price: low'),
+    'price_desc' => LensLocalizations.text('Price: high'),
+    _ => LensLocalizations.text('Recommended'),
+  };
 
   void _fitMap() {
     var items = _visible;
@@ -163,7 +177,8 @@ class _MapPageState extends State<MapPage> {
       items = inCity;
     }
     final coordinates = <LatLng>[
-      for (final vendor in items) LatLng(vendor.mapLatitude, vendor.mapLongitude),
+      for (final vendor in items)
+        LatLng(vendor.mapLatitude, vendor.mapLongitude),
       if (_myLocation != null) _myLocation!,
     ];
     if (coordinates.isEmpty) {
@@ -320,7 +335,10 @@ class _MapPageState extends State<MapPage> {
 
     return Scaffold(
       backgroundColor: LensColors.charcoal,
-      bottomNavigationBar: AppShell.navBar(context, index: AppShell.searchIndex),
+      bottomNavigationBar: AppShell.navBar(
+        context,
+        index: AppShell.searchIndex,
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -343,10 +361,9 @@ class _MapPageState extends State<MapPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 6, 12, 0),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
-          const Expanded(
-            child: BrandHeader(),
-          ),
+          const Expanded(child: BrandHeader()),
           IconButton(
             onPressed: () => AppShell.openTab(context, AppShell.searchIndex),
             icon: const Icon(Icons.search, color: LensColors.cream),
@@ -355,7 +372,10 @@ class _MapPageState extends State<MapPage> {
           if (widget.home.on('notifications'))
             IconButton(
               onPressed: () => openNotifications(context, widget.home),
-              icon: const Icon(Icons.notifications_none_rounded, color: LensColors.cream),
+              icon: const Icon(
+                Icons.notifications_none_rounded,
+                color: LensColors.cream,
+              ),
             ),
         ],
       ),
@@ -366,15 +386,24 @@ class _MapPageState extends State<MapPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 20, 8),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 30),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: LensColors.cream,
+              size: 30,
+            ),
           ),
           Expanded(
             child: Text(
               widget.type.label,
-              style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -388,13 +417,17 @@ class _MapPageState extends State<MapPage> {
       child: Row(
         children: [
           Expanded(
-            child: _pill(icon: Icons.view_agenda_outlined, label: 'List', onTap: () => Navigator.of(context).pop()),
+            child: _pill(
+              icon: Icons.view_agenda_outlined,
+              label: LensLocalizations.text('List'),
+              onTap: () => Navigator.of(context).pop(),
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: _pill(
               icon: Icons.tune_rounded,
-              label: 'Filter',
+              label: LensLocalizations.text('Filter'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => FilterPage(
@@ -408,7 +441,11 @@ class _MapPageState extends State<MapPage> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: _pill(icon: Icons.location_on_outlined, label: 'Map', selected: true),
+            child: _pill(
+              icon: Icons.location_on_outlined,
+              label: LensLocalizations.text('Map'),
+              selected: true,
+            ),
           ),
         ],
       ),
@@ -432,31 +469,52 @@ class _MapPageState extends State<MapPage> {
                 onSubmitted: (_) => _submitPlaceSearch(),
                 decoration: InputDecoration(
                   hintText: 'Search Google Maps',
-                  hintStyle: const TextStyle(color: LensColors.slate, fontSize: 14),
-                  prefixIcon: const Icon(Icons.search, color: LensColors.slate, size: 20),
+                  hintStyle: const TextStyle(
+                    color: LensColors.slate,
+                    fontSize: 14,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: LensColors.slate,
+                    size: 20,
+                  ),
                   suffixIcon: _searchingPlaces
                       ? const Padding(
                           padding: EdgeInsets.all(12),
                           child: SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: LensColors.primary),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: LensColors.primary,
+                            ),
                           ),
                         )
                       : (_search.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear',
-                              onPressed: _clearPlaceSearch,
-                              icon: const Icon(Icons.close_rounded, color: LensColors.slate, size: 18),
-                            )
-                          : IconButton(
-                              tooltip: 'Search',
-                              onPressed: _submitPlaceSearch,
-                              icon: const Icon(Icons.arrow_forward_rounded, color: LensColors.primary, size: 20),
-                            )),
+                            ? IconButton(
+                                tooltip: 'Clear',
+                                onPressed: _clearPlaceSearch,
+                                icon: const Icon(
+                                  Icons.close_rounded,
+                                  color: LensColors.slate,
+                                  size: 18,
+                                ),
+                              )
+                            : IconButton(
+                                tooltip: 'Search',
+                                onPressed: _submitPlaceSearch,
+                                icon: const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: LensColors.primary,
+                                  size: 20,
+                                ),
+                              )),
                   filled: true,
                   fillColor: const Color(0xFF121316),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 0,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
                     borderSide: const BorderSide(color: Color(0xFF2A2D34)),
@@ -496,12 +554,17 @@ class _MapPageState extends State<MapPage> {
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: _placeSuggestions.length,
-        separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFF22242A)),
+        separatorBuilder: (_, __) =>
+            const Divider(height: 1, color: Color(0xFF22242A)),
         itemBuilder: (context, index) {
           final place = _placeSuggestions[index];
           return ListTile(
             dense: true,
-            leading: const Icon(Icons.place_outlined, color: LensColors.primary, size: 20),
+            leading: const Icon(
+              Icons.place_outlined,
+              color: LensColors.primary,
+              size: 20,
+            ),
             title: Text(
               place.description,
               maxLines: 2,
@@ -536,7 +599,9 @@ class _MapPageState extends State<MapPage> {
               decoration: BoxDecoration(
                 color: selected ? Colors.white : const Color(0xFF121316),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: selected ? Colors.white : const Color(0xFF2A2D34)),
+                border: Border.all(
+                  color: selected ? Colors.white : const Color(0xFF2A2D34),
+                ),
               ),
               child: Text(
                 chip,
@@ -569,7 +634,11 @@ class _MapPageState extends State<MapPage> {
                 child: Column(
                   children: [
                     _zoomButton(Icons.add, () => _zoom(1)),
-                    Container(width: 22, height: 1, color: const Color(0x33000000)),
+                    Container(
+                      width: 22,
+                      height: 1,
+                      color: const Color(0x33000000),
+                    ),
                     _zoomButton(Icons.remove, () => _zoom(-1)),
                   ],
                 ),
@@ -578,7 +647,9 @@ class _MapPageState extends State<MapPage> {
               _roundIcon(Icons.fit_screen_rounded, onTap: _fitMap),
               const SizedBox(height: 10),
               _roundIcon(
-                _locating ? Icons.hourglass_top_rounded : Icons.my_location_rounded,
+                _locating
+                    ? Icons.hourglass_top_rounded
+                    : Icons.my_location_rounded,
                 onTap: _goToMyLocation,
               ),
             ],
@@ -595,13 +666,16 @@ class _MapPageState extends State<MapPage> {
         initialCenter: _center,
         initialZoom: 11.6,
         backgroundColor: const Color(0xFF1B2028),
-        interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
         onTap: (tap, point) => setState(() => _selectedId = null),
         onMapReady: _fitMap,
       ),
       children: [
         TileLayer(
-          urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          urlTemplate:
+              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
           userAgentPackageName: 'app.lens.lens',
         ),
         MarkerLayer(
@@ -633,7 +707,11 @@ class _MapPageState extends State<MapPage> {
                 alignment: Alignment.bottomCenter,
                 child: Tooltip(
                   message: _searchLabel ?? 'Search result',
-                  child: const Icon(Icons.location_on_rounded, color: LensColors.primary, size: 40),
+                  child: const Icon(
+                    Icons.location_on_rounded,
+                    color: LensColors.primary,
+                    size: 40,
+                  ),
                 ),
               ),
             for (final vendor in items)
@@ -663,7 +741,11 @@ class _MapPageState extends State<MapPage> {
         children: [
           Text(
             '$count ${widget.type.label}',
-            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const Spacer(),
           InkWell(
@@ -674,9 +756,17 @@ class _MapPageState extends State<MapPage> {
                 children: [
                   Text(
                     'Sort by: $_sortLabel',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
-                  const Icon(Icons.expand_more_rounded, color: Colors.white, size: 18),
+                  const Icon(
+                    Icons.expand_more_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -690,7 +780,8 @@ class _MapPageState extends State<MapPage> {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
       itemCount: items.length,
-      separatorBuilder: (_, __) => const Divider(color: Color(0xFF22242A), height: 22),
+      separatorBuilder: (_, __) =>
+          const Divider(color: Color(0xFF22242A), height: 22),
       itemBuilder: (context, index) {
         final vendor = items[index];
         return _ResultRow(
@@ -703,7 +794,12 @@ class _MapPageState extends State<MapPage> {
     );
   }
 
-  static Widget _pill({required IconData icon, required String label, VoidCallback? onTap, bool selected = false}) {
+  static Widget _pill({
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    bool selected = false,
+  }) {
     final color = selected ? LensColors.primary : LensColors.cream;
     final body = Container(
       height: 48,
@@ -711,14 +807,23 @@ class _MapPageState extends State<MapPage> {
       decoration: BoxDecoration(
         color: selected ? const Color(0xFF1A120C) : const Color(0xFF141518),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2D34), width: selected ? 1.6 : 1),
+        border: Border.all(
+          color: selected ? LensColors.primary : const Color(0xFF2A2D34),
+          width: selected ? 1.6 : 1,
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 18),
           const SizedBox(width: 6),
-          Text(label, style: TextStyle(color: selected ? LensColors.primary : Colors.white, fontWeight: FontWeight.w700)),
+          Text(
+            label,
+            style: TextStyle(
+              color: selected ? LensColors.primary : Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -727,7 +832,11 @@ class _MapPageState extends State<MapPage> {
     }
     return Material(
       color: Colors.transparent,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18), child: body),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: body,
+      ),
     );
   }
 
@@ -757,7 +866,6 @@ class _MapPageState extends State<MapPage> {
       ),
     );
   }
-
 }
 
 class _MyLocationPin extends StatelessWidget {
@@ -794,7 +902,9 @@ class _MyLocationPin extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: const Color(0xFF2F80FF),
                 border: Border.all(color: Colors.white, width: 2.5),
-                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6)],
+                boxShadow: const [
+                  BoxShadow(color: Color(0x66000000), blurRadius: 6),
+                ],
               ),
             ),
           ),
@@ -805,7 +915,11 @@ class _MyLocationPin extends StatelessWidget {
 }
 
 class _MapPin extends StatelessWidget {
-  const _MapPin({required this.vendor, required this.onTap, this.selected = false});
+  const _MapPin({
+    required this.vendor,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final VendorCard vendor;
   final VoidCallback onTap;
@@ -841,11 +955,19 @@ class _MapPin extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 11),
+                const Icon(
+                  Icons.star_rounded,
+                  color: Color(0xFFF5C451),
+                  size: 11,
+                ),
                 const SizedBox(width: 2),
                 Text(
                   vendor.ratingAvg.toStringAsFixed(1),
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -855,8 +977,13 @@ class _MapPin extends StatelessWidget {
             height: 46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: selected ? Colors.white : LensColors.primary, width: 2.6),
-              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8)],
+              border: Border.all(
+                color: selected ? Colors.white : LensColors.primary,
+                width: 2.6,
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0x66000000), blurRadius: 8),
+              ],
             ),
             clipBehavior: Clip.antiAlias,
             child: _PinPhoto(url: photo, initials: vendor.initials),
@@ -879,7 +1006,16 @@ class _PinPhoto extends StatelessWidget {
     if (!LensConfig.useNetwork || url == null || url!.isEmpty) {
       return ColoredBox(
         color: LensColors.graphite,
-        child: Center(child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
+        child: Center(
+          child: Text(
+            initials,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ),
       );
     }
     return Image.network(
@@ -887,7 +1023,16 @@ class _PinPhoto extends StatelessWidget {
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => ColoredBox(
         color: LensColors.graphite,
-        child: Center(child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12))),
+        child: Center(
+          child: Text(
+            initials,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -950,7 +1095,9 @@ class _ResultRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: selected ? LensColors.primary : Colors.transparent),
+          border: Border.all(
+            color: selected ? LensColors.primary : Colors.transparent,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -975,30 +1122,53 @@ class _ResultRow extends StatelessWidget {
                           vendor.publicName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       if (vendor.verified) ...[
                         const SizedBox(width: 4),
-                        const Icon(Icons.verified, color: Color(0xFF3B9BFF), size: 15),
+                        const Icon(
+                          Icons.verified,
+                          color: Color(0xFF3B9BFF),
+                          size: 15,
+                        ),
                       ],
                       const Spacer(),
-                      FavoriteHeart(vendor: vendor, size: 18, color: LensColors.slate),
+                      FavoriteHeart(
+                        vendor: vendor,
+                        size: 18,
+                        color: LensColors.slate,
+                      ),
                     ],
                   ),
                   if (home.on('reviews')) ...[
                     const SizedBox(height: 3),
                     Row(
                       children: [
-                        const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 14),
+                        const Icon(
+                          Icons.star_rounded,
+                          color: Color(0xFFF5C451),
+                          size: 14,
+                        ),
                         const SizedBox(width: 2),
                         Text(
                           vendor.ratingAvg.toStringAsFixed(1),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
                         ),
                         Text(
                           '  (${vendor.ratingCount})',
-                          style: const TextStyle(color: LensColors.slate, fontSize: 12),
+                          style: const TextStyle(
+                            color: LensColors.slate,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
@@ -1010,13 +1180,23 @@ class _ResultRow extends StatelessWidget {
                       runSpacing: 4,
                       children: vendor.tags.take(3).map((tag) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFF1A1B1F),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xFF2A2D34)),
                           ),
-                          child: Text(tag, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 10, fontWeight: FontWeight.w600)),
+                          child: Text(
+                            tag,
+                            style: const TextStyle(
+                              color: Color(0xFFD0CBC3),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -1024,24 +1204,41 @@ class _ResultRow extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined, color: LensColors.slate, size: 14),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: LensColors.slate,
+                        size: 14,
+                      ),
                       const SizedBox(width: 2),
                       Expanded(
                         child: Text(
                           location,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: LensColors.slate, fontSize: 11),
+                          style: const TextStyle(
+                            color: LensColors.slate,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                       if (vendor.startingFrom != null)
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            const Text('starting from', style: TextStyle(color: LensColors.slate, fontSize: 10)),
+                            const Text(
+                              'starting from',
+                              style: TextStyle(
+                                color: LensColors.slate,
+                                fontSize: 10,
+                              ),
+                            ),
                             Text(
                               _money(vendor.startingFrom!, hourly: hourly),
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                              ),
                             ),
                           ],
                         ),

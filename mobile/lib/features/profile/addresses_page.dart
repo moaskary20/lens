@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/book_draft.dart';
@@ -31,7 +32,14 @@ class _AddressesPageState extends State<AddressesPage> {
     if (!_live) {
       setState(() {
         _items = [
-          const _SavedAddress(id: 1, label: 'Home', line: 'Zamalek, Cairo', city: 'Cairo', latitude: 30.0626, longitude: 31.2197),
+          const _SavedAddress(
+            id: 1,
+            label: 'Home',
+            line: 'Zamalek, Cairo',
+            city: 'Cairo',
+            latitude: 30.0626,
+            longitude: 31.2197,
+          ),
         ];
       });
       return;
@@ -45,7 +53,9 @@ class _AddressesPageState extends State<AddressesPage> {
       setState(() {
         _items = (payload['addresses'] as List<dynamic>? ?? const [])
             .whereType<Map>()
-            .map((item) => _SavedAddress.fromJson(Map<String, dynamic>.from(item)))
+            .map(
+              (item) => _SavedAddress.fromJson(Map<String, dynamic>.from(item)),
+            )
             .toList();
         _loading = false;
       });
@@ -66,7 +76,9 @@ class _AddressesPageState extends State<AddressesPage> {
     final label = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: const Color(0xFF141416),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (context) {
         return SafeArea(
           child: Padding(
@@ -74,11 +86,21 @@ class _AddressesPageState extends State<AddressesPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Save this pin as', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(
+                  LensLocalizations.text('Save this pin as'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 for (final name in const ['Home', 'Work', 'Studio', 'Other'])
                   ListTile(
-                    title: Text(name, style: const TextStyle(color: Colors.white)),
+                    title: Text(
+                      name,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                     onTap: () => Navigator.pop(context, name),
                   ),
               ],
@@ -115,13 +137,17 @@ class _AddressesPageState extends State<AddressesPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }
 
   Future<void> _remove(_SavedAddress item) async {
-    setState(() => _items = _items.where((address) => address.id != item.id).toList());
+    setState(
+      () => _items = _items.where((address) => address.id != item.id).toList(),
+    );
     if (_live) {
       try {
         await _api.deleteJson('/app/account/addresses/${item.id}');
@@ -140,15 +166,24 @@ class _AddressesPageState extends State<AddressesPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text('Pin shoot locations on Google Maps and keep more than one address.', style: TextStyle(color: Color(0xFF8E8B84))),
+          const Text(
+            'Pin shoot locations on Google Maps and keep more than one address.',
+            style: TextStyle(color: Color(0xFF8E8B84)),
+          ),
           const SizedBox(height: 16),
-          if (_loading) const Center(child: CircularProgressIndicator(color: LensColors.primary)),
+          if (_loading)
+            const Center(
+              child: CircularProgressIndicator(color: LensColors.primary),
+            ),
           for (final item in _items) _tile(item),
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _add,
             icon: const Icon(Icons.map_outlined),
-            label: const Text('Add address from map', style: TextStyle(fontWeight: FontWeight.w800)),
+            label: Text(
+              LensLocalizations.text('Add address from map'),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: LensColors.primary,
               foregroundColor: Colors.white,
@@ -168,12 +203,27 @@ class _AddressesPageState extends State<AddressesPage> {
         color: const Color(0xFF161412),
         borderRadius: BorderRadius.circular(16),
         child: ListTile(
-          leading: const Icon(Icons.location_on_outlined, color: LensColors.primary),
-          title: Text(item.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-          subtitle: Text(item.line, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13)),
+          leading: const Icon(
+            Icons.location_on_outlined,
+            color: LensColors.primary,
+          ),
+          title: Text(
+            item.label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          subtitle: Text(
+            item.line,
+            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+          ),
           trailing: IconButton(
             onPressed: () => _remove(item),
-            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF4D4F)),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: Color(0xFFFF4D4F),
+            ),
           ),
         ),
       ),
@@ -193,12 +243,18 @@ class _SavedAddress {
 
   factory _SavedAddress.fromJson(Map<String, dynamic> json) {
     return _SavedAddress(
-      id: json['id'] is int ? json['id'] as int : int.tryParse('${json['id']}') ?? 0,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse('${json['id']}') ?? 0,
       label: json['label']?.toString() ?? 'Home',
       line: json['line']?.toString() ?? '',
       city: json['city']?.toString(),
-      latitude: json['latitude'] is num ? (json['latitude'] as num).toDouble() : double.tryParse('${json['latitude']}'),
-      longitude: json['longitude'] is num ? (json['longitude'] as num).toDouble() : double.tryParse('${json['longitude']}'),
+      latitude: json['latitude'] is num
+          ? (json['latitude'] as num).toDouble()
+          : double.tryParse('${json['latitude']}'),
+      longitude: json['longitude'] is num
+          ? (json['longitude'] as num).toDouble()
+          : double.tryParse('${json['longitude']}'),
     );
   }
 

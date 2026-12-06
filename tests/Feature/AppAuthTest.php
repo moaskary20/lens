@@ -145,12 +145,17 @@ class AppAuthTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'nour@lens.app', 'role' => 'client']);
 
-        $this->post('/api/app/auth/register', $this->vendorRegisterPayload())
+        $vendorPayload = $this->vendorRegisterPayload();
+        unset($vendorPayload['latitude'], $vendorPayload['longitude']);
+
+        $this->post('/api/app/auth/register', $vendorPayload)
             ->assertCreated()
             ->assertJsonPath('role', 'vendor');
 
         $user = User::query()->where('email', 'cairo.motion@lens.app')->firstOrFail();
         $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertNull($vendor->latitude);
+        $this->assertNull($vendor->longitude);
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $registration = $admin->notifications()
             ->where('data->event', LensNotifier::ACCOUNT_REGISTERED)

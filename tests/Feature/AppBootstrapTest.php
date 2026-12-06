@@ -55,6 +55,64 @@ class AppBootstrapTest extends TestCase
         $this->assertSame(1, AppUpdate::compareVersions('10.0.1', '9.9.9'));
     }
 
+    public function test_videographer_and_reels_registration_fields_include_primary_extras(): void
+    {
+        $this->seed(LensSeeder::class);
+
+        $payload = $this->getJson('/api/app/bootstrap')->assertOk();
+        $videographer = collect($payload->json('vendor_register'))
+            ->firstWhere('slug', 'videographer');
+        $reels = collect($payload->json('vendor_register'))
+            ->firstWhere('slug', 'reels');
+        $specialties = collect($videographer['fields'] ?? [])
+            ->firstWhere('key', 'specialties');
+        $reelsSpecialties = collect($reels['fields'] ?? [])
+            ->firstWhere('key', 'specialties');
+        $videographerExtras = collect($videographer['fields'] ?? [])
+            ->firstWhere('key', 'extras.primary_extras');
+        $reelsExtras = collect($reels['fields'] ?? [])
+            ->firstWhere('key', 'extras.primary_extras');
+
+        $this->assertSame('Primary specialties', $specialties['label'] ?? null);
+        $this->assertSame('multi', $specialties['type'] ?? null);
+        $this->assertSame('Primary specialties', $reelsSpecialties['label'] ?? null);
+        $this->assertSame('multi', $reelsSpecialties['type'] ?? null);
+        $this->assertSame('Primary extras', $videographerExtras['label'] ?? null);
+        $this->assertSame('multi', $videographerExtras['type'] ?? null);
+        $this->assertSame('Primary extras', $reelsExtras['label'] ?? null);
+        $this->assertSame('multi', $reelsExtras['type'] ?? null);
+        $this->assertSame(
+            [
+                'Cinematic Video',
+                'Drone Photography',
+                'Wedding Services',
+                'RAW unedited photos',
+                'High-end retouching',
+                'Fast delivery 24-48h',
+            ],
+            array_column($videographerExtras['options'] ?? [], 'label'),
+        );
+        $this->assertSame(
+            [
+                'Cinematic Video',
+                'Drone Photography',
+                'Wedding Services',
+                'RAW unedited photos',
+                'High-end retouching',
+                'Fast delivery 24-48h',
+            ],
+            array_column($reelsExtras['options'] ?? [], 'label'),
+        );
+        $this->assertSame(
+            'extras.primary_extras',
+            collect($videographer['fields'] ?? [])->last()['key'] ?? null,
+        );
+        $this->assertSame(
+            'extras.primary_extras',
+            collect($reels['fields'] ?? [])->last()['key'] ?? null,
+        );
+    }
+
     public function test_mobile_home_payload_follows_admin_features(): void
     {
         $this->seed(LensSeeder::class);
@@ -85,6 +143,7 @@ class AppBootstrapTest extends TestCase
         $this->assertContains('Camera type', collect($register['photographer']['fields'])->pluck('label')->all());
         $this->assertContains('Lenses available', collect($register['photographer']['fields'])->pluck('label')->all());
         $this->assertContains('Primary specialties', collect($register['photographer']['fields'])->pluck('label')->all());
+        $this->assertContains('Primary specialties', collect($register['videographer']['fields'])->pluck('label')->all());
         $this->assertContains('Half-day price (6 hours)', collect($register['photographer']['pricing'])->pluck('label')->all());
         $this->assertSame('Half day / full day', $register['photographer']['pricing_model']);
         $this->assertNotEmpty($register['photographer']['pricing_models']);

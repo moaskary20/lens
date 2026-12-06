@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -83,9 +84,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
-                  const Text(
-                    'Request an Edit',
-                    style: TextStyle(
+                  Text(
+                    LensLocalizations.text('Request an Edit'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -93,8 +94,10 @@ class _RequestEditPageState extends State<RequestEditPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Tell your creator exactly what needs to change.',
+                  Text(
+                    LensLocalizations.text(
+                      'Tell your creator exactly what needs to change.',
+                    ),
                     style: TextStyle(color: _muted, fontSize: 14),
                   ),
                   const SizedBox(height: 18),
@@ -112,9 +115,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
                     controller: _comment,
                   ),
                   const SizedBox(height: 22),
-                  const Text(
-                    'Quick requests',
-                    style: TextStyle(
+                  Text(
+                    LensLocalizations.text('Quick requests'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
@@ -129,9 +132,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
                     ],
                   ),
                   const SizedBox(height: 22),
-                  const Text(
-                    'Add reference images (optional)',
-                    style: TextStyle(
+                  Text(
+                    LensLocalizations.text('Add reference images (optional)'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
@@ -153,9 +156,10 @@ class _RequestEditPageState extends State<RequestEditPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 12, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: _sending ? null : () => Navigator.of(context).pop(false),
             icon: const Icon(
               Icons.chevron_left_rounded,
@@ -163,9 +167,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
               size: 30,
             ),
           ),
-          const Expanded(
-            child: Center(child: BrandHeader(height: 36)),
-          ),
+          const Expanded(child: Center(child: BrandHeader(height: 36))),
           const SupportHeaderButton(reserveSpace: true),
         ],
       ),
@@ -173,8 +175,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
   }
 
   Widget _fileCard() {
-    final session =
-        widget.projectName.isNotEmpty ? widget.projectName : widget.vendorRole;
+    final session = widget.projectName.isNotEmpty
+        ? widget.projectName
+        : widget.vendorRole;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -237,7 +240,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          LensLocalizations.text(label),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w800,
@@ -262,7 +265,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
                 onChanged: (_) => setState(() {}),
                 style: const TextStyle(color: Colors.white, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: hint,
+                  hintText: LensLocalizations.text(hint),
                   hintStyle: const TextStyle(color: _hint),
                   border: InputBorder.none,
                   counterText: '',
@@ -308,7 +311,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
             Icon(icon, color: _orange, size: 16),
             const SizedBox(width: 6),
             Text(
-              label,
+              LensLocalizations.text(label),
               style: TextStyle(
                 color: on ? _orange : Colors.white,
                 fontWeight: FontWeight.w600,
@@ -359,23 +362,23 @@ class _RequestEditPageState extends State<RequestEditPage> {
           border: Border.all(color: _stroke),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(Icons.add_photo_alternate_outlined, color: _muted),
             SizedBox(height: 6),
             Text(
-              'Upload reference images',
-              style: TextStyle(
+              LensLocalizations.text('Upload reference images'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
                 fontSize: 11,
               ),
             ),
             Text(
-              'JPG, PNG, HEIC (Max 10 files)',
-              style: TextStyle(color: _muted, fontSize: 10),
+              LensLocalizations.text('JPG, PNG, HEIC (Max 10 files)'),
+              style: const TextStyle(color: _muted, fontSize: 10),
             ),
           ],
         ),
@@ -458,8 +461,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
     return Image.network(
       resolved,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) =>
-          const ColoredBox(color: Color(0xFF1C1D22)),
+      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1C1D22)),
     );
   }
 
@@ -500,7 +502,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
 
   Future<void> _pickRefs() async {
     if (_refs.length >= 10) {
-      _toast('You can attach up to 10 reference images.');
+      _toast(
+        LensLocalizations.text('You can attach up to 10 reference images.'),
+      );
       return;
     }
     try {
@@ -513,7 +517,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
       });
     } catch (_) {
       if (mounted) {
-        _toast('Could not open your photo library.');
+        _toast(LensLocalizations.text('Could not open your photo library.'));
       }
     }
   }
@@ -551,8 +555,10 @@ class _RequestEditPageState extends State<RequestEditPage> {
                         Expanded(
                           child: Text(
                             narrow
-                                ? 'Send request'
-                                : 'Send Revision Request',
+                                ? LensLocalizations.text('Send request')
+                                : LensLocalizations.text(
+                                    'Send Revision Request',
+                                  ),
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -586,9 +592,9 @@ class _RequestEditPageState extends State<RequestEditPage> {
                 side: const BorderSide(color: _orange, width: 1.6),
                 shape: const StadiumBorder(),
               ),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(
+              child: Text(
+                LensLocalizations.text('Cancel'),
+                style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   color: _orange,
@@ -624,7 +630,11 @@ class _RequestEditPageState extends State<RequestEditPage> {
       return;
     }
     if (widget.bookingId <= 0) {
-      _toast('This booking is not ready for a revision request.');
+      _toast(
+        LensLocalizations.text(
+          'This booking is not ready for a revision request.',
+        ),
+      );
       return;
     }
 
@@ -637,12 +647,14 @@ class _RequestEditPageState extends State<RequestEditPage> {
     ];
     final note = parts.join('\n').trim();
     if (note.isEmpty) {
-      _toast('Describe the edit you need.');
+      _toast(LensLocalizations.text('Describe the edit you need.'));
       return;
     }
 
     setState(() => _sending = true);
-    var message = 'Edit requested. The creator will upload a new version.';
+    var message = LensLocalizations.text(
+      'Edit requested. The creator will upload a new version.',
+    );
     if (_live) {
       try {
         final body = <String, dynamic>{
@@ -663,14 +675,16 @@ class _RequestEditPageState extends State<RequestEditPage> {
                 body,
                 files: files,
               );
-        message = payload['message']?.toString() ?? message;
+        message = LensLocalizations.text(
+          payload['message']?.toString() ?? message,
+        );
       } catch (error) {
         if (mounted) {
           setState(() => _sending = false);
           _toast(
             error is ApiException
                 ? error.message
-                : 'Could not send the request.',
+                : LensLocalizations.text('Could not send the request.'),
           );
         }
         return;
@@ -690,6 +704,6 @@ class _RequestEditPageState extends State<RequestEditPage> {
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(LensLocalizations.text(message))));
   }
 }

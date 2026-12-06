@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/app_password.dart';
 import 'package:lens/core/egypt_phone.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
@@ -86,7 +87,8 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
         extra: {
           'phone': EgyptPhone.digits(_phone.text),
           'locale': _locale,
-          if (_cityId != null && int.tryParse(_cityId!) != null) 'city_id': int.parse(_cityId!),
+          if (_cityId != null && int.tryParse(_cityId!) != null)
+            'city_id': int.parse(_cityId!),
         },
       );
       if (widget.onSuccess != null) {
@@ -95,7 +97,12 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(() => _error = error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''));
+      setState(
+        () => _error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', ''),
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -129,9 +136,18 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   Widget _account() {
     return Column(
       children: [
-        RegisterField(controller: _name, hint: 'Full name *', icon: Icons.person_outline_rounded),
+        RegisterField(
+          controller: _name,
+          hint: 'Full name *',
+          icon: Icons.person_outline_rounded,
+        ),
         const SizedBox(height: 12),
-        RegisterField(controller: _email, hint: 'Email *', icon: Icons.mail_outline_rounded, keyboard: TextInputType.emailAddress),
+        RegisterField(
+          controller: _email,
+          hint: 'Email *',
+          icon: Icons.mail_outline_rounded,
+          keyboard: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 12),
         RegisterField(
           controller: _password,
@@ -140,11 +156,21 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
           secret: _hidePassword,
           suffix: IconButton(
             onPressed: () => setState(() => _hidePassword = !_hidePassword),
-            icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: const Color(0xFF8E8B84)),
+            icon: Icon(
+              _hidePassword
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              color: const Color(0xFF8E8B84),
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        RegisterField(controller: _confirm, hint: 'Confirm password *', icon: Icons.lock_outline_rounded, secret: _hidePassword),
+        RegisterField(
+          controller: _confirm,
+          hint: 'Confirm password *',
+          icon: Icons.lock_outline_rounded,
+          secret: _hidePassword,
+        ),
       ],
     );
   }
@@ -169,7 +195,13 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
           onChanged: (value) => setState(() => _cityId = value),
         ),
         const SizedBox(height: 16),
-        const Text('Language *', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600)),
+        Text(
+          LensLocalizations.text('Language *'),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         RegisterChoiceChips(
           options: const [

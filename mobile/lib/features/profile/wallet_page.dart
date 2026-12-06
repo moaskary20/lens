@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -171,7 +172,7 @@ class _WalletPageState extends State<WalletPage> {
           ? [
               LensHeaderIcon(
                 icon: Icons.refresh_rounded,
-                tooltip: 'Refresh',
+                tooltip: LensLocalizations.text('Refresh'),
                 onPressed: _loading ? null : _load,
               ),
             ]
@@ -215,7 +216,10 @@ class _WalletPageState extends State<WalletPage> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                 children: [
                   if (_error != null) ...[
-                    Text(_error!, style: const TextStyle(color: Color(0xFFFF8A7A))),
+                    Text(
+                      LensLocalizations.text(_error!),
+                      style: const TextStyle(color: Color(0xFFFF8A7A)),
+                    ),
                     const SizedBox(height: 12),
                   ],
                   _BalanceHero(
@@ -237,9 +241,11 @@ class _WalletPageState extends State<WalletPage> {
                       ),
                       icon: const Icon(Icons.north_east_rounded, size: 18),
                       label: Text(
-                        _withdrawals.any((item) => item.status == 'pending')
-                            ? 'Withdrawal pending review'
-                            : 'Request withdrawal',
+                        LensLocalizations.text(
+                          _withdrawals.any((item) => item.status == 'pending')
+                              ? 'Withdrawal pending review'
+                              : 'Request withdrawal',
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -252,8 +258,8 @@ class _WalletPageState extends State<WalletPage> {
                   ),
                   if (_withdrawals.isNotEmpty) ...[
                     const SizedBox(height: 22),
-                    const Text(
-                      'Withdrawal requests',
+                    Text(
+                      LensLocalizations.text('Withdrawal requests'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -267,8 +273,8 @@ class _WalletPageState extends State<WalletPage> {
                     ],
                   ],
                   const SizedBox(height: 22),
-                  const Text(
-                    'Activity',
+                  Text(
+                    LensLocalizations.text('Activity'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -310,11 +316,15 @@ class _WalletPageState extends State<WalletPage> {
     final amount = result.amount;
     final phone = result.phone;
     if (amount < 1) {
-      _toast('Enter an amount of at least 1 $_currency.');
+      _toast(
+        LensLocalizations.text(
+          'Enter an amount of at least 1 $_currency.',
+        ),
+      );
       return;
     }
     if (phone.isEmpty) {
-      _toast('Enter a mobile wallet number.');
+      _toast(LensLocalizations.text('Enter a mobile wallet number.'));
       return;
     }
     if (!_live) {
@@ -343,7 +353,9 @@ class _WalletPageState extends State<WalletPage> {
           openWithdrawalTotal: amount,
         );
       });
-      _toast('Demo withdrawal reserved for admin review.');
+      _toast(
+        LensLocalizations.text('Demo withdrawal reserved for admin review.'),
+      );
       return;
     }
 
@@ -356,7 +368,11 @@ class _WalletPageState extends State<WalletPage> {
       if (!mounted) {
         return;
       }
-      _toast('Withdrawal requested. Waiting for admin approval.');
+      _toast(
+        LensLocalizations.text(
+          'Withdrawal requested. Waiting for admin approval.',
+        ),
+      );
       await _load();
     } catch (error) {
       if (mounted) {
@@ -376,7 +392,9 @@ class _WalletPageState extends State<WalletPage> {
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(content: Text(LensLocalizations.text(message))),
+      );
   }
 }
 
@@ -415,7 +433,7 @@ class _WithdrawRequestSheetState extends State<_WithdrawRequestSheet> {
 
   InputDecoration _fieldDecoration(String label) {
     return InputDecoration(
-      labelText: label,
+      labelText: LensLocalizations.text(label),
       labelStyle: const TextStyle(color: Color(0xFF8E8B84)),
       filled: true,
       fillColor: const Color(0xFF141518),
@@ -449,13 +467,15 @@ class _WithdrawRequestSheetState extends State<_WithdrawRequestSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Request withdrawal',
-            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+          Text(
+            LensLocalizations.text('Request withdrawal'),
+            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
-            'Available ${widget.currency} ${_money(widget.available)}. Funds are held until admin approval.',
+            LensLocalizations.text(
+              'Available ${widget.currency} ${_money(widget.available)}. Funds are held until admin approval.',
+            ),
             style: const TextStyle(color: Color(0xFF8E8B84), height: 1.35),
           ),
           const SizedBox(height: 16),
@@ -480,7 +500,10 @@ class _WithdrawRequestSheetState extends State<_WithdrawRequestSheet> {
               foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(48),
             ),
-            child: const Text('Submit request', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(
+              LensLocalizations.text('Submit request'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -602,7 +625,7 @@ class _WithdrawalTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$currency ${_money(item.amount)} · ${item.statusLabel}',
+                  '$currency ${_money(item.amount)} · ${LensLocalizations.text(item.statusLabel)}',
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 3),
@@ -671,7 +694,7 @@ class _BalanceHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final headline = balances.available;
-    final caption = 'Available to withdraw';
+    const caption = 'Available to withdraw';
 
     return Container(
       key: const Key('wallet-balance-hero'),
@@ -709,7 +732,9 @@ class _BalanceHero extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  vendor ? 'Creator wallet' : 'Lens wallet',
+                  LensLocalizations.text(
+                    vendor ? 'Creator wallet' : 'Lens wallet',
+                  ),
                   style: const TextStyle(
                     color: Color(0xFFC8C3BA),
                     fontWeight: FontWeight.w600,
@@ -720,7 +745,7 @@ class _BalanceHero extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           Text(
-            caption,
+            LensLocalizations.text(caption),
             style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
           ),
           const SizedBox(height: 6),
@@ -807,7 +832,7 @@ class _StatGrid extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  item.$1,
+                  LensLocalizations.text(item.$1),
                   style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
                 ),
                 const SizedBox(height: 6),
@@ -867,7 +892,7 @@ class _TxTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tx.label,
+                  LensLocalizations.text(tx.label),
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -910,19 +935,21 @@ class _EmptyActivity extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF22242A)),
       ),
-      child: const Column(
+      child: Column(
         children: [
           Icon(Icons.receipt_long_outlined, color: Color(0xFF8E8B84), size: 34),
           SizedBox(height: 10),
           Text(
-            'No wallet activity yet',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            LensLocalizations.text('No wallet activity yet'),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
           ),
           SizedBox(height: 6),
           Text(
-            'Payments, earnings, coupons, and refunds will show up here.',
+            LensLocalizations.text(
+              'Payments, earnings, coupons, and refunds will show up here.',
+            ),
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF8E8B84), height: 1.35),
+            style: const TextStyle(color: Color(0xFF8E8B84), height: 1.35),
           ),
         ],
       ),
@@ -949,7 +976,7 @@ class _Pill extends StatelessWidget {
         TextSpan(
           children: [
             TextSpan(
-              text: '$label  ',
+              text: '${LensLocalizations.text(label)}  ',
               style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
             ),
             TextSpan(

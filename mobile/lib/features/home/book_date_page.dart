@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
@@ -21,12 +22,41 @@ class BookDatePage extends StatefulWidget {
 }
 
 class _BookDatePageState extends State<BookDatePage> {
-  static const _fallbackTimes = ['10:00 AM', '12:00 PM', '2:00 PM', '4:00 PM', '6:00 PM'];
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+  static const _fallbackTimes = [
+    '10:00 AM',
+    '12:00 PM',
+    '2:00 PM',
+    '4:00 PM',
+    '6:00 PM',
   ];
-  static const _monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  static const _monthShort = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
   static const _weekShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _dow = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -58,7 +88,7 @@ class _BookDatePageState extends State<BookDatePage> {
   }
 
   String get _dateLabel {
-    return '${_weekShort[_selected.weekday - 1]}, ${_monthShort[_selected.month - 1]} ${_selected.day}, ${_selected.year}';
+    return '${LensLocalizations.text(_weekShort[_selected.weekday - 1])}, ${LensLocalizations.text(_monthShort[_selected.month - 1])} ${_selected.day}, ${_selected.year}';
   }
 
   DateTime get _scheduledAt {
@@ -67,7 +97,13 @@ class _BookDatePageState extends State<BookDatePage> {
       return slot.startsAt;
     }
     final parsed = _parseAmPm(_time);
-    return DateTime(_selected.year, _selected.month, _selected.day, parsed.$1, parsed.$2);
+    return DateTime(
+      _selected.year,
+      _selected.month,
+      _selected.day,
+      parsed.$1,
+      parsed.$2,
+    );
   }
 
   _VendorSlot? get _selectedWindow {
@@ -80,7 +116,10 @@ class _BookDatePageState extends State<BookDatePage> {
   }
 
   (int, int) _parseAmPm(String label) {
-    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)$', caseSensitive: false).firstMatch(label.trim());
+    final match = RegExp(
+      r'^(\d{1,2}):(\d{2})\s*(AM|PM)$',
+      caseSensitive: false,
+    ).firstMatch(label.trim());
     var hour = int.tryParse(match?.group(1) ?? '') ?? 10;
     final minute = int.tryParse(match?.group(2) ?? '') ?? 0;
     final meridiem = (match?.group(3) ?? 'AM').toUpperCase();
@@ -124,7 +163,13 @@ class _BookDatePageState extends State<BookDatePage> {
 
   DateTime _scheduledFromLabel(String label) {
     final parsed = _parseAmPm(label);
-    return DateTime(_selected.year, _selected.month, _selected.day, parsed.$1, parsed.$2);
+    return DateTime(
+      _selected.year,
+      _selected.month,
+      _selected.day,
+      parsed.$1,
+      parsed.$2,
+    );
   }
 
   String get _availabilityHint {
@@ -132,15 +177,16 @@ class _BookDatePageState extends State<BookDatePage> {
       return 'Loading calendar…';
     }
     if (_slotsError != null) {
-      return _slotsError!;
+      return LensLocalizations.text(_slotsError!);
     }
     if (_live && _slots.isEmpty) {
       return 'No open slots right now';
     }
-    if (_live && _slots.any((slot) {
-      final weekday = slot.startsAt.weekday;
-      return weekday == DateTime.friday || weekday == DateTime.saturday;
-    })) {
+    if (_live &&
+        _slots.any((slot) {
+          final weekday = slot.startsAt.weekday;
+          return weekday == DateTime.friday || weekday == DateTime.saturday;
+        })) {
       return 'Available this weekend';
     }
     if (_live) {
@@ -159,7 +205,8 @@ class _BookDatePageState extends State<BookDatePage> {
     return _isAvailable(_selected);
   }
 
-  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _loadSlots() async {
     if (!_live) {
@@ -192,13 +239,21 @@ class _BookDatePageState extends State<BookDatePage> {
           continue;
         }
         final map = Map<String, dynamic>.from(row);
-        final id = map['id'] is int ? map['id'] as int : int.tryParse('${map['id']}');
+        final id = map['id'] is int
+            ? map['id'] as int
+            : int.tryParse('${map['id']}');
         final starts = DateTime.tryParse(map['starts_at']?.toString() ?? '');
         final ends = DateTime.tryParse(map['ends_at']?.toString() ?? '');
         if (id == null || starts == null || ends == null) {
           continue;
         }
-        next.add(_VendorSlot(id: id, startsAt: starts.toLocal(), endsAt: ends.toLocal()));
+        next.add(
+          _VendorSlot(
+            id: id,
+            startsAt: starts.toLocal(),
+            endsAt: ends.toLocal(),
+          ),
+        );
       }
       setState(() {
         _slots
@@ -230,10 +285,15 @@ class _BookDatePageState extends State<BookDatePage> {
     final daySlots = _slotsForSelectedDay;
     if (daySlots.isEmpty) {
       final first = _slots.first;
-      _selected = DateTime(first.startsAt.year, first.startsAt.month, first.startsAt.day);
+      _selected = DateTime(
+        first.startsAt.year,
+        first.startsAt.month,
+        first.startsAt.day,
+      );
       _selectedSlotId = first.id;
       _time = first.rangeLabel;
-      if (first.startsAt.month != _visible.month || first.startsAt.year != _visible.year) {
+      if (first.startsAt.month != _visible.month ||
+          first.startsAt.year != _visible.year) {
         _visible = DateTime(first.startsAt.year, first.startsAt.month);
       }
       return;
@@ -290,7 +350,11 @@ class _BookDatePageState extends State<BookDatePage> {
       _selectedSlotId = slot.id == 0 ? null : slot.id;
       _time = slot.rangeLabel;
       if (!_live) {
-        _selected = DateTime(slot.startsAt.year, slot.startsAt.month, slot.startsAt.day);
+        _selected = DateTime(
+          slot.startsAt.year,
+          slot.startsAt.month,
+          slot.startsAt.day,
+        );
       }
     });
   }
@@ -300,9 +364,11 @@ class _BookDatePageState extends State<BookDatePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _live
-                ? 'Pick an open date and time from this creator’s calendar.'
-                : 'Pick an available date first.',
+            LensLocalizations.text(
+              _live
+                  ? 'Pick an open date and time from this creator’s calendar.'
+                  : 'Pick an available date first.',
+            ),
           ),
         ),
       );
@@ -347,14 +413,25 @@ class _BookDatePageState extends State<BookDatePage> {
                 children: [
                   _vendorCard(),
                   const SizedBox(height: 22),
-                  const Text(
-                    'Choose Your Date',
-                    style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.1),
+                  Text(
+                    LensLocalizations.text('Choose Your Date'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Select an available date to see time slots',
-                    style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14, fontWeight: FontWeight.w500),
+                  Text(
+                    LensLocalizations.text(
+                      'Select an available date to see time slots',
+                    ),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _calendarCard(),
@@ -385,8 +462,13 @@ class _BookDatePageState extends State<BookDatePage> {
                     alignment: Alignment.center,
                     children: [
                       Text(
-                        _loadingSlots ? 'Loading…' : 'Continue',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        LensLocalizations.text(
+                          _loadingSlots ? 'Loading…' : 'Continue',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const Align(
                         alignment: Alignment.centerRight,
@@ -407,18 +489,27 @@ class _BookDatePageState extends State<BookDatePage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: LensColors.cream,
+              size: 32,
+            ),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
           const SupportHeaderButton(),
           FavoriteHeart(vendor: vendor, size: 22),
           IconButton(
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile link copied')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(LensLocalizations.text('Profile link copied')),
+                ),
+              );
             },
             icon: const Icon(Icons.ios_share_rounded, color: LensColors.cream),
           ),
@@ -428,7 +519,9 @@ class _BookDatePageState extends State<BookDatePage> {
   }
 
   Widget _vendorCard() {
-    final photo = vendor.profilePhotoUrl ?? VendorPhotos.portrait(vendor.vendorType, vendor.id);
+    final photo =
+        vendor.profilePhotoUrl ??
+        VendorPhotos.portrait(vendor.vendorType, vendor.id);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,31 +554,52 @@ class _BookDatePageState extends State<BookDatePage> {
                       vendor.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.15),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
                     ),
                   ),
                   if (vendor.verified) ...[
                     const SizedBox(width: 4),
-                    const Icon(Icons.verified, color: Color(0xFF3B82F6), size: 18),
+                    const Icon(
+                      Icons.verified,
+                      color: Color(0xFF3B82F6),
+                      size: 18,
+                    ),
                   ],
                 ],
               ),
               const SizedBox(height: 3),
               Text(
-                vendor.vendorTypeName,
-                style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, fontWeight: FontWeight.w500),
+                LensLocalizations.text(vendor.vendorTypeName),
+                style: const TextStyle(
+                  color: Color(0xFFB0ABA3),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, color: Color(0xFF8E8B84), size: 14),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: Color(0xFF8E8B84),
+                    size: 14,
+                  ),
                   const SizedBox(width: 2),
                   Expanded(
                     child: Text(
                       _location,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
@@ -494,11 +608,19 @@ class _BookDatePageState extends State<BookDatePage> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 16),
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFF5C451),
+                      size: 16,
+                    ),
                     const SizedBox(width: 3),
                     Text(
-                      '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} reviews)',
-                      style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5, fontWeight: FontWeight.w500),
+                      '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} ${LensLocalizations.text('reviews')})',
+                      style: const TextStyle(
+                        color: Color(0xFFB0ABA3),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -516,7 +638,7 @@ class _BookDatePageState extends State<BookDatePage> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      _availabilityHint,
+                      LensLocalizations.text(_availabilityHint),
                       style: TextStyle(
                         color: _live && _slots.isEmpty && !_loadingSlots
                             ? const Color(0xFF8E8B84)
@@ -539,7 +661,13 @@ class _BookDatePageState extends State<BookDatePage> {
     return ColoredBox(
       color: LensColors.graphite,
       child: Center(
-        child: Text(vendor.initials, style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800)),
+        child: Text(
+          vendor.initials,
+          style: const TextStyle(
+            color: LensColors.cream,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }
@@ -558,17 +686,25 @@ class _BookDatePageState extends State<BookDatePage> {
             children: [
               Expanded(
                 child: Text(
-                  '${_months[_visible.month - 1]} ${_visible.year}',
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                  '${LensLocalizations.text(_months[_visible.month - 1])} ${_visible.year}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               _monthBtn(Icons.chevron_left_rounded, () {
-                setState(() => _visible = DateTime(_visible.year, _visible.month - 1));
+                setState(
+                  () => _visible = DateTime(_visible.year, _visible.month - 1),
+                );
                 _loadSlots();
               }),
               const SizedBox(width: 4),
               _monthBtn(Icons.chevron_right_rounded, () {
-                setState(() => _visible = DateTime(_visible.year, _visible.month + 1));
+                setState(
+                  () => _visible = DateTime(_visible.year, _visible.month + 1),
+                );
                 _loadSlots();
               }),
             ],
@@ -579,9 +715,14 @@ class _BookDatePageState extends State<BookDatePage> {
               for (final label in _dow)
                 Expanded(
                   child: Text(
-                    label,
+                    LensLocalizations.text(label),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFF6B6B70), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+                    style: const TextStyle(
+                      color: Color(0xFF6B6B70),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
             ],
@@ -595,14 +736,23 @@ class _BookDatePageState extends State<BookDatePage> {
             children: _cells().map(_dayCell).toList(),
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _LegendDot(color: LensColors.primary, label: 'Selected'),
+              _LegendDot(
+                color: LensColors.primary,
+                label: LensLocalizations.text('Selected'),
+              ),
               SizedBox(width: 18),
-              _LegendDot(color: LensColors.primary, label: 'Available'),
+              _LegendDot(
+                color: LensColors.primary,
+                label: LensLocalizations.text('Available'),
+              ),
               SizedBox(width: 18),
-              _LegendDot(color: Color(0xFF5C5F66), label: 'Unavailable'),
+              _LegendDot(
+                color: Color(0xFF5C5F66),
+                label: LensLocalizations.text('Unavailable'),
+              ),
             ],
           ),
         ],
@@ -650,15 +800,20 @@ class _BookDatePageState extends State<BookDatePage> {
             color: selected
                 ? LensColors.primary
                 : available
-                    ? const Color(0xFF2A1C14)
-                    : Colors.transparent,
+                ? const Color(0xFF2A1C14)
+                : Colors.transparent,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
                 '${date.day}',
-                style: TextStyle(color: textColor, fontSize: 13, fontWeight: FontWeight.w700, height: 1),
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
               ),
               const SizedBox(height: 3),
               if (selected || available)
@@ -667,7 +822,9 @@ class _BookDatePageState extends State<BookDatePage> {
                   height: 4,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: selected ? const Color(0xFFFFE0C8) : LensColors.primary,
+                    color: selected
+                        ? const Color(0xFFFFE0C8)
+                        : LensColors.primary,
                   ),
                 )
               else
@@ -683,15 +840,26 @@ class _BookDatePageState extends State<BookDatePage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Available Times', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(
+                LensLocalizations.text('Available Times'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               SizedBox(height: 4),
               Text(
                 'Same From → To windows the creator opened',
-                style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  color: Color(0xFF8E8B84),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -701,11 +869,19 @@ class _BookDatePageState extends State<BookDatePage> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.location_on_outlined, color: Color(0xFF8E8B84), size: 14),
+              const Icon(
+                Icons.location_on_outlined,
+                color: Color(0xFF8E8B84),
+                size: 14,
+              ),
               const SizedBox(width: 4),
               Text(
                 '$_location (GMT+2)',
-                style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  color: Color(0xFF8E8B84),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -726,10 +902,16 @@ class _BookDatePageState extends State<BookDatePage> {
           border: Border.all(color: const Color(0xFF3A3A3E)),
         ),
         child: Text(
-          _loadingSlots
-              ? 'Checking open times…'
-              : 'No open times on this day. Pick another available date.',
-          style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13.5, height: 1.35),
+          LensLocalizations.text(
+            _loadingSlots
+                ? 'Checking open times…'
+                : 'No open times on this day. Pick another available date.',
+          ),
+          style: const TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 13.5,
+            height: 1.35,
+          ),
         ),
       );
     }
@@ -740,17 +922,26 @@ class _BookDatePageState extends State<BookDatePage> {
           Builder(
             builder: (context) {
               final slot = options[i];
-              final selected = _live ? slot.id == _selectedSlotId : slot.rangeLabel == _time;
+              final selected = _live
+                  ? slot.id == _selectedSlotId
+                  : slot.rangeLabel == _time;
               return GestureDetector(
                 onTap: () => _selectWindow(slot),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
-                    color: selected ? LensColors.primary : const Color(0xFF141416),
+                    color: selected
+                        ? LensColors.primary
+                        : const Color(0xFF141416),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: selected ? LensColors.primary : const Color(0xFF3A3A3E),
+                      color: selected
+                          ? LensColors.primary
+                          : const Color(0xFF3A3A3E),
                       width: 1.2,
                     ),
                   ),
@@ -758,9 +949,11 @@ class _BookDatePageState extends State<BookDatePage> {
                     children: [
                       Expanded(
                         child: Text(
-                          'From',
+                          LensLocalizations.text('From'),
                           style: TextStyle(
-                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                            color: selected
+                                ? const Color(0xFF1A0E08)
+                                : const Color(0xFF8E8B84),
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -772,7 +965,9 @@ class _BookDatePageState extends State<BookDatePage> {
                           slot.fromLabel,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFFE8E4DC),
+                            color: selected
+                                ? const Color(0xFF1A0E08)
+                                : const Color(0xFFE8E4DC),
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
                           ),
@@ -781,7 +976,9 @@ class _BookDatePageState extends State<BookDatePage> {
                       Text(
                         '→',
                         style: TextStyle(
-                          color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                          color: selected
+                              ? const Color(0xFF1A0E08)
+                              : const Color(0xFF8E8B84),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -791,7 +988,9 @@ class _BookDatePageState extends State<BookDatePage> {
                           slot.toLabel,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFFE8E4DC),
+                            color: selected
+                                ? const Color(0xFF1A0E08)
+                                : const Color(0xFFE8E4DC),
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
                           ),
@@ -799,10 +998,12 @@ class _BookDatePageState extends State<BookDatePage> {
                       ),
                       Expanded(
                         child: Text(
-                          'To',
+                          LensLocalizations.text('To'),
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            color: selected ? const Color(0xFF1A0E08) : const Color(0xFF8E8B84),
+                            color: selected
+                                ? const Color(0xFF1A0E08)
+                                : const Color(0xFF8E8B84),
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -830,21 +1031,33 @@ class _BookDatePageState extends State<BookDatePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Selected schedule',
-            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12, fontWeight: FontWeight.w500),
+          Text(
+            LensLocalizations.text('Selected schedule'),
+            style: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: _meta(Icons.calendar_today_outlined, 'Date', _dateLabel)),
+              Expanded(
+                child: _meta(Icons.calendar_today_outlined, 'Date', _dateLabel),
+              ),
               Expanded(child: _meta(Icons.access_time_rounded, 'Time', _time)),
             ],
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Choose the package and price on the next step.',
-            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.35),
+          Text(
+            LensLocalizations.text(
+              'Choose the package and price on the next step.',
+            ),
+            style: const TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 12.5,
+              height: 1.35,
+            ),
           ),
         ],
       ),
@@ -860,12 +1073,19 @@ class _BookDatePageState extends State<BookDatePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+              Text(
+                LensLocalizations.text(label),
+                style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+              ),
               Text(
                 value,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -913,9 +1133,20 @@ class _LegendDot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12, fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF8E8B84),
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }

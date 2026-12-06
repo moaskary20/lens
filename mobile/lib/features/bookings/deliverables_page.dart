@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
@@ -81,7 +82,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     if (widget.bookingId <= 0) {
       setState(() {
         _shots = [];
-        _loadError = 'This booking is not available.';
+        _loadError = LensLocalizations.text('This booking is not available.');
         _loading = false;
       });
       return;
@@ -114,22 +115,18 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
         _canApprove = payload['can_approve'] != false;
         _canRefuse = payload['can_refuse'] != false;
         _shots = files;
-        _vendorName =
-            payload['vendor_name']?.toString().isNotEmpty == true
+        _vendorName = payload['vendor_name']?.toString().isNotEmpty == true
             ? payload['vendor_name'].toString()
             : _vendorName;
-        _vendorRole =
-            payload['vendor_type']?.toString().isNotEmpty == true
+        _vendorRole = payload['vendor_type']?.toString().isNotEmpty == true
             ? payload['vendor_type'].toString()
             : _vendorRole;
-        _projectName =
-            payload['project_name']?.toString().isNotEmpty == true
+        _projectName = payload['project_name']?.toString().isNotEmpty == true
             ? payload['project_name'].toString()
             : _projectName;
         _vendorPhoto =
             _resolveUrl(payload['vendor_photo']?.toString()) ?? _vendorPhoto;
-        _dateLabel =
-            payload['date_label']?.toString().isNotEmpty == true
+        _dateLabel = payload['date_label']?.toString().isNotEmpty == true
             ? payload['date_label'].toString()
             : _dateLabel;
         _total = payload['total'] is num
@@ -148,7 +145,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
         _loading = false;
         _loadError = error is ApiException
             ? error.message
-            : 'Could not load project files.';
+            : LensLocalizations.text('Could not load project files.');
       });
     }
   }
@@ -219,9 +216,9 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
           child: Row(
             children: [
               _closeButton(),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Deliverables',
+                  LensLocalizations.text('Deliverables'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
@@ -255,7 +252,9 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _loadError ?? 'Waiting for project files.',
+                          LensLocalizations.text(
+                            _loadError ?? 'Waiting for project files.',
+                          ),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Color(0xFF8E8B84),
@@ -266,7 +265,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                           const SizedBox(height: 14),
                           TextButton(
                             onPressed: _load,
-                            child: const Text('Try again'),
+                            child: Text(LensLocalizations.text('Try again')),
                           ),
                         ],
                       ],
@@ -331,7 +330,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Widget _closeButton() {
     return Tooltip(
-      message: 'Close',
+      message: LensLocalizations.text('Close'),
       child: Material(
         color: const Color(0xCC1A1A1A),
         shape: const CircleBorder(),
@@ -382,9 +381,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
         child: Text(
-          _shots.isEmpty
-              ? (_projectName ?? widget.projectName)
-              : _current.name,
+          _shots.isEmpty ? (_projectName ?? widget.projectName) : _current.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
@@ -399,7 +396,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Widget _creatorRow() {
     final name = (_vendorName ?? widget.vendorName).trim().isEmpty
-        ? 'Creator'
+        ? LensLocalizations.text('Creator')
         : (_vendorName ?? widget.vendorName);
     final session = (_projectName ?? widget.projectName).trim().isNotEmpty
         ? (_projectName ?? widget.projectName)
@@ -459,7 +456,11 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                _shots.isEmpty ? (_status ?? 'Pending') : 'Version ${_current.version}',
+                LensLocalizations.text(
+                  _shots.isEmpty
+                      ? (_status ?? 'Pending')
+                      : 'Version ${_current.version}',
+                ),
                 style: const TextStyle(
                   color: Color(0xFFB8B4AD),
                   fontWeight: FontWeight.w600,
@@ -469,7 +470,10 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
               if (date.isNotEmpty)
                 Text(
                   date,
-                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+                  style: const TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 13,
+                  ),
                 ),
             ],
           ),
@@ -548,7 +552,13 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
           ),
         ),
         child: InkWell(
-          onTap: enabled ? onTap : () => _toast('This action is not available for the current delivery status.'),
+          onTap: enabled
+              ? onTap
+              : () => _toast(
+                  LensLocalizations.text(
+                    'This action is not available for the current delivery status.',
+                  ),
+                ),
           customBorder: const StadiumBorder(),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -559,7 +569,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    label,
+                    LensLocalizations.text(label),
                     maxLines: 2,
                     softWrap: true,
                     textAlign: TextAlign.center,
@@ -582,7 +592,11 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Future<void> _requestEdit() async {
     if (!_canRequestEdit) {
-      _toast('You can request edits after the creator delivers files.');
+      _toast(
+        LensLocalizations.text(
+          'You can request edits after the creator delivers files.',
+        ),
+      );
       return;
     }
     final sent = await Navigator.of(context).push<bool>(
@@ -604,7 +618,11 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Future<void> _refuse() async {
     if (!_canRefuse) {
-      _toast('You can refuse only after files are delivered.');
+      _toast(
+        LensLocalizations.text(
+          'You can refuse only after files are delivered.',
+        ),
+      );
       return;
     }
     final name = (_vendorName ?? widget.vendorName).trim().isEmpty
@@ -621,7 +639,9 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     final success = await _post(
       '/app/bookings/${widget.bookingId}/refuse',
       {'reason': reason.trim()},
-      'Delivery refused. Admin will review the complaint.',
+      LensLocalizations.text(
+        'Delivery refused. Admin will review the complaint.',
+      ),
     );
     if (success && mounted) {
       Navigator.of(context).pop(true);
@@ -630,7 +650,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
 
   Future<void> _approve() async {
     if (!_canApprove) {
-      _toast('Approve is available after delivery.');
+      _toast(LensLocalizations.text('Approve is available after delivery.'));
       return;
     }
     final ok = await showApproveDeliverySheet(
@@ -647,7 +667,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     final result = await _postPayload(
       '/app/bookings/${widget.bookingId}/approve',
       const {},
-      'Delivery approved. Files are unlocked.',
+      LensLocalizations.text('Delivery approved. Files are unlocked.'),
     );
     if (!result.success || !mounted) {
       return;
@@ -674,12 +694,14 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     if (_live) {
       try {
         payload = await ApiClient().postJson(path, body);
-        message = payload['message']?.toString() ?? fallback;
+        message = LensLocalizations.text(
+          payload['message']?.toString() ?? fallback,
+        );
         success = true;
       } catch (error) {
         message = error is ApiException
             ? error.message
-            : 'Could not update this booking.';
+            : LensLocalizations.text('Could not update this booking.');
         success = false;
       }
     }
@@ -705,7 +727,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     }
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(LensLocalizations.text(message))));
   }
 }
 
@@ -776,7 +798,7 @@ class _DeliverablePhotoViewerState extends State<_DeliverablePhotoViewer> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Close',
+                      tooltip: LensLocalizations.text('Close'),
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.close_rounded,
@@ -878,14 +900,14 @@ class _LockPill extends StatelessWidget {
         color: const Color(0xE61A1A1A),
         borderRadius: BorderRadius.circular(99),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.lock_rounded, color: Colors.white, size: 16),
           SizedBox(width: 8),
           Text(
-            'Available after approval',
-            style: TextStyle(
+            LensLocalizations.text('Available after approval'),
+            style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -988,7 +1010,9 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
   void _submit() {
     final text = _reason.text.trim();
     if (text.isEmpty) {
-      setState(() => _error = 'Add a reason before refusing.');
+      setState(
+        () => _error = LensLocalizations.text('Add a reason before refusing.'),
+      );
       return;
     }
     Navigator.pop(context, text);
@@ -1016,13 +1040,19 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
                   color: Color(0xFF2A1214),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close, color: Color(0xFFFF3B30), size: 30),
+                child: const Icon(
+                  Icons.close,
+                  color: Color(0xFFFF3B30),
+                  size: 30,
+                ),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Are you sure you want to refuse this project?',
+              Text(
+                LensLocalizations.text(
+                  'Are you sure you want to refuse this project?',
+                ),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -1031,7 +1061,9 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
               ),
               const SizedBox(height: 10),
               Text(
-                'This will decline the project from ${widget.vendorName}. You can\'t undo this action.',
+                LensLocalizations.text(
+                  'This will decline the project from ${widget.vendorName}. You can\'t undo this action.',
+                ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFF8E8B84),
@@ -1052,7 +1084,9 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
                   }
                 },
                 decoration: InputDecoration(
-                  hintText: 'Why are you refusing this delivery?',
+                  hintText: LensLocalizations.text(
+                    'Why are you refusing this delivery?',
+                  ),
                   hintStyle: const TextStyle(color: Color(0xFF8E8B84)),
                   counterText: '',
                   filled: true,
@@ -1085,9 +1119,9 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
                           side: const BorderSide(color: Color(0xFF3A3A3E)),
                           shape: const StadiumBorder(),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(
+                        child: Text(
+                          LensLocalizations.text('Cancel'),
+                          style: const TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
@@ -1106,9 +1140,9 @@ class _RefuseConfirmState extends State<_RefuseConfirm> {
                           foregroundColor: Colors.white,
                           shape: const StadiumBorder(),
                         ),
-                        child: const Text(
-                          'Refuse',
-                          style: TextStyle(
+                        child: Text(
+                          LensLocalizations.text('Refuse'),
+                          style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
                           ),

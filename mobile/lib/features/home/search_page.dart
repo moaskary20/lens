@@ -6,6 +6,7 @@ import 'package:lens/core/config.dart';
 import 'package:lens/core/device_location.dart';
 import 'package:lens/core/egypt_governorates.dart';
 import 'package:lens/core/favorites_store.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -125,7 +126,8 @@ class _SearchPageState extends State<SearchPage> {
     try {
       final params = <String, String>{
         'limit': '40',
-        if (_typeSlug != null && _typeSlug!.isNotEmpty) 'vendor_type': _typeSlug!,
+        if (_typeSlug != null && _typeSlug!.isNotEmpty)
+          'vendor_type': _typeSlug!,
         if (_query.text.trim().isNotEmpty) 'q': _query.text.trim(),
       };
       final cityId = _cityIdFor(_city);
@@ -133,7 +135,10 @@ class _SearchPageState extends State<SearchPage> {
         params['city_id'] = '$cityId';
       }
       final query = params.entries
-          .map((e) => '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
+          .map(
+            (e) =>
+                '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
+          )
           .join('&');
       final payload = await _api.getJson('/app/vendors?$query');
       final vendors = (payload['vendors'] as List<dynamic>? ?? const [])
@@ -161,14 +166,15 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   List<String> get _catalogCities {
-    final configured = widget.data.cities
-        .map((city) => city['name_en'] ?? city['name'] ?? city['label'])
-        .whereType<Object>()
-        .map((city) => EgyptGovernorates.toEnglish(city.toString().trim()))
-        .where((city) => city.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final configured =
+        widget.data.cities
+            .map((city) => city['name_en'] ?? city['name'] ?? city['label'])
+            .whereType<Object>()
+            .map((city) => EgyptGovernorates.toEnglish(city.toString().trim()))
+            .where((city) => city.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
     return configured.isEmpty ? _fallbackCities : configured;
   }
 
@@ -199,7 +205,11 @@ class _SearchPageState extends State<SearchPage> {
     };
 
     final ordered = catalog
-        .where((city) => selected.any((item) => _normalizeCity(item) == _normalizeCity(city)))
+        .where(
+          (city) => selected.any(
+            (item) => _normalizeCity(item) == _normalizeCity(city),
+          ),
+        )
         .toList();
     if (ordered.isNotEmpty) {
       return ordered;
@@ -262,7 +272,13 @@ class _SearchPageState extends State<SearchPage> {
       if (!_manualCitySelection) {
         setState(() => _city = 'Select location');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not detect your location: $error')),
+          SnackBar(
+            content: Text(
+              LensLocalizations.text(
+                'Could not detect your location: ${LensLocalizations.text('$error')}',
+              ),
+            ),
+          ),
         );
       }
     } finally {
@@ -410,6 +426,7 @@ class _SearchPageState extends State<SearchPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           const Expanded(child: BrandHeader()),
           PopupMenuButton<String>(
@@ -423,13 +440,14 @@ class _SearchPageState extends State<SearchPage> {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: '__current_location__',
-                child: Text('Use current location'),
+                child: Text(LensLocalizations.text('Use current location')),
               ),
               for (final city in {
                 ..._cities,
-                if (_isSelectableCity(_city)) EgyptGovernorates.toEnglish(_city),
+                if (_isSelectableCity(_city))
+                  EgyptGovernorates.toEnglish(_city),
               })
                 PopupMenuItem(value: city, child: Text(city)),
             ],
@@ -442,7 +460,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  _city,
+                  LensLocalizations.text(_city),
                   key: const Key('search-current-governorate'),
                   style: const TextStyle(
                     color: Colors.white,
@@ -500,9 +518,11 @@ class _SearchPageState extends State<SearchPage> {
                       },
                       style: const TextStyle(color: Colors.white, fontSize: 14),
                       cursorColor: LensColors.primary,
-                      decoration: const InputDecoration(
-                        hintText: 'What are you looking to create?',
-                        hintStyle: TextStyle(
+                      decoration: InputDecoration(
+                        hintText: LensLocalizations.text(
+                          'What are you looking to create?',
+                        ),
+                        hintStyle: const TextStyle(
                           color: Color(0xFF7A7D84),
                           fontSize: 14,
                         ),
@@ -546,7 +566,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   String _chipLabel(VendorTypeItem type) =>
-      type.slug == 'ugc' ? 'UGC' : type.label;
+      LensLocalizations.text(type.slug == 'ugc' ? 'UGC' : type.label);
 
   Widget _chips() {
     const cardWidth = 168.0;
@@ -610,8 +630,8 @@ class _SearchPageState extends State<SearchPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Explore near you',
+                    Text(
+                      LensLocalizations.text('Explore near you'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -620,7 +640,9 @@ class _SearchPageState extends State<SearchPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Discover amazing creatives in $_city.',
+                      LensLocalizations.text(
+                        'Discover amazing creatives in $_city.',
+                      ),
                       style: const TextStyle(
                         color: Color(0xFFD0CBC3),
                         fontSize: 12.5,
@@ -648,11 +670,11 @@ class _SearchPageState extends State<SearchPage> {
                           border: Border.all(color: LensColors.primary),
                           color: const Color(0xCC1A120C),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'View Map',
+                              LensLocalizations.text('View Map'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -695,7 +717,7 @@ class _SearchPageState extends State<SearchPage> {
                 right: 86,
                 bottom: 46,
                 child: Text(
-                  _city,
+                  LensLocalizations.text(_city),
                   style: const TextStyle(
                     color: Color(0xCCFFFFFF),
                     fontSize: 12,
@@ -730,7 +752,7 @@ class _SearchPageState extends State<SearchPage> {
               children: [
                 Expanded(
                   child: Text(
-                    title,
+                    LensLocalizations.text(title),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
@@ -748,8 +770,8 @@ class _SearchPageState extends State<SearchPage> {
                       ),
                     ),
                   ),
-                  child: const Text(
-                    'View all',
+                  child: Text(
+                    LensLocalizations.text('View all'),
                     style: TextStyle(
                       color: LensColors.primary,
                       fontWeight: FontWeight.w700,
@@ -849,7 +871,7 @@ class _SearchVendorCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    vendor.vendorTypeName,
+                    LensLocalizations.text(vendor.vendorTypeName),
                     style: const TextStyle(
                       color: Color(0xFF8E8B84),
                       fontSize: 11.5,
@@ -1137,5 +1159,5 @@ String _egp(double? value) {
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (match) => ',',
   );
-  return 'From EGP $withCommas';
+  return LensLocalizations.text('From EGP $withCommas');
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 
@@ -83,7 +84,8 @@ class _HomeHeroSliderState extends State<HomeHeroSlider> {
               borderRadius: BorderRadius.circular(22),
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
-                  if (notification is ScrollStartNotification && notification.dragDetails != null) {
+                  if (notification is ScrollStartNotification &&
+                      notification.dragDetails != null) {
                     _timer?.cancel();
                   } else if (notification is ScrollEndNotification) {
                     _arm();
@@ -97,7 +99,8 @@ class _HomeHeroSliderState extends State<HomeHeroSlider> {
                       controller: _page,
                       itemCount: _slides.length,
                       onPageChanged: (value) => setState(() => _index = value),
-                      itemBuilder: (context, index) => _SlideCard(slide: _slides[index]),
+                      itemBuilder: (context, index) =>
+                          _SlideCard(slide: _slides[index]),
                     ),
                     Positioned(
                       left: 0,
@@ -127,11 +130,15 @@ class _HomeHeroSliderState extends State<HomeHeroSlider> {
                             for (var i = 0; i < _slides.length; i++)
                               AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
                                 width: i == _index ? 18 : 7,
                                 height: 7,
                                 decoration: BoxDecoration(
-                                  color: i == _index ? LensColors.primary : Colors.white.withValues(alpha: 0.45),
+                                  color: i == _index
+                                      ? LensColors.primary
+                                      : Colors.white.withValues(alpha: 0.45),
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                               ),
@@ -164,7 +171,8 @@ class _SlideCard extends StatelessWidget {
           child: Image.network(
             _resolveImage(slide.image),
             fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => const ColoredBox(color: Color(0xFF1A1B20)),
+            errorBuilder: (context, error, stackTrace) =>
+                const ColoredBox(color: Color(0xFF1A1B20)),
           ),
         ),
         const DecoratedBox(
@@ -172,11 +180,7 @@ class _SlideCard extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0x660D0D0F),
-                Color(0x330D0D0F),
-                Color(0xE60D0D0F),
-              ],
+              colors: [Color(0x660D0D0F), Color(0x330D0D0F), Color(0xE60D0D0F)],
               stops: [0, 0.35, 1],
             ),
           ),
@@ -188,7 +192,7 @@ class _SlideCard extends StatelessWidget {
             children: [
               if (slide.kicker.isNotEmpty)
                 Text(
-                  slide.kicker.toUpperCase(),
+                  LensLocalizations.text(slide.kicker).toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -200,7 +204,7 @@ class _SlideCard extends StatelessWidget {
                 ),
               const Spacer(),
               Text(
-                slide.title,
+                LensLocalizations.text(slide.title),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -213,7 +217,7 @@ class _SlideCard extends StatelessWidget {
               if (slide.body.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  slide.body,
+                  LensLocalizations.text(slide.body),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

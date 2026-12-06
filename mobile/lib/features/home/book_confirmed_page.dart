@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
@@ -55,6 +56,7 @@ class BookConfirmedPage extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 8, 0),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   SizedBox(width: 48),
                   Expanded(child: Center(child: BrandHeader(height: 36))),
@@ -69,16 +71,27 @@ class BookConfirmedPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   const _SuccessMark(),
                   const SizedBox(height: 18),
-                  const Text(
-                    "You're booked.",
+                  Text(
+                    LensLocalizations.text("You're booked."),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Your creator has been notified and is\ngetting ready for your session.',
+                  Text(
+                    LensLocalizations.text(
+                      'Your creator has been notified and is\ngetting ready for your session.',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14, height: 1.4),
+                    style: TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 22),
                   _creator(),
@@ -104,10 +117,16 @@ class BookConfirmedPage extends StatelessWidget {
                         elevation: 0,
                         shape: const StadiumBorder(),
                       ),
-                      child: const Stack(
+                      child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          Text('View Booking', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                          Text(
+                            LensLocalizations.text('View Booking'),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                           Align(
                             alignment: Alignment.centerRight,
                             child: Icon(Icons.chevron_right_rounded, size: 26),
@@ -124,19 +143,37 @@ class BookConfirmedPage extends StatelessWidget {
                       onPressed: () => _openChat(context),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFF3A3A3E), width: 1.2),
+                        side: const BorderSide(
+                          color: Color(0xFF3A3A3E),
+                          width: 1.2,
+                        ),
                         shape: const StadiumBorder(),
                       ),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                      label: const Text('Message Creator', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        LensLocalizations.text('Message Creator'),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   GestureDetector(
-                    onTap: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                    child: const Text(
-                      'Back to Home',
-                      style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14, fontWeight: FontWeight.w600),
+                    onTap: () => Navigator.of(
+                      context,
+                    ).popUntil((route) => route.isFirst),
+                    child: Text(
+                      LensLocalizations.text('Back to Home'),
+                      style: TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -196,27 +233,48 @@ class BookConfirmedPage extends StatelessWidget {
     );
   }
 
-  Widget _photo({required String url, required double size, required Widget fallback}) {
+  Widget _photo({
+    required String url,
+    required double size,
+    required Widget fallback,
+  }) {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: LensColors.graphite, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: LensColors.graphite,
+        borderRadius: BorderRadius.circular(12),
+      ),
       clipBehavior: Clip.antiAlias,
       child: LensConfig.useNetwork
-          ? Image.network(url, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback)
+          ? Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => fallback,
+            )
           : fallback,
     );
   }
 
   Widget _creator() {
-    final photo = vendor.profilePhotoUrl ?? VendorPhotos.portrait(vendor.vendorType, vendor.id);
+    final photo =
+        vendor.profilePhotoUrl ??
+        VendorPhotos.portrait(vendor.vendorType, vendor.id);
     return _card(
       child: Row(
         children: [
           _photo(
             url: photo,
             size: 54,
-            fallback: Center(child: Text(vendor.initials, style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800))),
+            fallback: Center(
+              child: Text(
+                vendor.initials,
+                style: const TextStyle(
+                  color: LensColors.cream,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -230,26 +288,49 @@ class BookConfirmedPage extends StatelessWidget {
                         vendor.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     if (vendor.verified) ...[
                       const SizedBox(width: 4),
-                      const Icon(Icons.verified, color: Color(0xFF3B82F6), size: 16),
+                      const Icon(
+                        Icons.verified,
+                        color: Color(0xFF3B82F6),
+                        size: 16,
+                      ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(_role, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5)),
+                Text(
+                  LensLocalizations.text(_role),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFB0ABA3),
+                    fontSize: 12.5,
+                  ),
+                ),
                 if (home.on('reviews')) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 15),
+                      const Icon(
+                        Icons.star_rounded,
+                        color: Color(0xFFF5C451),
+                        size: 15,
+                      ),
                       const SizedBox(width: 3),
                       Text(
-                        '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} bookings)',
-                        style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12),
+                        '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} ${LensLocalizations.text('bookings')})',
+                        style: const TextStyle(
+                          color: Color(0xFFB0ABA3),
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -263,17 +344,29 @@ class BookConfirmedPage extends StatelessWidget {
   }
 
   Widget _session() {
-    final cover = vendor.coverUrl ?? VendorPhotos.cover(vendor.vendorType, vendor.id);
+    final cover =
+        vendor.coverUrl ?? VendorPhotos.cover(vendor.vendorType, vendor.id);
     return _card(
       child: Row(
         children: [
-          _photo(url: cover, size: 58, fallback: const ColoredBox(color: LensColors.graphite)),
+          _photo(
+            url: cover,
+            size: 58,
+            fallback: const ColoredBox(color: LensColors.graphite),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
+                Text(
+                  _title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 6),
                 _line(Icons.calendar_today_outlined, dateLabel),
                 const SizedBox(height: 4),
@@ -294,7 +387,12 @@ class BookConfirmedPage extends StatelessWidget {
         Icon(icon, color: const Color(0xFF8E8B84), size: 14),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5)),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
+          ),
         ),
       ],
     );
@@ -309,11 +407,18 @@ class BookConfirmedPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFFF6A33), width: 1.4),
         boxShadow: [
-          BoxShadow(color: LensColors.primary.withValues(alpha: 0.55), blurRadius: 10),
-          BoxShadow(color: LensColors.primary.withValues(alpha: 0.28), blurRadius: 22, spreadRadius: 1),
+          BoxShadow(
+            color: LensColors.primary.withValues(alpha: 0.55),
+            blurRadius: 10,
+          ),
+          BoxShadow(
+            color: LensColors.primary.withValues(alpha: 0.28),
+            blurRadius: 22,
+            spreadRadius: 1,
+          ),
         ],
       ),
-      child: const Row(
+      child: Row(
         children: [
           _EscrowLockIcon(),
           SizedBox(width: 12),
@@ -321,9 +426,22 @@ class BookConfirmedPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Payment Protected', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(
+                  LensLocalizations.text('Payment Protected'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 SizedBox(height: 3),
-                Text('Funds secured in Lens Escrow.', style: TextStyle(color: Color(0xFFD0CBC3), fontSize: 13)),
+                Text(
+                  LensLocalizations.text('Funds secured in Lens Escrow.'),
+                  style: const TextStyle(
+                    color: Color(0xFFD0CBC3),
+                    fontSize: 13,
+                  ),
+                ),
               ],
             ),
           ),
@@ -340,7 +458,8 @@ class _SuccessMark extends StatefulWidget {
   State<_SuccessMark> createState() => _SuccessMarkState();
 }
 
-class _SuccessMarkState extends State<_SuccessMark> with TickerProviderStateMixin {
+class _SuccessMarkState extends State<_SuccessMark>
+    with TickerProviderStateMixin {
   late final AnimationController _pop;
   late final AnimationController _burst;
   late final AnimationController _glow;
@@ -348,9 +467,18 @@ class _SuccessMarkState extends State<_SuccessMark> with TickerProviderStateMixi
   @override
   void initState() {
     super.initState();
-    _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 650))..forward();
-    _burst = AnimationController(vsync: this, duration: const Duration(milliseconds: 920))..forward();
-    _glow = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..forward();
+    _pop = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    )..forward();
+    _burst = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 920),
+    )..forward();
+    _glow = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..forward();
   }
 
   @override
@@ -367,7 +495,9 @@ class _SuccessMarkState extends State<_SuccessMark> with TickerProviderStateMixi
       animation: Listenable.merge([_pop, _burst, _glow]),
       builder: (context, _) {
         final popT = Curves.easeOutBack.transform(_pop.value.clamp(0.0, 1.0));
-        final glowT = _glow.value < 0.4 ? _glow.value / 0.4 : 1 - ((_glow.value - 0.4) / 0.6) * 0.32;
+        final glowT = _glow.value < 0.4
+            ? _glow.value / 0.4
+            : 1 - ((_glow.value - 0.4) / 0.6) * 0.32;
         return SizedBox(
           height: 196,
           child: Stack(
@@ -385,19 +515,28 @@ class _SuccessMarkState extends State<_SuccessMark> with TickerProviderStateMixi
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: const Color(0xFF14100C),
-                    border: Border.all(color: const Color(0xFFFF7A3D), width: 3.6),
+                    border: Border.all(
+                      color: const Color(0xFFFF7A3D),
+                      width: 3.6,
+                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: LensColors.primary.withValues(alpha: 0.85 * glowT),
+                        color: LensColors.primary.withValues(
+                          alpha: 0.85 * glowT,
+                        ),
                         blurRadius: 10 + 10 * glowT,
                       ),
                       BoxShadow(
-                        color: LensColors.primary.withValues(alpha: 0.45 + 0.25 * glowT),
+                        color: LensColors.primary.withValues(
+                          alpha: 0.45 + 0.25 * glowT,
+                        ),
                         blurRadius: 28 + 18 * glowT,
                         spreadRadius: 2 + 3 * glowT,
                       ),
                       BoxShadow(
-                        color: const Color(0xFFFF8A4C).withValues(alpha: 0.28 + 0.22 * glowT),
+                        color: const Color(
+                          0xFFFF8A4C,
+                        ).withValues(alpha: 0.28 + 0.22 * glowT),
                         blurRadius: 52 + 20 * glowT,
                         spreadRadius: 1,
                       ),
@@ -408,10 +547,16 @@ class _SuccessMarkState extends State<_SuccessMark> with TickerProviderStateMixi
                     children: [
                       Icon(
                         Icons.check_rounded,
-                        color: LensColors.primary.withValues(alpha: 0.45 + 0.25 * glowT),
+                        color: LensColors.primary.withValues(
+                          alpha: 0.45 + 0.25 * glowT,
+                        ),
                         size: 70,
                       ),
-                      const Icon(Icons.check_rounded, color: Color(0xFFFFC4A0), size: 56),
+                      const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFFFFC4A0),
+                        size: 56,
+                      ),
                     ],
                   ),
                 ),
@@ -445,7 +590,9 @@ class _BurstPainter extends CustomPainter {
       final inner = origin + (endInner - origin) * t;
       final outer = origin + 10 + (endOuter - origin - 10) * t;
       dash
-        ..color = LensColors.primary.withValues(alpha: (t * 1.35).clamp(0.0, 1.0))
+        ..color = LensColors.primary.withValues(
+          alpha: (t * 1.35).clamp(0.0, 1.0),
+        )
         ..strokeWidth = long ? 3.3 : 2.3;
       canvas.drawLine(
         center + Offset(math.cos(angle) * inner, math.sin(angle) * inner),
@@ -463,7 +610,8 @@ class _BurstPainter extends CustomPainter {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
-            center: center + Offset(math.cos(angle) * dist, math.sin(angle) * dist),
+            center:
+                center + Offset(math.cos(angle) * dist, math.sin(angle) * dist),
             width: 5.5 * fade + 1,
             height: 2.4,
           ),
@@ -475,7 +623,8 @@ class _BurstPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BurstPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _BurstPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _EscrowLockIcon extends StatelessWidget {
@@ -483,7 +632,11 @@ class _EscrowLockIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(width: 38, height: 40, child: CustomPaint(painter: _EscrowLockPainter()));
+    return const SizedBox(
+      width: 38,
+      height: 40,
+      child: CustomPaint(painter: _EscrowLockPainter()),
+    );
   }
 }
 
@@ -514,7 +667,16 @@ class _EscrowLockPainter extends CustomPainter {
       ..strokeWidth = 1.85
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
-    canvas.drawRRect(RRect.fromLTRBR(w * 0.34, h * 0.46, w * 0.66, h * 0.70, const Radius.circular(2.6)), lock);
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        w * 0.34,
+        h * 0.46,
+        w * 0.66,
+        h * 0.70,
+        const Radius.circular(2.6),
+      ),
+      lock,
+    );
     canvas.drawPath(
       Path()
         ..moveTo(w * 0.40, h * 0.46)

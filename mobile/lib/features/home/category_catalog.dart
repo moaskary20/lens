@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/models/home_data.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_list_page.dart';
 import 'package:lens/features/home/filter_page.dart';
@@ -55,23 +56,20 @@ class CategoryCatalog {
       'ai_and_motion_videos' ||
       'ai_motion_videos' ||
       'ai_videos_motion' ||
-      'ai_videos_and_motion' =>
-        Icons.auto_awesome_motion,
+      'ai_videos_and_motion' => Icons.auto_awesome_motion,
       'voice' ||
       'voive' ||
       'voiceover' ||
       'voice_over' ||
       'vo' ||
-      'vo_voice_over' =>
-        Icons.record_voice_over_rounded,
+      'vo_voice_over' => Icons.record_voice_over_rounded,
       'bloggers' ||
       'blogger' ||
       'influencer' ||
       'influencers' ||
       'bloggers_and_influencers' ||
       'blogers_and_infrance' ||
-      'bloggers_and_infrance' =>
-        Icons.campaign_outlined,
+      'bloggers_and_infrance' => Icons.campaign_outlined,
       _ => null,
     };
     if (mapped != null) {
@@ -129,23 +127,20 @@ class CategoryCatalog {
       'ai_and_motion_videos' ||
       'ai_motion_videos' ||
       'ai_videos_motion' ||
-      'ai_videos_and_motion' =>
-        'ai_motion',
+      'ai_videos_and_motion' => 'ai_motion',
       'voice' ||
       'voive' ||
       'voiceover' ||
       'voice_over' ||
       'vo' ||
-      'vo_voice_over' =>
-        'voice',
+      'vo_voice_over' => 'voice',
       'bloggers' ||
       'blogger' ||
       'influencer' ||
       'influencers' ||
       'bloggers_and_influencers' ||
       'blogers_and_infrance' ||
-      'bloggers_and_infrance' =>
-        'bloggers',
+      'bloggers_and_infrance' => 'bloggers',
       _ => key,
     };
     if (_knownCategoryImages.contains(mapped)) {
@@ -177,22 +172,29 @@ class CategoryCatalog {
       'home' || 'studio' || 'building' => Icons.home_outlined,
       'users' || 'group' || 'groups' || 'ugc' => Icons.groups_2_outlined,
       'restaurant' || 'food' || 'utensils' => Icons.restaurant,
-      'mic' || 'microphone' || 'voice' || 'record_voice_over' =>
-        Icons.record_voice_over_rounded,
+      'mic' ||
+      'microphone' ||
+      'voice' ||
+      'record_voice_over' => Icons.record_voice_over_rounded,
       'sparkles' ||
       'ai' ||
       'display' ||
       'auto_awesome' ||
       'auto_awesome_motion' ||
-      'motion' =>
-        Icons.auto_awesome_motion,
-      'campaign' || 'megaphone' || 'influencer' || 'blogger' =>
-        Icons.campaign_outlined,
+      'motion' => Icons.auto_awesome_motion,
+      'campaign' ||
+      'megaphone' ||
+      'influencer' ||
+      'blogger' => Icons.campaign_outlined,
       _ => null,
     };
   }
 
-  static void open(BuildContext context, {required HomeData home, required HomeCategoryEntry category}) {
+  static void open(
+    BuildContext context, {
+    required HomeData home,
+    required HomeCategoryEntry category,
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CategoryListPage(
@@ -264,9 +266,7 @@ class CategoryImageCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected
-                ? const Color(0xB3FF8A50)
-                : const Color(0xFF2A2D34),
+            color: selected ? const Color(0xB3FF8A50) : const Color(0xFF2A2D34),
             width: selected ? 1.5 : 1,
           ),
           boxShadow: selected
@@ -293,9 +293,8 @@ class CategoryImageCard extends StatelessWidget {
                   errorBuilder: (_, __, ___) => Image.network(
                     fallbackUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const ColoredBox(
-                      color: Color(0xFF141518),
-                    ),
+                    errorBuilder: (_, __, ___) =>
+                        const ColoredBox(color: Color(0xFF141518)),
                   ),
                 ),
               ),
@@ -304,10 +303,7 @@ class CategoryImageCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      Color(0x2607080B),
-                      Color(0xE007080B),
-                    ],
+                    colors: [Color(0x2607080B), Color(0xE007080B)],
                   ),
                 ),
               ),
@@ -321,7 +317,7 @@ class CategoryImageCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        label,
+                        LensLocalizations.text(label),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -344,11 +340,7 @@ class CategoryImageCard extends StatelessWidget {
 }
 
 class CategoryTile extends StatelessWidget {
-  const CategoryTile({
-    super.key,
-    required this.category,
-    required this.onTap,
-  });
+  const CategoryTile({super.key, required this.category, required this.onTap});
 
   final HomeCategoryEntry category;
   final VoidCallback onTap;
@@ -373,7 +365,7 @@ class CategoryTile extends StatelessWidget {
               Icon(category.icon, color: LensColors.primary, size: 23),
               const SizedBox(height: 2),
               Text(
-                category.label,
+                LensLocalizations.text(category.label),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,

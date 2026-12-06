@@ -67,7 +67,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       }
       setState(() {
         _sent = true;
-        _info = payload['message']?.toString() ??
+        _info =
+            payload['message']?.toString() ??
             'If that email is registered, a reset code is on its way.';
         final debug = payload['debug_code']?.toString();
         if (debug != null && debug.isNotEmpty) {
@@ -160,11 +161,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   IconButton(
                     tooltip: 'Back',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 32,
+                    ),
                   ),
                   const Expanded(child: Center(child: BrandHeader(height: 36))),
                   const SupportHeaderButton(reserveSpace: true),
@@ -177,14 +183,23 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 children: [
                   const Text(
                     'Reset password',
-                    style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, height: 1.1),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _sent
                         ? 'Enter the code we emailed you, then choose a new password.'
                         : 'We will email a 6-digit code so you can set a new password.',
-                    style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 14.5, height: 1.4),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14.5,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   _field(
@@ -213,9 +228,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       Icons.lock_outline_rounded,
                       secret: _hidePassword,
                       suffix: IconButton(
-                        onPressed: () => setState(() => _hidePassword = !_hidePassword),
+                        onPressed: () =>
+                            setState(() => _hidePassword = !_hidePassword),
                         icon: Icon(
-                          _hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          _hidePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
                           color: const Color(0xFF8E8B84),
                         ),
                       ),
@@ -230,11 +248,25 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   ],
                   if (_info != null) ...[
                     const SizedBox(height: 14),
-                    Text(_info!, style: const TextStyle(color: Color(0xFF4ADE80), fontSize: 13.5, height: 1.35)),
+                    Text(
+                      _info!,
+                      style: const TextStyle(
+                        color: Color(0xFF4ADE80),
+                        fontSize: 13.5,
+                        height: 1.35,
+                      ),
+                    ),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 14),
-                    Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontSize: 13.5, height: 1.35)),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: Color(0xFFFF6B6B),
+                        fontSize: 13.5,
+                        height: 1.35,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 22),
                   SizedBox(
@@ -245,7 +277,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       style: FilledButton.styleFrom(
                         backgroundColor: LensColors.primary,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor: LensColors.primary.withValues(alpha: 0.5),
+                        disabledBackgroundColor: LensColors.primary.withValues(
+                          alpha: 0.5,
+                        ),
                         elevation: 0,
                         shape: const StadiumBorder(),
                       ),
@@ -253,11 +287,17 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
                           : Text(
                               _sent ? 'Update password' : 'Send reset code',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                     ),
                   ),
@@ -267,7 +307,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       onPressed: _busy ? null : _sendCode,
                       child: const Text(
                         'Resend code',
-                        style: TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          color: Color(0xFF8E8B84),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -299,12 +342,18 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       style: const TextStyle(color: Colors.white, fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w500),
+        hintStyle: const TextStyle(
+          color: Color(0xFF8E8B84),
+          fontWeight: FontWeight.w500,
+        ),
         prefixIcon: Icon(icon, color: const Color(0xFF8E8B84)),
         suffixIcon: suffix,
         filled: true,
         fillColor: const Color(0xE6121214),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 18,
+        ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(99),
           borderSide: const BorderSide(color: Color(0xFF2A2A2E)),

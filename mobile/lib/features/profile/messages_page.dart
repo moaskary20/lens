@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -79,9 +80,11 @@ class _MessagesPageState extends State<MessagesPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            SessionStore.instance.isVendor
-                ? 'This project has no client yet.'
-                : 'This project has no vendor yet.',
+            LensLocalizations.text(
+              SessionStore.instance.isVendor
+                  ? 'This project has no client yet.'
+                  : 'This project has no vendor yet.',
+            ),
           ),
         ),
       );
@@ -118,8 +121,8 @@ class _MessagesPageState extends State<MessagesPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
-            'Tap a project to open its in-app chat.',
+          Text(
+            LensLocalizations.text('Tap a project to open its in-app chat.'),
             style: TextStyle(color: Color(0xFF8E8B84)),
           ),
           const SizedBox(height: 16),
@@ -131,9 +134,11 @@ class _MessagesPageState extends State<MessagesPage> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 40),
               child: Text(
-                SessionStore.instance.isVendor
-                    ? 'No current projects yet. Incoming bookings will appear here.'
-                    : 'No current projects yet. Book a creator first.',
+                LensLocalizations.text(
+                  SessionStore.instance.isVendor
+                      ? 'No current projects yet. Incoming bookings will appear here.'
+                      : 'No current projects yet. Book a creator first.',
+                ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Color(0xFF8E8B84)),
               ),
@@ -173,9 +178,11 @@ class _MessagesPageState extends State<MessagesPage> {
                       const SizedBox(height: 4),
                       Text(
                         item.vendor?.displayName ??
-                            (SessionStore.instance.isVendor
-                                ? 'Client'
-                                : 'Creator'),
+                            LensLocalizations.text(
+                              SessionStore.instance.isVendor
+                                  ? 'Client'
+                                  : 'Creator',
+                            ),
                         style: const TextStyle(
                           color: Color(0xFF8E8B84),
                           fontSize: 13,
@@ -193,7 +200,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   ),
                 ),
                 Text(
-                  item.status,
+                  LensLocalizations.text(item.status),
                   style: const TextStyle(
                     color: Color(0xFF7DCEA0),
                     fontWeight: FontWeight.w700,

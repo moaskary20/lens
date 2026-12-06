@@ -10,6 +10,7 @@ import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/app_password.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/egypt_phone.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/auth/register_catalog.dart';
@@ -1187,8 +1188,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (project.title.text.trim().isEmpty) {
         continue;
       }
-      final cover = project.coverFile;
-      if (cover != null) {
+      final coverIndex = project.coverFileIndex;
+      if (coverIndex != null &&
+          coverIndex >= 0 &&
+          coverIndex < project.files.length &&
+          _isImageFile(project.files[coverIndex])) {
+        final cover = project.files[coverIndex];
         final bytes = await cover.readAsBytes();
         if (bytes.isNotEmpty) {
           final name = cover.name.trim();
@@ -1212,15 +1217,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           );
         }
       }
-      for (var order = 0; order < project.files.length; order++) {
-        final file = project.files[order];
+      var fileOrder = 0;
+      for (var index = 0; index < project.files.length; index++) {
+        if (index == coverIndex) {
+          continue;
+        }
+        final file = project.files[index];
         files.add(
           http.MultipartFile.fromBytes(
-            'projects[$payloadIndex][files][$order]',
+            'projects[$payloadIndex][files][$fileOrder]',
             await file.readAsBytes(),
             filename: file.name,
           ),
         );
+        fileOrder += 1;
       }
       payloadIndex += 1;
     }
@@ -1262,7 +1272,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           action: TextButton(
             onPressed: _busy ? null : _continue,
             child: Text(
-              _busy ? 'Saving' : 'Save',
+              LensLocalizations.text(_busy ? 'Saving' : 'Save'),
               style: const TextStyle(
                 color: LensColors.primary,
                 fontWeight: FontWeight.w800,
@@ -1291,7 +1301,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 unselectedLabelColor: const Color(0xFF8E8B84),
                 indicatorColor: LensColors.primary,
                 dividerColor: const Color(0xFF2A2A2E),
-                tabs: [for (final title in editTitles) Tab(text: title)],
+                tabs: [
+                  for (final title in editTitles)
+                    Tab(text: LensLocalizations.text(title)),
+                ],
               ),
               if (_loading)
                 const LinearProgressIndicator(
@@ -1335,8 +1348,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text(
-                            'Save changes',
+                        : Text(
+                            LensLocalizations.text('Save changes'),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -1405,7 +1418,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          title,
+          LensLocalizations.text(title),
           style: const TextStyle(
             color: Color(0xFFB0ABA3),
             fontWeight: FontWeight.w700,
@@ -1421,7 +1434,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         const SizedBox(height: 8),
         RegisterField(
           controller: followers,
-          hint: 'Followers *',
+          hint: 'Number of followers *',
           icon: Icons.groups_outlined,
           keyboard: TextInputType.number,
           digitsOnly: true,
@@ -1490,8 +1503,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           ),
         ],
         const SizedBox(height: 18),
-        const Text(
-          'Vendor type *',
+        Text(
+          LensLocalizations.text('Vendor type *'),
           style: TextStyle(
             color: Color(0xFFB0ABA3),
             fontWeight: FontWeight.w600,
@@ -1517,34 +1530,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             _pricingModelId = models.length == 1 ? models.first.id : null;
           }),
         ),
-        const SizedBox(height: 18),
-        const Text(
-          'Instagram *',
-          style: TextStyle(
-            color: Color(0xFFB0ABA3),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Used for admin review only — not shown on your public vendor profile.',
-          style: TextStyle(
-            color: Color(0xFF8E8B84),
-            fontSize: 13,
-            height: 1.35,
-          ),
-        ),
-        const SizedBox(height: 10),
-        RegisterField(
-          controller: _instagram,
-          hint: 'Instagram link *',
-          icon: Icons.camera_alt_outlined,
-          keyboard: TextInputType.url,
-        ),
-        if (_followersOnlyType) ...[
+        if (!_followersOnlyType) ...[
           const SizedBox(height: 18),
-          const Text(
-            'Social reach *',
+          Text(
+            LensLocalizations.text('Instagram *'),
             style: TextStyle(
               color: Color(0xFFB0ABA3),
               fontWeight: FontWeight.w700,
@@ -1552,7 +1541,33 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Add Instagram followers plus TikTok and Facebook links with counts.',
+            'Used for admin review only — not shown on your public vendor profile.',
+            style: TextStyle(
+              color: Color(0xFF8E8B84),
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 10),
+          RegisterField(
+            controller: _instagram,
+            hint: 'Instagram link *',
+            icon: Icons.camera_alt_outlined,
+            keyboard: TextInputType.url,
+          ),
+        ],
+        if (_followersOnlyType) ...[
+          const SizedBox(height: 18),
+          Text(
+            LensLocalizations.text('Social reach *'),
+            style: TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Add Instagram followers and link, plus TikTok and Facebook links with counts.',
             style: TextStyle(
               color: Color(0xFF8E8B84),
               fontSize: 13,
@@ -1562,8 +1577,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           const SizedBox(height: 12),
           RegisterField(
             controller: _instagramFollowers,
-            hint: 'Instagram followers *',
+            hint: 'Number of Instagram followers *',
             keyboard: TextInputType.number,
+          ),
+          const SizedBox(height: 14),
+          RegisterField(
+            controller: _instagram,
+            hint: 'Instagram link *',
+            icon: Icons.camera_alt_outlined,
+            keyboard: TextInputType.url,
           ),
           const SizedBox(height: 14),
           _socialAccount(
@@ -1698,7 +1720,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       children: [
         for (final field in _spec.fields) ...[
           Text(
-            '${field.label} *',
+            LensLocalizations.text('${field.label} *'),
             style: const TextStyle(
               color: Color(0xFFB0ABA3),
               fontWeight: FontWeight.w600,
@@ -1827,19 +1849,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             ),
           ],
           const SizedBox(height: 12),
-          _imageField(
-            label: 'Photo cover',
-            hint: 'Shown as the project cover on your vendor profile.',
-            icon: Icons.image_outlined,
-            file: project.coverFile,
-            url: project.coverUrl,
-            onPick: (file) => setState(() {
-              project.coverFile = file;
-              project.coverId = null;
-              project.coverUrl = null;
-            }),
-            height: 140,
-          ),
           if (project.type == 'video') ...[
             const SizedBox(height: 12),
             _mediaButton(
@@ -1892,6 +1901,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   _fileChip(project, fileIndex),
               ],
             ),
+          ],
+          if (_hasProjectCoverChoices(project)) ...[
+            const SizedBox(height: 12),
+            _projectCoverChoices(project),
           ],
           const SizedBox(height: 8),
           SwitchListTile.adaptive(
@@ -1949,7 +1962,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         else ...[
           for (final field in selected.fields) ...[
             Text(
-              field.label,
+              LensLocalizations.text(field.label),
               style: const TextStyle(
                 color: Color(0xFFB0ABA3),
                 fontWeight: FontWeight.w600,
@@ -1971,6 +1984,75 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     );
   }
 
+  bool _hasProjectCoverChoices(_ProjectDraft project) {
+    return project.existing.any((file) => file.kind == 'image') ||
+        project.files.any(_isImageFile);
+  }
+
+  Widget _projectCoverChoices(_ProjectDraft project) {
+    final existingPhotos = project.existing
+        .where((file) => file.kind == 'image')
+        .toList();
+    final newPhotoIndexes = [
+      for (var index = 0; index < project.files.length; index++)
+        if (_isImageFile(project.files[index])) index,
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Choose a gallery photo as Photo cover',
+          style: TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final file in existingPhotos)
+              ChoiceChip(
+                label: Text(file.name),
+                selected:
+                    project.coverFileIndex == null &&
+                    project.coverId == file.id,
+                onSelected: (_) => setState(() {
+                  project.coverId = file.id;
+                  project.coverFileIndex = null;
+                }),
+              ),
+            for (final index in newPhotoIndexes)
+              ChoiceChip(
+                label: Text(project.files[index].name),
+                selected:
+                    project.coverId == null && project.coverFileIndex == index,
+                onSelected: (_) => setState(() {
+                  project.coverId = null;
+                  project.coverFileIndex = index;
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  bool _isImageFile(XFile file) {
+    if (file.mimeType?.startsWith('image/') == true) {
+      return true;
+    }
+
+    final name = file.name.toLowerCase();
+    return name.endsWith('.jpg') ||
+        name.endsWith('.jpeg') ||
+        name.endsWith('.png') ||
+        name.endsWith('.webp') ||
+        name.endsWith('.heic');
+  }
+
   Widget _mediaButton({
     required String label,
     required IconData icon,
@@ -1979,7 +2061,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon),
-      label: Text(label),
+      label: Text(LensLocalizations.text(label)),
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
         side: const BorderSide(color: Color(0xFF2E2A26)),
@@ -1992,7 +2074,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   Widget _fileChip(_ProjectDraft project, int index) {
     return GestureDetector(
-      onTap: () => setState(() => project.files.removeAt(index)),
+      onTap: () => _removeProjectFile(project, index),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -2043,6 +2125,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       onTap: () => setState(() {
         project.existing.removeAt(index);
         project.ids.remove(file.id);
+        if (project.coverId == file.id) {
+          project.coverId = null;
+          project.coverFileIndex = null;
+          _selectFirstProjectCover(project);
+        }
       }),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -2055,7 +2142,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              switch (project.type) {
+              switch (file.kind) {
                 'video' => Icons.videocam_outlined,
                 'audio' => Icons.mic_none_rounded,
                 _ => Icons.image_outlined,
@@ -2093,7 +2180,39 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (picked.isEmpty) {
       return;
     }
-    setState(() => project.files.addAll(picked));
+    setState(() {
+      project.files.addAll(picked);
+      if (project.coverId == null && project.coverFileIndex == null) {
+        _selectFirstProjectCover(project);
+      }
+    });
+  }
+
+  void _removeProjectFile(_ProjectDraft project, int index) {
+    setState(() {
+      project.files.removeAt(index);
+      final coverIndex = project.coverFileIndex;
+      if (coverIndex == index) {
+        project.coverFileIndex = null;
+        _selectFirstProjectCover(project);
+      } else if (coverIndex != null && coverIndex > index) {
+        project.coverFileIndex = coverIndex - 1;
+      }
+    });
+  }
+
+  void _selectFirstProjectCover(_ProjectDraft project) {
+    final existingImage = project.existing.where(
+      (file) => file.kind == 'image',
+    );
+    if (existingImage.isNotEmpty) {
+      project.coverId = existingImage.first.id;
+      return;
+    }
+
+    final imageIndex = project.files.indexWhere(_isImageFile);
+    project.coverId = null;
+    project.coverFileIndex = imageIndex >= 0 ? imageIndex : null;
   }
 
   Future<void> _pickVideo(_ProjectDraft project) async {
@@ -2539,9 +2658,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Payout method *',
-          style: TextStyle(
+        Text(
+          LensLocalizations.text('Payout method *'),
+          style: const TextStyle(
             color: Color(0xFFB0ABA3),
             fontWeight: FontWeight.w600,
           ),
@@ -2840,7 +2959,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          LensLocalizations.text(label),
           style: const TextStyle(
             color: Color(0xFFB0ABA3),
             fontWeight: FontWeight.w600,
@@ -3042,10 +3161,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 }
 
 class _ExistingFile {
-  const _ExistingFile({required this.id, required this.name});
+  const _ExistingFile({
+    required this.id,
+    required this.name,
+    required this.kind,
+  });
 
   final int id;
   final String name;
+  final String kind;
 }
 
 class _TimeWindow {
@@ -3127,8 +3251,7 @@ class _ProjectDraft {
       }
       ..featured = json['is_featured'] == true
       ..location = json['location']?.toString()
-      ..coverId = (coverId ?? 0) > 0 ? coverId : null
-      ..coverUrl = json['cover_url']?.toString();
+      ..coverId = (coverId ?? 0) > 0 ? coverId : null;
     draft.title.text = json['title']?.toString() ?? '';
     draft.url.text = json['external_url']?.toString() ?? '';
     if ((draft.location ?? '').trim().isEmpty) {
@@ -3145,12 +3268,30 @@ class _ProjectDraft {
           final id = map['id'] is int
               ? map['id'] as int
               : int.tryParse('${map['id']}') ?? 0;
-          return _ExistingFile(id: id, name: map['name']?.toString() ?? 'File');
+          final fallbackKind = switch (rawType) {
+            'video' => 'video',
+            'audio' => 'audio',
+            _ => 'image',
+          };
+          return _ExistingFile(
+            id: id,
+            name: map['name']?.toString() ?? 'File',
+            kind:
+                map['kind']?.toString() ??
+                map['type']?.toString() ??
+                fallbackKind,
+          );
         })
-        .where((item) => item.id > 0 && item.id != draft.coverId)
+        .where((item) => item.id > 0)
         .toList();
     if (draft.coverId != null && !draft.ids.contains(draft.coverId)) {
       draft.ids = [draft.coverId!, ...draft.ids];
+    }
+    if (draft.coverId == null) {
+      final firstImage = draft.existing.where((file) => file.kind == 'image');
+      if (firstImage.isNotEmpty) {
+        draft.coverId = firstImage.first.id;
+      }
     }
     return draft;
   }
@@ -3158,9 +3299,8 @@ class _ProjectDraft {
   final title = TextEditingController();
   final url = TextEditingController();
   final files = <XFile>[];
-  XFile? coverFile;
   int? coverId;
-  String? coverUrl;
+  int? coverFileIndex;
   String? location;
   List<int> ids = [];
   List<_ExistingFile> existing = [];

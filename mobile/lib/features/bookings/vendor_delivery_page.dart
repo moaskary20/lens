@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 
 class VendorDeliveryPage extends StatefulWidget {
   const VendorDeliveryPage({
@@ -37,7 +38,11 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
           .toList();
       if (tooLarge.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Each file must be 50 MB or smaller.')),
+          SnackBar(
+            content: Text(
+              LensLocalizations.text('Each file must be 50 MB or smaller.'),
+            ),
+          ),
         );
         return;
       }
@@ -54,7 +59,11 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open the file picker.')),
+          SnackBar(
+            content: Text(
+              LensLocalizations.text('Could not open the file picker.'),
+            ),
+          ),
         );
       }
     }
@@ -100,7 +109,10 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result['message']?.toString() ?? 'Files delivered to your client.',
+            LensLocalizations.text(
+              result['message']?.toString() ??
+                  'Files delivered to your client.',
+            ),
           ),
         ),
       );
@@ -110,7 +122,11 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
         setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(error.toString().replaceFirst('ApiException: ', '')),
+            content: Text(
+              LensLocalizations.text(
+                error.toString().replaceFirst('ApiException: ', ''),
+              ),
+            ),
           ),
         );
       }
@@ -124,7 +140,7 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
       appBar: AppBar(
         backgroundColor: LensColors.charcoal,
         foregroundColor: LensColors.cream,
-        title: const Text('Project delivery'),
+        title: Text(LensLocalizations.text('Project delivery')),
       ),
       body: SafeArea(
         child: Column(
@@ -144,8 +160,10 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
-                    'Upload the finished project files. Your client will be notified when the delivery is ready.',
+                  Text(
+                    LensLocalizations.text(
+                      'Upload the finished project files. Your client will be notified when the delivery is ready.',
+                    ),
                     style: TextStyle(color: LensColors.slate, height: 1.45),
                   ),
                 ],
@@ -157,7 +175,9 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _pickFiles,
                         icon: const Icon(Icons.add_rounded),
-                        label: const Text('Choose project files'),
+                        label: Text(
+                          LensLocalizations.text('Choose project files'),
+                        ),
                       ),
                     )
                   : ListView.separated(
@@ -209,7 +229,7 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Remove file',
+                                tooltip: LensLocalizations.text('Remove file'),
                                 onPressed: _busy
                                     ? null
                                     : () => setState(
@@ -234,7 +254,7 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                     child: OutlinedButton.icon(
                       onPressed: _busy ? null : _pickFiles,
                       icon: const Icon(Icons.attach_file_rounded),
-                      label: const Text('Add files'),
+                      label: Text(LensLocalizations.text('Add files')),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -251,7 +271,9 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                               ),
                             )
                           : const Icon(Icons.cloud_upload_outlined),
-                      label: Text(_busy ? 'Uploading' : 'Deliver'),
+                      label: Text(
+                        LensLocalizations.text(_busy ? 'Uploading' : 'Deliver'),
+                      ),
                     ),
                   ),
                 ],

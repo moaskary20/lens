@@ -7,6 +7,10 @@ class LensTheme {
 
   /// Font used by the side menu — applied across the whole app.
   static const String fontFamily = 'Roboto';
+  static const String arabicFontFamily = 'Tajawal';
+
+  static String fontFamilyForLocale(String? locale) =>
+      locale == 'ar' ? arabicFontFamily : fontFamily;
 
   static const overlay = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -18,6 +22,7 @@ class LensTheme {
   );
 
   static TextStyle text({
+    String? fontFamily,
     Color? color,
     double? fontSize,
     FontWeight? fontWeight,
@@ -26,7 +31,7 @@ class LensTheme {
     TextDecoration? decoration,
   }) {
     return TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: fontFamily ?? LensTheme.fontFamily,
       color: color,
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -36,7 +41,8 @@ class LensTheme {
     );
   }
 
-  static ThemeData dark() {
+  static ThemeData dark({String? locale}) {
+    final activeFontFamily = fontFamilyForLocale(locale);
     const scheme = ColorScheme.dark(
       primary: LensColors.primary,
       onPrimary: LensColors.cream,
@@ -46,9 +52,11 @@ class LensTheme {
       onSurface: LensColors.cream,
     );
 
-    final base = Typography.material2021(platform: TargetPlatform.android).white;
+    final base = Typography.material2021(
+      platform: TargetPlatform.android,
+    ).white;
     final textTheme = base.apply(
-      fontFamily: fontFamily,
+      fontFamily: activeFontFamily,
       bodyColor: LensColors.cream,
       displayColor: LensColors.cream,
     );
@@ -60,7 +68,7 @@ class LensTheme {
       scaffoldBackgroundColor: LensColors.charcoal,
       canvasColor: LensColors.charcoal,
       cardColor: LensColors.dark,
-      fontFamily: fontFamily,
+      fontFamily: activeFontFamily,
       typography: Typography.material2021(platform: TargetPlatform.android),
       textTheme: textTheme,
       primaryTextTheme: textTheme,
@@ -71,6 +79,7 @@ class LensTheme {
         centerTitle: false,
         systemOverlayStyle: overlay,
         titleTextStyle: text(
+          fontFamily: activeFontFamily,
           color: LensColors.cream,
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -85,11 +94,16 @@ class LensTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: LensColors.charcoal,
         titleTextStyle: text(
+          fontFamily: activeFontFamily,
           color: LensColors.cream,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
-        contentTextStyle: text(color: LensColors.cream, fontSize: 14),
+        contentTextStyle: text(
+          fontFamily: activeFontFamily,
+          color: LensColors.cream,
+          fontSize: 14,
+        ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: LensColors.charcoal,
@@ -97,33 +111,61 @@ class LensTheme {
       ),
       listTileTheme: ListTileThemeData(
         titleTextStyle: text(
+          fontFamily: activeFontFamily,
           color: LensColors.cream,
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
-        subtitleTextStyle: text(color: const Color(0xFF8E8B84), fontSize: 12),
+        subtitleTextStyle: text(
+          fontFamily: activeFontFamily,
+          color: const Color(0xFF8E8B84),
+          fontSize: 12,
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        hintStyle: text(color: const Color(0xFF8E8B84), fontSize: 15, fontWeight: FontWeight.w500),
-        labelStyle: text(color: LensColors.cream, fontSize: 14),
+        hintStyle: text(
+          fontFamily: activeFontFamily,
+          color: const Color(0xFF8E8B84),
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
+        labelStyle: text(
+          fontFamily: activeFontFamily,
+          color: LensColors.cream,
+          fontSize: 14,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: LensColors.primary,
           foregroundColor: LensColors.cream,
           minimumSize: const Size.fromHeight(48),
-          textStyle: text(fontSize: 15, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: text(
+            fontFamily: activeFontFamily,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          textStyle: text(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: text(
+            fontFamily: activeFontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          textStyle: text(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: text(
+            fontFamily: activeFontFamily,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );

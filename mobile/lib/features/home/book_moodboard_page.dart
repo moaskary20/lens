@@ -21,7 +21,8 @@ class BookMoodboardPage extends StatefulWidget {
   State<BookMoodboardPage> createState() => _BookMoodboardPageState();
 }
 
-class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProviderStateMixin {
+class _BookMoodboardPageState extends State<BookMoodboardPage>
+    with TickerProviderStateMixin {
   late final TextEditingController _brief;
   late BookMoodboard? _board;
   bool _generating = false;
@@ -35,8 +36,14 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
     super.initState();
     _brief = TextEditingController(text: draft.brief);
     _board = draft.moodboard?.copy();
-    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
-    _reveal = AnimationController(vsync: this, duration: const Duration(milliseconds: 720));
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat(reverse: true);
+    _reveal = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 720),
+    );
     if (_board != null) {
       _reveal.value = 1;
     }
@@ -51,10 +58,14 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
   }
 
   Future<void> _generate() async {
-    final brief = _brief.text.trim().isEmpty ? draft.brief.trim() : _brief.text.trim();
+    final brief = _brief.text.trim().isEmpty
+        ? draft.brief.trim()
+        : _brief.text.trim();
     if (brief.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add a short direction or project brief first.')),
+        const SnackBar(
+          content: Text('Add a short direction or project brief first.'),
+        ),
       );
       return;
     }
@@ -66,9 +77,14 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
       if (LensConfig.useNetwork) {
         final bookingId = draft.bookingId;
         final payload = bookingId != null && bookingId > 0
-            ? await ApiClient().postJson('/bookings/$bookingId/moodboard', {'brief': brief})
+            ? await ApiClient().postJson('/bookings/$bookingId/moodboard', {
+                'brief': brief,
+              })
             : await ApiClient().postJson('/search/moodboard', {'brief': brief});
-        next = BookMoodboard.fromApi(payload, images: List<String>.from(existingImages));
+        next = BookMoodboard.fromApi(
+          payload,
+          images: List<String>.from(existingImages),
+        );
       } else {
         await Future<void>.delayed(const Duration(milliseconds: 780));
         next = BookMoodboard.fromTemplate(brief);
@@ -106,9 +122,7 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
         ..forward();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            error.toString().replaceFirst('ApiException: ', ''),
-          ),
+          content: Text(error.toString().replaceFirst('ApiException: ', '')),
         ),
       );
     }
@@ -120,7 +134,8 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
       if (picked.isEmpty || !mounted) {
         return;
       }
-      final board = _board ??
+      final board =
+          _board ??
           BookMoodboard(
             title: 'Uploaded moodboard',
             style: '',
@@ -174,7 +189,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
     final board = _board;
     if (board == null || (!board.hasDirection && !board.hasImages)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Generate a direction or upload images first.')),
+        const SnackBar(
+          content: Text('Generate a direction or upload images first.'),
+        ),
       );
       return;
     }
@@ -204,12 +221,21 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 children: [
                   const Text(
                     'Lens AI Moodboard',
-                    style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.08),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      height: 1.08,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   const Text(
                     'Optional — lock the look, palette, and shot direction before you confirm.',
-                    style: TextStyle(color: Color(0xFF8E8B84), fontSize: 14, height: 1.35),
+                    style: TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14,
+                      height: 1.35,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   _heroRail(),
@@ -224,10 +250,21 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                   if (board != null && !_generating) ...[
                     const SizedBox(height: 18),
                     FadeTransition(
-                      opacity: CurvedAnimation(parent: _reveal, curve: Curves.easeOut),
+                      opacity: CurvedAnimation(
+                        parent: _reveal,
+                        curve: Curves.easeOut,
+                      ),
                       child: SlideTransition(
-                        position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero)
-                            .animate(CurvedAnimation(parent: _reveal, curve: Curves.easeOutCubic)),
+                        position:
+                            Tween<Offset>(
+                              begin: const Offset(0, 0.04),
+                              end: Offset.zero,
+                            ).animate(
+                              CurvedAnimation(
+                                parent: _reveal,
+                                curve: Curves.easeOutCubic,
+                              ),
+                            ),
                         child: _preview(board),
                       ),
                     ),
@@ -235,7 +272,11 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 ],
               ),
             ),
-            _footer(attached: attached, canAttach: board != null && (board.hasDirection || board.hasImages)),
+            _footer(
+              attached: attached,
+              canAttach:
+                  board != null && (board.hasDirection || board.hasImages),
+            ),
           ],
         ),
       ),
@@ -246,11 +287,16 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
             tooltip: 'Back',
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: LensColors.cream,
+              size: 32,
+            ),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
           const SupportHeaderButton(reserveSpace: true),
@@ -273,7 +319,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
               end: Alignment.bottomRight,
               colors: [Color(0xFF1C100C), Color(0xFF0D0D0F), Color(0xFF18120E)],
             ),
-            border: Border.all(color: Color.fromRGBO(255, 90, 31, 0.35 + glow * 0.4)),
+            border: Border.all(
+              color: Color.fromRGBO(255, 90, 31, 0.35 + glow * 0.4),
+            ),
             boxShadow: [
               BoxShadow(
                 color: LensColors.primary.withValues(alpha: glow * 0.55),
@@ -298,7 +346,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          LensColors.primary.withValues(alpha: 0.35 + glow * 0.25),
+                          LensColors.primary.withValues(
+                            alpha: 0.35 + glow * 0.25,
+                          ),
                           Colors.transparent,
                         ],
                       ),
@@ -307,7 +357,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 ),
               ),
               Positioned.fill(
-                child: CustomPaint(painter: _MoodGridPainter(progress: _pulse.value)),
+                child: CustomPaint(
+                  painter: _MoodGridPainter(progress: _pulse.value),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -321,7 +373,11 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: const Color(0x55FF5A1F)),
                       ),
-                      child: const Icon(Icons.auto_awesome, color: LensColors.primary, size: 22),
+                      child: const Icon(
+                        Icons.auto_awesome,
+                        color: LensColors.primary,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
@@ -331,12 +387,20 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                         children: [
                           Text(
                             'Visual direction for the shoot',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Generate a palette, mood, and shot list — or upload your own boards.',
-                            style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5, height: 1.35),
+                            style: TextStyle(
+                              color: Color(0xFFB0ABA3),
+                              fontSize: 12.5,
+                              height: 1.35,
+                            ),
                           ),
                         ],
                       ),
@@ -355,16 +419,30 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Direction brief', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+        const Text(
+          'Direction brief',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 13.5,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: _brief,
           maxLines: 3,
-          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.35),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            height: 1.35,
+          ),
           cursorColor: LensColors.primary,
           decoration: InputDecoration(
             hintText: 'Warm daylight portraits, soft motion, cream wardrobe…',
-            hintStyle: const TextStyle(color: Color(0xFF6B6B70), fontSize: 13.5),
+            hintStyle: const TextStyle(
+              color: Color(0xFF6B6B70),
+              fontSize: 13.5,
+            ),
             filled: true,
             fillColor: const Color(0xFF141416),
             contentPadding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
@@ -392,7 +470,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
             onPressed: _generating ? null : _generate,
             icon: const Icon(Icons.auto_awesome, size: 18),
             label: Text(
-              _board?.hasDirection == true ? 'Regenerate with Lens AI' : 'Generate with Lens AI',
+              _board?.hasDirection == true
+                  ? 'Regenerate with Lens AI'
+                  : 'Generate with Lens AI',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
             style: FilledButton.styleFrom(
@@ -411,7 +491,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
           child: OutlinedButton.icon(
             onPressed: _generating ? null : _upload,
             icon: const Icon(Icons.photo_library_outlined, size: 18),
-            label: const Text('Upload moodboard images', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+            label: const Text(
+              'Upload moodboard images',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white,
               side: const BorderSide(color: Color(0xFF3A3A3E), width: 1.2),
@@ -432,7 +515,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
           decoration: BoxDecoration(
             color: const Color(0xFF161412),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Color.fromRGBO(255, 90, 31, 0.25 + _pulse.value * 0.35)),
+            border: Border.all(
+              color: Color.fromRGBO(255, 90, 31, 0.25 + _pulse.value * 0.35),
+            ),
           ),
           child: Row(
             children: [
@@ -441,14 +526,20 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.2,
-                  color: LensColors.primary.withValues(alpha: 0.7 + _pulse.value * 0.3),
+                  color: LensColors.primary.withValues(
+                    alpha: 0.7 + _pulse.value * 0.3,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
                   'Composing palette, mood, and shot list…',
-                  style: TextStyle(color: Color(0xFFD0CBC3), fontWeight: FontWeight.w600, fontSize: 13),
+                  style: TextStyle(
+                    color: Color(0xFFD0CBC3),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],
@@ -482,12 +573,19 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                   Expanded(
                     child: Text(
                       board.title.isEmpty ? 'Moodboard' : board.title,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                   if (board.mood.isNotEmpty)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF24140E),
                         borderRadius: BorderRadius.circular(20),
@@ -495,24 +593,56 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                       ),
                       child: Text(
                         board.mood.split(',').first.trim(),
-                        style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 11.5),
+                        style: const TextStyle(
+                          color: LensColors.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                        ),
                       ),
                     ),
                 ],
               ),
               if (board.style.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(board.style, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, height: 1.4)),
+                Text(
+                  board.style,
+                  style: const TextStyle(
+                    color: Color(0xFFB0ABA3),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
               ],
               if (board.visualDirection.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                const Text('Visual direction', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Visual direction',
+                  style: TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(board.visualDirection, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13.5, height: 1.4)),
+                Text(
+                  board.visualDirection,
+                  style: const TextStyle(
+                    color: Color(0xFFD0CBC3),
+                    fontSize: 13.5,
+                    height: 1.4,
+                  ),
+                ),
               ],
               if (board.shotList.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                const Text('Shot list', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12, fontWeight: FontWeight.w600)),
+                const Text(
+                  'Shot list',
+                  style: TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -520,7 +650,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                   children: [
                     for (var i = 0; i < board.shotList.length; i++)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1A1B1F),
                           borderRadius: BorderRadius.circular(12),
@@ -528,7 +661,11 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                         ),
                         child: Text(
                           '${i + 1}. ${board.shotList[i]}',
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                   ],
@@ -538,10 +675,20 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Icon(Icons.music_note_rounded, color: Color(0xFF8E8B84), size: 16),
+                    const Icon(
+                      Icons.music_note_rounded,
+                      color: Color(0xFF8E8B84),
+                      size: 16,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(board.musicTone, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5)),
+                      child: Text(
+                        board.musicTone,
+                        style: const TextStyle(
+                          color: Color(0xFFB0ABA3),
+                          fontSize: 12.5,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -557,7 +704,12 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                   ),
                   child: Text(
                     board.script,
-                    style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 12.5, height: 1.45, fontStyle: FontStyle.italic),
+                    style: const TextStyle(
+                      color: Color(0xFFD0CBC3),
+                      fontSize: 12.5,
+                      height: 1.45,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ),
               ],
@@ -566,7 +718,14 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
         ),
         if (board.images.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text('Uploaded references', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+          const Text(
+            'Uploaded references',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
+            ),
+          ),
           const SizedBox(height: 8),
           SizedBox(
             height: 84,
@@ -574,7 +733,8 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
               scrollDirection: Axis.horizontal,
               itemCount: board.images.length,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (context, index) => _thumb(board.images[index], () => _removeImage(index)),
+              itemBuilder: (context, index) =>
+                  _thumb(board.images[index], () => _removeImage(index)),
             ),
           ),
         ],
@@ -593,7 +753,9 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
               child: AnimatedBuilder(
                 animation: _reveal,
                 builder: (context, child) {
-                  final local = Curves.easeOutCubic.transform(((_reveal.value * colors.length) - i).clamp(0.0, 1.0));
+                  final local = Curves.easeOutCubic.transform(
+                    ((_reveal.value * colors.length) - i).clamp(0.0, 1.0),
+                  );
                   return Opacity(
                     opacity: local,
                     child: Transform.translate(
@@ -618,7 +780,11 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                       colors[i].name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 10.5, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -638,7 +804,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
         children: [
           Positioned.fill(
             child: Container(
-              decoration: BoxDecoration(color: LensColors.graphite, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                color: LensColors.graphite,
+                borderRadius: BorderRadius.circular(14),
+              ),
               clipBehavior: Clip.antiAlias,
               child: _imageFor(path),
             ),
@@ -651,7 +820,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
               child: Container(
                 width: 22,
                 height: 22,
-                decoration: const BoxDecoration(color: Color(0xCC141416), shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: Color(0xCC141416),
+                  shape: BoxShape.circle,
+                ),
                 child: const Icon(Icons.close, color: Colors.white, size: 13),
               ),
             ),
@@ -664,12 +836,20 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
   Widget _imageFor(String path) {
     const fallback = ColoredBox(color: LensColors.graphite);
     if (path.startsWith('http://') || path.startsWith('https://')) {
-      return Image.network(path, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+      return Image.network(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      );
     }
     if (kIsWeb) {
       return fallback;
     }
-    return Image.file(File(path), fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback);
+    return Image.file(
+      File(path),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => fallback,
+    );
   }
 
   Widget _footer({required bool attached, required bool canAttach}) {
@@ -694,7 +874,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
                 children: [
                   Text(
                     attached ? 'Update attachment' : 'Attach to booking',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const Align(
                     alignment: Alignment.centerRight,
@@ -710,7 +893,10 @@ class _BookMoodboardPageState extends State<BookMoodboardPage> with TickerProvid
               onPressed: _clear,
               child: Text(
                 attached ? 'Remove from booking' : 'Clear moodboard',
-                style: const TextStyle(color: Color(0xFF8E8B84), fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: Color(0xFF8E8B84),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -733,18 +919,29 @@ class _MoodGridPainter extends CustomPainter {
     const step = 18.0;
     final shift = progress * step;
     for (var x = -step; x < size.width + step; x += step) {
-      canvas.drawLine(Offset(x + shift, 0), Offset(x + shift - 12, size.height), paint);
+      canvas.drawLine(
+        Offset(x + shift, 0),
+        Offset(x + shift - 12, size.height),
+        paint,
+      );
     }
     final orb = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          Color.fromRGBO(255, 90, 31, 0.12 + progress * 0.08),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset(size.width * 0.78, size.height * 0.35), radius: 70));
+      ..shader =
+          RadialGradient(
+            colors: [
+              Color.fromRGBO(255, 90, 31, 0.12 + progress * 0.08),
+              Colors.transparent,
+            ],
+          ).createShader(
+            Rect.fromCircle(
+              center: Offset(size.width * 0.78, size.height * 0.35),
+              radius: 70,
+            ),
+          );
     canvas.drawCircle(Offset(size.width * 0.78, size.height * 0.35), 70, orb);
   }
 
   @override
-  bool shouldRepaint(covariant _MoodGridPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _MoodGridPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

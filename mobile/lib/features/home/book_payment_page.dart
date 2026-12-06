@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lens/core/egypt_phone.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/book_draft.dart';
@@ -37,20 +38,24 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
   String get _method => widget.method;
 
   String get _title => switch (_method) {
-        'wallet' => 'Mobile wallet',
-        'paypal' => 'PayPal',
-        _ => 'Bank card',
-      };
+    'wallet' => 'Mobile wallet',
+    'paypal' => 'PayPal',
+    _ => 'Bank card',
+  };
 
   String get _subtitle => switch (_method) {
-        'wallet' => 'Pay from Vodafone Cash, Orange Cash, e& cash, or WE Pay.',
-        'paypal' => 'Enter the PayPal account that will pay this booking.',
-        _ => 'Enter a Visa, Mastercard, or Meeza card. The number is not stored on Lens.',
-      };
+    'wallet' => 'Pay from Vodafone Cash, Orange Cash, e& cash, or WE Pay.',
+    'paypal' => 'Enter the PayPal account that will pay this booking.',
+    _ =>
+      'Enter a Visa, Mastercard, or Meeza card. The number is not stored on Lens.',
+  };
 
   List<(String, String)> get _telecoms {
     final remote = widget.home.telecomWallets
-        .map((item) => (item['id']?.toString() ?? '', item['label']?.toString() ?? ''))
+        .map(
+          (item) =>
+              (item['id']?.toString() ?? '', item['label']?.toString() ?? ''),
+        )
         .where((item) => item.$1.isNotEmpty && item.$2.isNotEmpty)
         .toList();
     if (remote.isNotEmpty) {
@@ -103,15 +108,23 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: LensLocalizations.text('Back'),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 32,
+                    ),
                   ),
                   Expanded(
                     child: Text(
-                      _title,
+                      LensLocalizations.text(_title),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48),
@@ -122,11 +135,24 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
-                  Text(_subtitle, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 14, height: 1.4)),
+                  Text(
+                    LensLocalizations.text(_subtitle),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                    'Amount held in escrow  •  ${widget.amountLabel}',
-                    style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 13),
+                    LensLocalizations.text(
+                      'Amount held in escrow  •  ${widget.amountLabel}',
+                    ),
+                    style: const TextStyle(
+                      color: LensColors.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   if (_method == 'card') _cardFields(),
@@ -134,7 +160,13 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
                   if (_method == 'paypal') _paypalFields(),
                   if (_error != null) ...[
                     const SizedBox(height: 14),
-                    Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                    Text(
+                      LensLocalizations.text(_error!),
+                      style: const TextStyle(
+                        color: Color(0xFFFF6B6B),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -152,7 +184,13 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
                     elevation: 0,
                     shape: const StadiumBorder(),
                   ),
-                  child: Text('Save $_title', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    '${LensLocalizations.text('Save')} ${LensLocalizations.text(_title)}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -165,7 +203,13 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
   Widget _cardFields() {
     return Column(
       children: [
-        _field(key: const Key('card-holder'), controller: _holder, hint: 'Cardholder name', icon: Icons.person_outline, capitalization: TextCapitalization.words),
+        _field(
+          key: const Key('card-holder'),
+          controller: _holder,
+          hint: 'Cardholder name',
+          icon: Icons.person_outline,
+          capitalization: TextCapitalization.words,
+        ),
         const SizedBox(height: 10),
         _field(
           key: const Key('card-number'),
@@ -197,7 +241,10 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
                 icon: Icons.lock_outline,
                 keyboard: TextInputType.number,
                 obscure: true,
-                formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                formatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(4),
+                ],
               ),
             ),
           ],
@@ -216,10 +263,19 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
           hint: 'Wallet phone 010 / 011 / 012 / 015',
           icon: Icons.phone_iphone_rounded,
           keyboard: TextInputType.phone,
-          formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)],
+          formatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(11),
+          ],
         ),
         const SizedBox(height: 16),
-        const Text('Telecom wallet', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w700)),
+        Text(
+          LensLocalizations.text('Telecom wallet'),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -229,16 +285,27 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
               GestureDetector(
                 onTap: () => setState(() => _telecom = item.$2),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: _telecom == item.$2 ? const Color(0xFF2A160E) : const Color(0xFF141416),
+                    color: _telecom == item.$2
+                        ? const Color(0xFF2A160E)
+                        : const Color(0xFF141416),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _telecom == item.$2 ? LensColors.primary : const Color(0xFF2A2A2E)),
+                    border: Border.all(
+                      color: _telecom == item.$2
+                          ? LensColors.primary
+                          : const Color(0xFF2A2A2E),
+                    ),
                   ),
                   child: Text(
-                    item.$2,
+                    LensLocalizations.text(item.$2),
                     style: TextStyle(
-                      color: _telecom == item.$2 ? Colors.white : const Color(0xFFD0CBC3),
+                      color: _telecom == item.$2
+                          ? Colors.white
+                          : const Color(0xFFD0CBC3),
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                     ),
@@ -254,9 +321,21 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
   Widget _paypalFields() {
     return Column(
       children: [
-        _field(key: const Key('paypal-email'), controller: _paypalEmail, hint: 'PayPal email', icon: Icons.alternate_email, keyboard: TextInputType.emailAddress),
+        _field(
+          key: const Key('paypal-email'),
+          controller: _paypalEmail,
+          hint: 'PayPal email',
+          icon: Icons.alternate_email,
+          keyboard: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 10),
-        _field(key: const Key('paypal-name'), controller: _paypalName, hint: 'PayPal account name', icon: Icons.badge_outlined, capitalization: TextCapitalization.words),
+        _field(
+          key: const Key('paypal-name'),
+          controller: _paypalName,
+          hint: 'PayPal account name',
+          icon: Icons.badge_outlined,
+          capitalization: TextCapitalization.words,
+        ),
       ],
     );
   }
@@ -280,15 +359,30 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
       inputFormatters: formatters,
       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
       decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: Color(0xFF6B6B70), fontWeight: FontWeight.w500),
+        hintText: LensLocalizations.text(hint),
+        hintStyle: const TextStyle(
+          color: Color(0xFF6B6B70),
+          fontWeight: FontWeight.w500,
+        ),
         prefixIcon: Icon(icon, color: const Color(0xFF8E8B84)),
         filled: true,
         fillColor: const Color(0xFF141416),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF2A2A2E))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: LensColors.primary)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: LensColors.primary),
+        ),
       ),
     );
   }
@@ -310,22 +404,28 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
     final holder = _holder.text.trim();
     final digits = _number.text.replaceAll(RegExp(r'\D'), '');
     final expiryDigits = _expiry.text.replaceAll(RegExp(r'\D'), '');
-    final expiry = expiryDigits.length == 4 ? '${expiryDigits.substring(0, 2)}/${expiryDigits.substring(2)}' : _expiry.text.trim();
+    final expiry = expiryDigits.length == 4
+        ? '${expiryDigits.substring(0, 2)}/${expiryDigits.substring(2)}'
+        : _expiry.text.trim();
     final cvv = _cvv.text.trim();
     if (holder.isEmpty) {
-      setState(() => _error = 'Enter the cardholder name.');
+      setState(
+        () => _error = LensLocalizations.text('Enter the cardholder name.'),
+      );
       return null;
     }
     if (digits.length < 16) {
-      setState(() => _error = 'Enter a 16-digit card number.');
+      setState(
+        () => _error = LensLocalizations.text('Enter a 16-digit card number.'),
+      );
       return null;
     }
     if (!RegExp(r'^(0[1-9]|1[0-2])/\d{2}$').hasMatch(expiry)) {
-      setState(() => _error = 'Enter expiry as MM/YY.');
+      setState(() => _error = LensLocalizations.text('Enter expiry as MM/YY.'));
       return null;
     }
     if (cvv.length < 3) {
-      setState(() => _error = 'Enter the CVV.');
+      setState(() => _error = LensLocalizations.text('Enter the CVV.'));
       return null;
     }
     return BookPaymentDetails(
@@ -339,11 +439,13 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
 
   BookPaymentDetails? _walletDetails() {
     if (!EgyptPhone.isValid(_phone.text, required: true)) {
-      setState(() => _error = EgyptPhone.message);
+      setState(() => _error = LensLocalizations.text(EgyptPhone.message));
       return null;
     }
     if ((_telecom ?? '').isEmpty) {
-      setState(() => _error = 'Choose a telecom wallet.');
+      setState(
+        () => _error = LensLocalizations.text('Choose a telecom wallet.'),
+      );
       return null;
     }
     return BookPaymentDetails(
@@ -357,14 +459,22 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
     final email = _paypalEmail.text.trim();
     final name = _paypalName.text.trim();
     if (!email.contains('@') || !email.contains('.')) {
-      setState(() => _error = 'Enter a valid PayPal email.');
+      setState(
+        () => _error = LensLocalizations.text('Enter a valid PayPal email.'),
+      );
       return null;
     }
     if (name.isEmpty) {
-      setState(() => _error = 'Enter the PayPal account name.');
+      setState(
+        () => _error = LensLocalizations.text('Enter the PayPal account name.'),
+      );
       return null;
     }
-    return BookPaymentDetails(method: 'paypal', paypalEmail: email, paypalName: name);
+    return BookPaymentDetails(
+      method: 'paypal',
+      paypalEmail: email,
+      paypalName: name,
+    );
   }
 
   String _brand(String digits) {
@@ -383,7 +493,10 @@ class _BookPaymentPageState extends State<BookPaymentPage> {
 
 class _CardNumberFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     final clipped = digits.length > 16 ? digits.substring(0, 16) : digits;
     final buffer = StringBuffer();
@@ -394,16 +507,27 @@ class _CardNumberFormatter extends TextInputFormatter {
       buffer.write(clipped[i]);
     }
     final text = buffer.toString();
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }
 
 class _ExpiryFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
-    final text = clipped.length <= 2 ? clipped : '${clipped.substring(0, 2)}/${clipped.substring(2)}';
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    final text = clipped.length <= 2
+        ? clipped
+        : '${clipped.substring(0, 2)}/${clipped.substring(2)}';
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }

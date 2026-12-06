@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -76,13 +77,18 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 22),
               const _LanguagePicker(),
               const SizedBox(height: 18),
-              _row(context, Icons.calendar_today_outlined, 'My Bookings', onTap: () => _guard(context, () {
-                if (onOpenBookings != null) {
-                  onOpenBookings!();
-                  return;
-                }
-                _open(context, 'My Bookings');
-              })),
+              _row(
+                context,
+                Icons.calendar_today_outlined,
+                'My Bookings',
+                onTap: () => _guard(context, () {
+                  if (onOpenBookings != null) {
+                    onOpenBookings!();
+                    return;
+                  }
+                  _open(context, 'My Bookings');
+                }),
+              ),
               if (data.on('wallets'))
                 _row(
                   context,
@@ -91,14 +97,54 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: () => _guard(context, () => openWallet(context, data)),
                 ),
               if (data.on('favorites') && !SessionStore.instance.isVendor)
-                _row(context, Icons.favorite_border_rounded, 'Saved Vendors', onTap: () => openFavorites(context, data)),
-              _row(context, Icons.credit_card_outlined, 'Payment Methods', onTap: () => _guard(context, () => _openPage(context, PaymentMethodsPage(home: data)))),
-              _row(context, Icons.location_on_outlined, 'Addresses', onTap: () => _guard(context, () => _openPage(context, const AddressesPage()))),
+                _row(
+                  context,
+                  Icons.favorite_border_rounded,
+                  'Saved Vendors',
+                  onTap: () => openFavorites(context, data),
+                ),
+              _row(
+                context,
+                Icons.credit_card_outlined,
+                'Payment Methods',
+                onTap: () => _guard(
+                  context,
+                  () => _openPage(context, PaymentMethodsPage(home: data)),
+                ),
+              ),
+              _row(
+                context,
+                Icons.location_on_outlined,
+                'Addresses',
+                onTap: () => _guard(
+                  context,
+                  () => _openPage(context, const AddressesPage()),
+                ),
+              ),
               if (data.on('notifications'))
-                _row(context, Icons.notifications_none_rounded, 'Notifications', onTap: () => _guard(context, () => openNotifications(context, data))),
+                _row(
+                  context,
+                  Icons.notifications_none_rounded,
+                  'Notifications',
+                  onTap: () =>
+                      _guard(context, () => openNotifications(context, data)),
+                ),
               if (data.on('chat'))
-                _row(context, Icons.chat_bubble_outline_rounded, 'Messages', onTap: () => _guard(context, () => _openPage(context, MessagesPage(home: data)))),
-              _row(context, Icons.settings_outlined, 'App Settings', onTap: () => _openPage(context, AppSettingsPage(home: data))),
+                _row(
+                  context,
+                  Icons.chat_bubble_outline_rounded,
+                  'Messages',
+                  onTap: () => _guard(
+                    context,
+                    () => _openPage(context, MessagesPage(home: data)),
+                  ),
+                ),
+              _row(
+                context,
+                Icons.settings_outlined,
+                'App Settings',
+                onTap: () => _openPage(context, AppSettingsPage(home: data)),
+              ),
               _row(
                 context,
                 Icons.description_outlined,
@@ -106,9 +152,20 @@ class _ProfilePageState extends State<ProfilePage> {
                 onTap: () => _openPage(context, PoliciesPage(home: data)),
               ),
               if (data.on('issue_reports'))
-                _row(context, Icons.help_outline_rounded, 'Report an Issue', onTap: () => openReportIssue(context)),
+                _row(
+                  context,
+                  Icons.help_outline_rounded,
+                  'Report an Issue',
+                  onTap: () => openReportIssue(context),
+                ),
               if (signedIn)
-                _row(context, Icons.logout_rounded, 'Log Out', danger: true, onTap: () => _logOut(context))
+                _row(
+                  context,
+                  Icons.logout_rounded,
+                  'Log Out',
+                  danger: true,
+                  onTap: () => _logOut(context),
+                )
               else
                 _authButtons(context),
             ],
@@ -120,6 +177,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _header(BuildContext context) {
     return Row(
+      textDirection: TextDirection.ltr,
       children: [
         const Expanded(child: BrandHeader()),
         LensHeaderActions(home: data, onOpenMenu: onOpenMenu),
@@ -142,11 +200,24 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   _statusChip(account),
                   const SizedBox(height: 4),
-                  Text(email, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13)),
+                  Text(
+                    email,
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 13,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -162,10 +233,18 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Text(
                     account == null ? 'Sign in' : 'Edit Profile',
-                    style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700, fontSize: 13),
+                    style: const TextStyle(
+                      color: LensColors.primary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.chevron_right_rounded, color: LensColors.primary, size: 18),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: LensColors.primary,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -192,30 +271,70 @@ class _ProfilePageState extends State<ProfilePage> {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: status.color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: status.color,
+              shape: BoxShape.circle,
+            ),
           ),
           const SizedBox(width: 6),
-          Text(status.label, style: TextStyle(color: status.color, fontSize: 11.5, fontWeight: FontWeight.w800)),
+          Text(
+            LensLocalizations.text(status.label),
+            style: TextStyle(
+              color: status.color,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  ({String key, String label, Color color}) _profileStatus(SessionAccount? account) {
+  ({String key, String label, Color color}) _profileStatus(
+    SessionAccount? account,
+  ) {
     if (account == null) {
-      return (key: 'profile-status-guest', label: 'Not signed in', color: const Color(0xFFF79646));
+      return (
+        key: 'profile-status-guest',
+        label: 'Not signed in',
+        color: const Color(0xFFF79646),
+      );
     }
     if (account.isVendor) {
       return switch (account.verificationStatus) {
-        'verified' => (key: 'profile-status-verified', label: 'Verified', color: LensColors.success),
-        'vendor_edit' => (key: 'profile-status-vendor-edit', label: 'Edits under review', color: const Color(0xFFF79646)),
-        'rejected' => (key: 'profile-status-rejected', label: 'Rejected', color: const Color(0xFFFF4D4F)),
-        _ => (key: 'profile-status-pending', label: 'Pending', color: const Color(0xFFF79646)),
+        'verified' => (
+          key: 'profile-status-verified',
+          label: 'Verified',
+          color: LensColors.success,
+        ),
+        'vendor_edit' => (
+          key: 'profile-status-vendor-edit',
+          label: 'Edits under review',
+          color: const Color(0xFFF79646),
+        ),
+        'rejected' => (
+          key: 'profile-status-rejected',
+          label: 'Rejected',
+          color: const Color(0xFFFF4D4F),
+        ),
+        _ => (
+          key: 'profile-status-pending',
+          label: 'Pending',
+          color: const Color(0xFFF79646),
+        ),
       };
     }
     return account.isActive
-        ? (key: 'profile-status-active', label: 'Active', color: LensColors.success)
-        : (key: 'profile-status-inactive', label: 'Inactive', color: const Color(0xFFFF4D4F));
+        ? (
+            key: 'profile-status-active',
+            label: 'Active',
+            color: LensColors.success,
+          )
+        : (
+            key: 'profile-status-inactive',
+            label: 'Inactive',
+            color: const Color(0xFFFF4D4F),
+          );
   }
 
   Widget _avatar(BuildContext context, SessionAccount? account) {
@@ -229,14 +348,22 @@ class _ProfilePageState extends State<ProfilePage> {
           ? null
           : Text(
               account?.initials ?? 'G',
-              style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800, fontSize: 18),
+              style: const TextStyle(
+                color: LensColors.cream,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
             ),
     );
     if (!hasPhoto) {
       return avatar;
     }
     return GestureDetector(
-      onTap: () => openPhotoViewer(context, image: NetworkImage(url), title: account?.name ?? ''),
+      onTap: () => openPhotoViewer(
+        context,
+        image: NetworkImage(url),
+        title: account?.name ?? '',
+      ),
       child: avatar,
     );
   }
@@ -246,21 +373,40 @@ class _ProfilePageState extends State<ProfilePage> {
       padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
-          Expanded(child: _authButton(label: 'Log In', icon: Icons.login_rounded, onTap: () => _openLogin(context))),
+          Expanded(
+            child: _authButton(
+              label: 'Log In',
+              icon: Icons.login_rounded,
+              onTap: () => _openLogin(context),
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: _authButton(label: 'Register', icon: Icons.person_add_alt_1_rounded, onTap: () => _openRegister(context))),
+          Expanded(
+            child: _authButton(
+              label: 'Register',
+              icon: Icons.person_add_alt_1_rounded,
+              onTap: () => _openRegister(context),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _authButton({required String label, required IconData icon, required VoidCallback onTap}) {
+  Widget _authButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return SizedBox(
       height: 52,
       child: FilledButton.icon(
         onPressed: onTap,
         icon: Icon(icon, size: 18),
-        label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        label: Text(
+          LensLocalizations.text(label),
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+        ),
         style: FilledButton.styleFrom(
           backgroundColor: LensColors.primary,
           foregroundColor: Colors.white,
@@ -271,7 +417,13 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _row(BuildContext context, IconData icon, String title, {bool danger = false, VoidCallback? onTap}) {
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String title, {
+    bool danger = false,
+    VoidCallback? onTap,
+  }) {
     final color = danger ? const Color(0xFFFF4D4F) : Colors.white;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -288,9 +440,20 @@ class _ProfilePageState extends State<ProfilePage> {
                 Icon(icon, color: color, size: 22),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Text(title, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    LensLocalizations.text(title),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: danger ? color : const Color(0xFF8E8B84), size: 22),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: danger ? color : const Color(0xFF8E8B84),
+                  size: 22,
+                ),
               ],
             ),
           ),
@@ -333,14 +496,22 @@ class _ProfilePageState extends State<ProfilePage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (routeContext) => role == 'vendor'
-            ? VendorRegisterPage(bootstrap: bootstrap, onSuccess: () => Navigator.of(routeContext).pop())
-            : UserRegisterPage(bootstrap: bootstrap, onSuccess: () => Navigator.of(routeContext).pop()),
+            ? VendorRegisterPage(
+                bootstrap: bootstrap,
+                onSuccess: () => Navigator.of(routeContext).pop(),
+              )
+            : UserRegisterPage(
+                bootstrap: bootstrap,
+                onSuccess: () => Navigator.of(routeContext).pop(),
+              ),
       ),
     );
   }
 
   void _open(BuildContext context, String title) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlaceholderPage(title: title)));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => PlaceholderPage(title: title)),
+    );
   }
 
   void _openPage(BuildContext context, Widget page) {
@@ -381,11 +552,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (!context.mounted) {
       return;
     }
-    AuthNav.openLogin(
-      context,
-      bootstrap: bootstrap,
-      clearStack: true,
-    );
+    AuthNav.openLogin(context, bootstrap: bootstrap, clearStack: true);
   }
 }
 
@@ -405,7 +572,11 @@ class _AuthScreen extends StatelessWidget {
             child: IconButton(
               tooltip: 'Back',
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 30),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
             ),
           ),
         ],
@@ -433,8 +604,15 @@ class _LanguagePicker extends StatelessWidget {
             children: [
               const Icon(Icons.translate_rounded, color: LensColors.primary),
               const SizedBox(width: 12),
-              const Expanded(
-                child: Text('Language', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text(
+                  LensLocalizations.text('Language'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               _chip(id: 'en', label: 'English', selected: locale == 'en'),
               const SizedBox(width: 8),
@@ -446,7 +624,11 @@ class _LanguagePicker extends StatelessWidget {
     );
   }
 
-  Widget _chip({required String id, required String label, required bool selected}) {
+  Widget _chip({
+    required String id,
+    required String label,
+    required bool selected,
+  }) {
     return GestureDetector(
       onTap: () => SessionStore.instance.setLocale(id),
       child: AnimatedContainer(
@@ -455,11 +637,17 @@ class _LanguagePicker extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? LensColors.primary : const Color(0xFF24140E),
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2A2E)),
+          border: Border.all(
+            color: selected ? LensColors.primary : const Color(0xFF2A2A2E),
+          ),
         ),
         child: Text(
           label,
-          style: TextStyle(color: selected ? Colors.white : const Color(0xFFD0CBC3), fontWeight: FontWeight.w800, fontSize: 12.5),
+          style: TextStyle(
+            color: selected ? Colors.white : const Color(0xFFD0CBC3),
+            fontWeight: FontWeight.w800,
+            fontSize: 12.5,
+          ),
         ),
       ),
     );
@@ -537,7 +725,8 @@ class _StatsRowState extends State<_StatsRow> {
         completed = (summary['completed'] as num?)?.toInt() ?? 0;
         canceled = (summary['canceled'] as num?)?.toInt() ?? 0;
       } else {
-        for (final item in (payload['bookings'] as List<dynamic>? ?? const [])) {
+        for (final item
+            in (payload['bookings'] as List<dynamic>? ?? const [])) {
           if (item is! Map) {
             continue;
           }
@@ -604,9 +793,19 @@ class _Stat extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5)),
+          Text(
+            LensLocalizations.text(label),
+            style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
+          ),
         ],
       ),
     );
@@ -621,4 +820,3 @@ class _Divider extends StatelessWidget {
     return Container(width: 1, height: 36, color: const Color(0xFF2A2A2E));
   }
 }
-

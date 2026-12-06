@@ -1252,6 +1252,7 @@ void main() {
     await tester.tap(find.text('Add previous project'));
     await tester.pump();
     expect(find.text('Add photos / gallery'), findsOneWidget);
+    expect(find.text('Photo cover'), findsNothing);
     await tester.tap(find.text('Video'));
     await tester.pump();
     expect(find.text('Add videos'), findsOneWidget);

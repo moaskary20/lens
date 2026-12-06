@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/contact_launch.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -80,7 +81,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
       'ugc' => 'UGC',
       _ => vendor.vendorTypeName,
     };
-    return '$type Session';
+    return LensLocalizations.text('$type Session');
   }
 
   String get _sessionTitle {
@@ -154,24 +155,27 @@ class _VendorChatPageState extends State<VendorChatPage> {
   void _seedLocal() {
     final photos = _shots.take(3).toList();
     _items = [
-      const _ChatItem.day('Today'),
+      _ChatItem.day(LensLocalizations.text('Today')),
       _ChatItem.text(
         mine: false,
-        text:
-            "Hi! I'm looking forward to the session this Saturday. Do you have any specific shots in mind?",
+        text: LensLocalizations.text(
+          "Hi! I'm looking forward to the session this Saturday. Do you have any specific shots in mind?",
+        ),
         time: '10:12 AM',
       ),
       _ChatItem.text(
         mine: true,
-        text:
-            "Hi $_firstName! Yes, I've attached a few reference images. I'd like a mix of close-ups and some lifestyle shots similar to these.",
+        text: LensLocalizations.text(
+          "Hi $_firstName! Yes, I've attached a few reference images. I'd like a mix of close-ups and some lifestyle shots similar to these.",
+        ),
         time: '10:15 AM',
       ),
       _ChatItem.images(mine: true, urls: photos, extra: 2, time: '10:15 AM'),
       _ChatItem.text(
         mine: false,
-        text:
-            "Perfect! These references look great. I'll prepare a shot list and share it with you before the session.",
+        text: LensLocalizations.text(
+          "Perfect! These references look great. I'll prepare a shot list and share it with you before the session.",
+        ),
         time: '10:18 AM',
       ),
       _ChatItem.file(
@@ -181,9 +185,9 @@ class _VendorChatPageState extends State<VendorChatPage> {
         time: '10:18 AM',
       ),
       const _ChatItem.audio(mine: true, duration: '0:28', time: '10:21 AM'),
-      const _ChatItem.text(
+      _ChatItem.text(
         mine: false,
-        text: 'Got it! See you on Saturday.',
+        text: LensLocalizations.text('Got it! See you on Saturday.'),
         time: '10:22 AM',
       ),
     ];
@@ -254,7 +258,13 @@ class _VendorChatPageState extends State<VendorChatPage> {
       if (message.day != null && message.day != lastDay) {
         lastDay = message.day;
         final today = DateTime.now().toIso8601String().split('T').first;
-        items.add(_ChatItem.day(message.day == today ? 'Today' : message.day!));
+        items.add(
+          _ChatItem.day(
+            LensLocalizations.text(
+              message.day == today ? 'Today' : message.day!,
+            ),
+          ),
+        );
       }
       items.add(message);
     }
@@ -408,25 +418,27 @@ class _VendorChatPageState extends State<VendorChatPage> {
           builder: (context, setDialog) {
             return AlertDialog(
               backgroundColor: const Color(0xFF141416),
-              title: const Text(
-                'Voice note',
+              title: Text(
+                LensLocalizations.text('Voice note'),
                 style: TextStyle(color: Colors.white),
               ),
               content: Text(
-                'Recording 0:${seconds.toString().padLeft(2, '0')}',
+                LensLocalizations.text(
+                  'Recording 0:${seconds.toString().padLeft(2, '0')}',
+                ),
                 style: const TextStyle(color: Color(0xFFD0CBC3)),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancel'),
+                  child: Text(LensLocalizations.text('Cancel')),
                 ),
                 TextButton(
                   onPressed: () {
                     seconds = seconds == 0 ? 3 : seconds;
                     Navigator.pop(context, true);
                   },
-                  child: const Text('Send'),
+                  child: Text(LensLocalizations.text('Send')),
                 ),
               ],
             );
@@ -474,8 +486,8 @@ class _VendorChatPageState extends State<VendorChatPage> {
                     Icons.image_outlined,
                     color: Colors.white,
                   ),
-                  title: const Text(
-                    'Photo',
+                  title: Text(
+                    LensLocalizations.text('Photo'),
                     style: TextStyle(color: Colors.white),
                   ),
                   onTap: () {
@@ -488,8 +500,8 @@ class _VendorChatPageState extends State<VendorChatPage> {
                     Icons.attach_file_rounded,
                     color: Colors.white,
                   ),
-                  title: const Text(
-                    'File',
+                  title: Text(
+                    LensLocalizations.text('File'),
                     style: TextStyle(color: Colors.white),
                   ),
                   onTap: () {
@@ -502,8 +514,8 @@ class _VendorChatPageState extends State<VendorChatPage> {
                     Icons.mic_none_rounded,
                     color: Colors.white,
                   ),
-                  title: const Text(
-                    'Voice note',
+                  title: Text(
+                    LensLocalizations.text('Voice note'),
                     style: TextStyle(color: Colors.white),
                   ),
                   onTap: () {
@@ -530,7 +542,9 @@ class _VendorChatPageState extends State<VendorChatPage> {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(LensLocalizations.text(text))));
   }
 
   Future<void> _callVendor() async {
@@ -597,7 +611,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(
               Icons.chevron_left_rounded,
@@ -646,7 +660,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
             ),
           ),
           PopupMenuButton<String>(
-            tooltip: 'Chat options',
+            tooltip: LensLocalizations.text('Chat options'),
             color: const Color(0xFF141416),
             icon: const Icon(Icons.more_vert_rounded, color: LensColors.cream),
             onSelected: (value) {
@@ -659,25 +673,25 @@ class _VendorChatPageState extends State<VendorChatPage> {
                   _whatsAppVendor();
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'details',
                 child: Text(
-                  'Project details',
+                  LensLocalizations.text('Project details'),
                   style: TextStyle(color: Colors.white),
                 ),
               ),
               PopupMenuItem(
                 value: 'call',
                 child: Text(
-                  'Call vendor',
+                  LensLocalizations.text('Call vendor'),
                   style: TextStyle(color: Colors.white),
                 ),
               ),
               PopupMenuItem(
                 value: 'whatsapp',
                 child: Text(
-                  'WhatsApp vendor',
+                  LensLocalizations.text('WhatsApp vendor'),
                   style: TextStyle(color: Colors.white),
                 ),
               ),
@@ -733,7 +747,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             child: Text(
-                              _statusLabel,
+                              LensLocalizations.text(_statusLabel),
                               style: const TextStyle(
                                 color: Color(0xFF7DCEA0),
                                 fontSize: 11,
@@ -809,7 +823,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Center(
           child: Text(
-            item.text ?? '',
+            LensLocalizations.text(item.text ?? ''),
             style: const TextStyle(
               color: _muted,
               fontSize: 12,
@@ -961,7 +975,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.fileName ?? 'File',
+                      item.fileName ?? LensLocalizations.text('File'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1068,7 +1082,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
                 Icon(icon, color: const Color(0xFFD0CBC3), size: 18),
                 const SizedBox(height: 4),
                 Text(
-                  label,
+                  LensLocalizations.text(label),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Color(0xFFD0CBC3),
@@ -1106,8 +1120,8 @@ class _VendorChatPageState extends State<VendorChatPage> {
                     child: TextField(
                       controller: _input,
                       style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: const InputDecoration(
-                        hintText: 'Type a message...',
+                      decoration: InputDecoration(
+                        hintText: LensLocalizations.text('Type a message...'),
                         hintStyle: TextStyle(
                           color: Color(0xFF6B6B70),
                           fontSize: 14,
@@ -1261,7 +1275,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
               Text(_where, style: const TextStyle(color: Colors.white70)),
               const SizedBox(height: 6),
               Text(
-                _statusLabel,
+                LensLocalizations.text(_statusLabel),
                 style: const TextStyle(
                   color: Color(0xFF7DCEA0),
                   fontWeight: FontWeight.w700,

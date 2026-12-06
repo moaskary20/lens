@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/features/shell/app_shell.dart';
@@ -34,12 +35,13 @@ class ProfileScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   if (embedded)
                     const SizedBox(width: 48)
                   else
                     IconButton(
-                      tooltip: 'Back',
+                      tooltip: LensLocalizations.text('Back'),
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.chevron_left_rounded,
@@ -50,12 +52,13 @@ class ProfileScaffold extends StatelessWidget {
                   Expanded(
                     child: showBrand
                         ? Row(
+                            textDirection: TextDirection.ltr,
                             children: [
                               const BrandHeader(height: 28),
                               const SizedBox(width: 12),
                               Flexible(
                                 child: Text(
-                                  title,
+                                  LensLocalizations.text(title),
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
@@ -67,7 +70,7 @@ class ProfileScaffold extends StatelessWidget {
                             ],
                           )
                         : Text(
-                            title,
+                            LensLocalizations.text(title),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 20,

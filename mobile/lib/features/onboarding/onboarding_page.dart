@@ -25,7 +25,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     (
       lead: 'Start with\n',
       accent: 'an idea.',
-      body: "Tell Lens what you're imagining. Our AI turns your idea into a creative direction and finds the right team.",
+      body:
+          "Tell Lens what you're imagining. Our AI turns your idea into a creative direction and finds the right team.",
     ),
     (
       lead: 'Book with\n',
@@ -42,7 +43,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => AppShell(bootstrap: widget.bootstrap)),
+      MaterialPageRoute<void>(
+        builder: (_) => AppShell(bootstrap: widget.bootstrap),
+      ),
     );
   }
 
@@ -52,7 +55,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
       return;
     }
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => AppShell(bootstrap: widget.bootstrap)),
+      MaterialPageRoute<void>(
+        builder: (_) => AppShell(bootstrap: widget.bootstrap),
+      ),
       (route) => false,
     );
   }
@@ -62,8 +67,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _role == 'vendor'
-            ? VendorRegisterPage(bootstrap: widget.bootstrap, onSuccess: onSuccess)
-            : UserRegisterPage(bootstrap: widget.bootstrap, onSuccess: onSuccess),
+            ? VendorRegisterPage(
+                bootstrap: widget.bootstrap,
+                onSuccess: onSuccess,
+              )
+            : UserRegisterPage(
+                bootstrap: widget.bootstrap,
+                onSuccess: onSuccess,
+              ),
       ),
     );
   }
@@ -73,7 +84,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _finish();
       return;
     }
-    _pages.nextPage(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+    _pages.nextPage(
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -97,89 +111,103 @@ class _OnboardingPageState extends State<OnboardingPage> {
         );
       },
       child: Scaffold(
-      backgroundColor: LensColors.charcoal,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          PageView(
-            controller: _pages,
-            onPageChanged: (index) => setState(() => _index = index),
-            children: [
-              const _MockupScene(asset: 'lib/assits/onboard1.png'),
-              const _MockupScene(asset: 'lib/assits/onboard2.png'),
+        backgroundColor: LensColors.charcoal,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView(
+              controller: _pages,
+              onPageChanged: (index) => setState(() => _index = index),
+              children: [
+                const _MockupScene(asset: 'lib/assits/onboard1.png'),
+                const _MockupScene(asset: 'lib/assits/onboard2.png'),
+                SafeArea(
+                  child: Column(
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 8, 8, 0),
+                        child: Row(
+                          textDirection: TextDirection.ltr,
+                          children: [
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: BrandHeader(),
+                              ),
+                            ),
+                            SupportHeaderButton(),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: _RoleScene(
+                          selected: _role,
+                          onSelect: (role) => setState(() => _role = role),
+                          onContinue: _continueAccount,
+                          onGuest: _finish,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (!_isRoleStep)
               SafeArea(
                 child: Column(
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 8, 8, 0),
-                      child: Row(
-                        children: [
-                          Expanded(child: Align(alignment: Alignment.centerLeft, child: BrandHeader())),
-                          SupportHeaderButton(),
-                        ],
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _finish,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.transparent,
+                          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                        ),
+                        child: const Text(
+                          'Skip',
+                          style: TextStyle(
+                            color: Colors.transparent,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
-                    Expanded(
-                      child: _RoleScene(
-                        selected: _role,
-                        onSelect: (role) => setState(() => _role = role),
-                        onContinue: _continueAccount,
-                        onGuest: _finish,
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                      child: SizedBox(
+                        height: 56,
+                        width: double.infinity,
+                        child: GestureDetector(
+                          onTap: _next,
+                          behavior: HitTestBehavior.opaque,
+                          child: const Center(
+                            child: Text(
+                              'Next',
+                              style: TextStyle(
+                                color: Colors.transparent,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          if (!_isRoleStep)
-            SafeArea(
-              child: Column(
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _finish,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.transparent,
-                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-                      ),
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(color: Colors.transparent, fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
-                    child: SizedBox(
-                      height: 56,
-                      width: double.infinity,
-                      child: GestureDetector(
-                        onTap: _next,
-                        behavior: HitTestBehavior.opaque,
-                        child: const Center(
-                          child: Text(
-                            'Next',
-                            style: TextStyle(color: Colors.transparent, fontSize: 16, fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+            IgnorePointer(
+              child: Opacity(
+                opacity: 0,
+                child: Text('${copy.lead}${copy.accent}'),
               ),
             ),
-          IgnorePointer(
-            child: Opacity(
-              opacity: 0,
-              child: Text('${copy.lead}${copy.accent}'),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -232,7 +260,10 @@ class _PillButton extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
             const Align(
               alignment: Alignment.centerRight,
               child: Icon(Icons.chevron_right_rounded, size: 26),
@@ -266,10 +297,18 @@ class _RoleScene extends StatelessWidget {
         children: [
           Text.rich(
             TextSpan(
-              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.15),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+              ),
               children: const [
                 TextSpan(text: 'How will you use '),
-                TextSpan(text: 'Lens', style: TextStyle(color: LensColors.primary)),
+                TextSpan(
+                  text: 'Lens',
+                  style: TextStyle(color: LensColors.primary),
+                ),
                 TextSpan(text: '?'),
               ],
             ),
@@ -277,7 +316,11 @@ class _RoleScene extends StatelessWidget {
           const SizedBox(height: 6),
           const Text(
             'Choose the option that best describes you.',
-            style: TextStyle(color: Color(0xFFB0ABA3), fontSize: 14.5, height: 1.35),
+            style: TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontSize: 14.5,
+              height: 1.35,
+            ),
           ),
           const SizedBox(height: 16),
           Expanded(
@@ -303,7 +346,8 @@ class _RoleScene extends StatelessWidget {
               asset: 'lib/assits/onboard3_2.png',
               icon: Icons.photo_camera_outlined,
               title: 'Join as Vendor',
-              subtitle: 'Photographer - videographer - reels maker - model - food stylist - ugc - voice over - AI creator',
+              subtitle:
+                  'Photographer - videographer - reels maker - model - food stylist - ugc - voice over - AI creator',
               features: const [
                 (Icons.tune_rounded, 'Build your profile'),
                 (Icons.bookmark_border_rounded, 'Get discovered'),
@@ -316,7 +360,12 @@ class _RoleScene extends StatelessWidget {
           _PillButton(label: 'Continue', onPressed: onContinue),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
-            child: Center(child: Text('— or —', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13))),
+            child: Center(
+              child: Text(
+                '— or —',
+                style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
+              ),
+            ),
           ),
           SizedBox(
             height: 52,
@@ -324,7 +373,10 @@ class _RoleScene extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onGuest,
               icon: const Icon(Icons.person_outline_rounded, size: 18),
-              label: const Text('Continue as a guest', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              label: const Text(
+                'Continue as a guest',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Color(0xFF2E2A26)),
@@ -374,9 +426,7 @@ class _RoleCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(22)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(21),
             child: Stack(
@@ -387,14 +437,19 @@ class _RoleCard extends StatelessWidget {
                   shaderCallback: (rect) => RadialGradient(
                     center: Alignment.centerRight,
                     radius: 1.15,
-                    colors: const [Color(0xFFFFFFFF), Color(0xE6FFFFFF), Color(0x00FFFFFF)],
+                    colors: const [
+                      Color(0xFFFFFFFF),
+                      Color(0xE6FFFFFF),
+                      Color(0x00FFFFFF),
+                    ],
                     stops: const [0.46, 0.78, 1],
                   ).createShader(rect),
                   child: Image.asset(
                     asset,
                     fit: BoxFit.cover,
                     alignment: Alignment.centerRight,
-                    errorBuilder: (_, __, ___) => const ColoredBox(color: Colors.black),
+                    errorBuilder: (_, __, ___) =>
+                        const ColoredBox(color: Colors.black),
                   ),
                 ),
                 const DecoratedBox(
@@ -402,7 +457,12 @@ class _RoleCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
-                      colors: [Color(0xF2000000), Color(0x99000000), Color(0x33000000), Color(0x00000000)],
+                      colors: [
+                        Color(0xF2000000),
+                        Color(0x99000000),
+                        Color(0x33000000),
+                        Color(0x00000000),
+                      ],
                       stops: [0, 0.38, 0.7, 1],
                     ),
                   ),
@@ -419,7 +479,9 @@ class _RoleCard extends StatelessWidget {
                             height: 34,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.85)),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
                             ),
                             child: Icon(icon, color: Colors.white, size: 18),
                           ),
@@ -428,8 +490,15 @@ class _RoleCard extends StatelessWidget {
                             Container(
                               width: 22,
                               height: 22,
-                              decoration: const BoxDecoration(color: LensColors.primary, shape: BoxShape.circle),
-                              child: const Icon(Icons.check_rounded, color: Colors.white, size: 14),
+                              decoration: const BoxDecoration(
+                                color: LensColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.check_rounded,
+                                color: Colors.white,
+                                size: 14,
+                              ),
                             ),
                         ],
                       ),
@@ -443,14 +512,32 @@ class _RoleCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 20)),
+                                Text(
+                                  title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 20,
+                                  ),
+                                ),
                                 const SizedBox(height: 4),
                                 SizedBox(
                                   width: 200,
-                                  child: Text(subtitle, style: const TextStyle(color: Color(0xFFD8D3CC), fontSize: 13, height: 1.3)),
+                                  child: Text(
+                                    subtitle,
+                                    style: const TextStyle(
+                                      color: Color(0xFFD8D3CC),
+                                      fontSize: 13,
+                                      height: 1.3,
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
-                                Container(width: 28, height: 2, color: LensColors.primary),
+                                Container(
+                                  width: 28,
+                                  height: 2,
+                                  color: LensColors.primary,
+                                ),
                                 const SizedBox(height: 8),
                                 for (final feature in features)
                                   Padding(
@@ -458,9 +545,19 @@ class _RoleCard extends StatelessWidget {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(feature.$1, color: Colors.white, size: 15),
+                                        Icon(
+                                          feature.$1,
+                                          color: Colors.white,
+                                          size: 15,
+                                        ),
                                         const SizedBox(width: 8),
-                                        Text(feature.$2, style: const TextStyle(color: Color(0xFFE8E4DE), fontSize: 13)),
+                                        Text(
+                                          feature.$2,
+                                          style: const TextStyle(
+                                            color: Color(0xFFE8E4DE),
+                                            fontSize: 13,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),

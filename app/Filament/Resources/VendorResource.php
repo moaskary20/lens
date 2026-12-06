@@ -106,7 +106,14 @@ class VendorResource extends Resource
         return $schema->components([
             Tabs::make('vendor')->tabs([
                 Tab::make('Identity')->schema([
-                    Select::make('user_id')->label('User account')->relationship('user', 'name')->searchable()->preload()->required(),
+                    Placeholder::make('user_account_note')
+                        ->label('User account')
+                        ->content('A new user account will be created for this vendor.')
+                        ->columnSpanFull(),
+                    TextInput::make('user_name')->label('Name')->required()->columnSpan(1),
+                    TextInput::make('user_email')->label('Email')->email()->required()->columnSpan(1),
+                    TextInput::make('user_password')->label('Password')->password()->required()->columnSpan(1)->helperText('Minimum 8 characters'),
+                    TextInput::make('user_phone')->label('Phone')->tel()->required()->columnSpan(1)->helperText('Egyptian mobile: 010/011/012/015 + 8 digits'),
                     Select::make('vendor_type_id')->label('Vendor type')
                         ->relationship(
                             'vendorType',

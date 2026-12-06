@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/favorites_store.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -68,7 +69,9 @@ class _CategoryListPageState extends State<CategoryListPage> {
         final needle = cities.first.toLowerCase();
         for (final city in widget.home.cities) {
           final name = '${city['name_en'] ?? city['name'] ?? ''}'.toLowerCase();
-          if (name == needle || name.contains(needle) || needle.contains(name)) {
+          if (name == needle ||
+              name.contains(needle) ||
+              needle.contains(name)) {
             final id = city['id'];
             params['city_id'] = id is int ? '$id' : '$id';
             break;
@@ -76,7 +79,10 @@ class _CategoryListPageState extends State<CategoryListPage> {
         }
       }
       final query = params.entries
-          .map((e) => '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}')
+          .map(
+            (e) =>
+                '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
+          )
           .join('&');
       final payload = await ApiClient().getJson('/app/vendors?$query');
       final vendors = (payload['vendors'] as List<dynamic>? ?? const [])
@@ -99,22 +105,39 @@ class _CategoryListPageState extends State<CategoryListPage> {
 
   List<VendorCard> _applyFilters(List<VendorCard> input) {
     return input.where((vendor) {
-      final types = _filters.services.difference({'All Types', 'All Categories', 'All Expertise'});
-      final cuisines = _filters.accents.difference({'All Accents', 'All Cuisines'});
+      final types = _filters.services.difference({
+        'All Types',
+        'All Categories',
+        'All Expertise',
+      });
+      final cuisines = _filters.accents.difference({
+        'All Accents',
+        'All Cuisines',
+      });
       if (cuisines.isNotEmpty && vendor.filterTags.isNotEmpty) {
         final hit = cuisines.any((item) {
           final needle = item.toLowerCase();
-          return vendor.filterTags.any((tag) => tag.contains(needle.replaceAll(' ', '-')) || needle.contains(tag.replaceAll('-', ' ')));
+          return vendor.filterTags.any(
+            (tag) =>
+                tag.contains(needle.replaceAll(' ', '-')) ||
+                needle.contains(tag.replaceAll('-', ' ')),
+          );
         });
         if (!hit) {
           return false;
         }
       }
       if (types.isNotEmpty) {
-        final haystack = [...vendor.tags, vendor.vendorTypeName, ...vendor.filterTags].map((item) => item.toLowerCase()).toList();
+        final haystack = [
+          ...vendor.tags,
+          vendor.vendorTypeName,
+          ...vendor.filterTags,
+        ].map((item) => item.toLowerCase()).toList();
         final hit = types.any((service) {
           final needle = service.toLowerCase().replaceAll(' studio', '');
-          return haystack.any((item) => item.contains(needle) || needle.contains(item));
+          return haystack.any(
+            (item) => item.contains(needle) || needle.contains(item),
+          );
         });
         if (!hit) {
           return false;
@@ -131,7 +154,11 @@ class _CategoryListPageState extends State<CategoryListPage> {
       if (content.isNotEmpty && vendor.filterTags.isNotEmpty) {
         final hit = content.any((item) {
           final needle = item.toLowerCase();
-          return vendor.filterTags.any((tag) => tag.contains(needle.replaceAll(' ', '-')) || needle.contains(tag.replaceAll('-', ' ')));
+          return vendor.filterTags.any(
+            (tag) =>
+                tag.contains(needle.replaceAll(' ', '-')) ||
+                needle.contains(tag.replaceAll('-', ' ')),
+          );
         });
         if (!hit) {
           return false;
@@ -139,18 +166,31 @@ class _CategoryListPageState extends State<CategoryListPage> {
       }
       final equipment = _filters.equipment.difference({'All Equipment'});
       if (equipment.isNotEmpty && vendor.filterTags.isNotEmpty) {
-        final hit = equipment.any((item) => vendor.filterTags.any((tag) => tag.contains(item.toLowerCase().replaceAll(' ', '-')) || item.toLowerCase().contains(tag.replaceAll('-', ' '))));
+        final hit = equipment.any(
+          (item) => vendor.filterTags.any(
+            (tag) =>
+                tag.contains(item.toLowerCase().replaceAll(' ', '-')) ||
+                item.toLowerCase().contains(tag.replaceAll('-', ' ')),
+          ),
+        );
         if (!hit) {
           return false;
         }
       }
-      if (widget.type.slug == 'model' && _filters.gender != 'All' && vendor.filterTags.isNotEmpty) {
+      if (widget.type.slug == 'model' &&
+          _filters.gender != 'All' &&
+          vendor.filterTags.isNotEmpty) {
         final genderSlug = switch (_filters.gender) {
           'Women' => 'model-female',
           'Kids' => 'model-kids',
           _ => 'model-male',
         };
-        final hasGender = vendor.filterTags.any((tag) => tag == 'model-male' || tag == 'model-female' || tag == 'model-kids');
+        final hasGender = vendor.filterTags.any(
+          (tag) =>
+              tag == 'model-male' ||
+              tag == 'model-female' ||
+              tag == 'model-kids',
+        );
         if (hasGender && !vendor.filterTags.contains(genderSlug)) {
           return false;
         }
@@ -160,12 +200,15 @@ class _CategoryListPageState extends State<CategoryListPage> {
         if (price < _filters.price.start) {
           return false;
         }
-        final openEnded = widget.type.slug == 'studio' ? _filters.price.end >= 2000 : _filters.price.end >= 10000;
+        final openEnded = widget.type.slug == 'studio'
+            ? _filters.price.end >= 2000
+            : _filters.price.end >= 10000;
         if (!openEnded && price > _filters.price.end) {
           return false;
         }
       }
-      if (_filters.minRating != null && vendor.ratingAvg < _filters.minRating!) {
+      if (_filters.minRating != null &&
+          vendor.ratingAvg < _filters.minRating!) {
         return false;
       }
       if (_filters.verifiedOnly && !vendor.verified) {
@@ -202,7 +245,8 @@ class _CategoryListPageState extends State<CategoryListPage> {
   Future<void> _openMap() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MapPage(type: widget.type, home: widget.home, vendors: _vendors),
+        builder: (_) =>
+            MapPage(type: widget.type, home: widget.home, vendors: _vendors),
       ),
     );
   }
@@ -262,6 +306,8 @@ class _CategoryListPageState extends State<CategoryListPage> {
   Widget build(BuildContext context) {
     final home = widget.home;
     final count = _total ?? _vendors.length;
+    final categoryTitle = widget.displayTitle ?? widget.type.label;
+    final localizedCategoryTitle = LensLocalizations.text(categoryTitle);
     return Scaffold(
       backgroundColor: LensColors.charcoal,
       bottomNavigationBar: AppShell.navBar(context, index: 0),
@@ -272,19 +318,22 @@ class _CategoryListPageState extends State<CategoryListPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 12, 0),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
-                  const Expanded(
-                    child: BrandHeader(),
-                  ),
+                  const Expanded(child: BrandHeader()),
                   IconButton(
-                    onPressed: () => AppShell.openTab(context, AppShell.searchIndex),
+                    onPressed: () =>
+                        AppShell.openTab(context, AppShell.searchIndex),
                     icon: const Icon(Icons.search, color: LensColors.cream),
                   ),
                   const SupportHeaderButton(),
                   if (home.on('notifications'))
                     IconButton(
                       onPressed: () => openNotifications(context, home),
-                      icon: const Icon(Icons.notifications_none_rounded, color: LensColors.cream),
+                      icon: const Icon(
+                        Icons.notifications_none_rounded,
+                        color: LensColors.cream,
+                      ),
                     ),
                 ],
               ),
@@ -292,15 +341,26 @@ class _CategoryListPageState extends State<CategoryListPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 20, 8),
               child: Row(
+                textDirection: TextDirection.ltr,
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 30),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 30,
+                    ),
                   ),
                   Expanded(
                     child: Text(
-                      widget.displayTitle ?? widget.type.label,
-                      style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800),
+                      LensLocalizations.text(
+                        widget.displayTitle ?? widget.type.label,
+                      ),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -318,21 +378,40 @@ class _CategoryListPageState extends State<CategoryListPage> {
                       end: Alignment.bottomRight,
                       colors: [Color(0xFF32190F), Color(0xFF1B1716)],
                     ),
-                    border: Border.all(color: LensColors.primary.withValues(alpha: 0.38)),
+                    border: Border.all(
+                      color: LensColors.primary.withValues(alpha: 0.38),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.auto_awesome_rounded, color: LensColors.primary, size: 21),
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: LensColors.primary,
+                        size: 21,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Recommended for you', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+                            Text(
+                              LensLocalizations.text('Recommended for you'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                             const SizedBox(height: 3),
                             Text(
-                              'Curated ${(widget.displayTitle ?? widget.type.label).toLowerCase()} based on your choices',
-                              style: const TextStyle(color: Color(0xFFB9AFA7), fontSize: 11, height: 1.3),
+                              LensLocalizations.text(
+                                'Curated ${localizedCategoryTitle.toLowerCase()} based on your choices',
+                              ),
+                              style: const TextStyle(
+                                color: Color(0xFFB9AFA7),
+                                fontSize: 11,
+                                height: 1.3,
+                              ),
                             ),
                           ],
                         ),
@@ -346,7 +425,11 @@ class _CategoryListPageState extends State<CategoryListPage> {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Row(
                   children: [
-                    for (var i = 0; i < CategoryFilters.genders.length; i++) ...[
+                    for (
+                      var i = 0;
+                      i < CategoryFilters.genders.length;
+                      i++
+                    ) ...[
                       if (i > 0) const SizedBox(width: 8),
                       Expanded(
                         child: _ActionPill(
@@ -356,8 +439,10 @@ class _CategoryListPageState extends State<CategoryListPage> {
                             _ => Icons.male_rounded,
                           },
                           label: CategoryFilters.genders[i],
-                          selected: _filters.gender == CategoryFilters.genders[i],
-                          onTap: () => _selectModelGender(CategoryFilters.genders[i]),
+                          selected:
+                              _filters.gender == CategoryFilters.genders[i],
+                          onTap: () =>
+                              _selectModelGender(CategoryFilters.genders[i]),
                         ),
                       ),
                     ],
@@ -368,11 +453,29 @@ class _CategoryListPageState extends State<CategoryListPage> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Row(
                 children: [
-                  Expanded(child: _ActionPill(icon: Icons.swap_vert_rounded, label: 'Sort', onTap: _openSort)),
+                  Expanded(
+                    child: _ActionPill(
+                      icon: Icons.swap_vert_rounded,
+                      label: LensLocalizations.text('Sort'),
+                      onTap: _openSort,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: _ActionPill(icon: Icons.tune_rounded, label: 'Filter', onTap: _openFilters)),
+                  Expanded(
+                    child: _ActionPill(
+                      icon: Icons.tune_rounded,
+                      label: LensLocalizations.text('Filter'),
+                      onTap: _openFilters,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  Expanded(child: _ActionPill(icon: Icons.location_on_outlined, label: 'Map', onTap: _openMap)),
+                  Expanded(
+                    child: _ActionPill(
+                      icon: Icons.location_on_outlined,
+                      label: LensLocalizations.text('Map'),
+                      onTap: _openMap,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -381,21 +484,35 @@ class _CategoryListPageState extends State<CategoryListPage> {
               child: Row(
                 children: [
                   Text(
-                    '$count ${widget.displayTitle ?? widget.type.label}',
-                    style: const TextStyle(color: LensColors.slate, fontSize: 13, fontWeight: FontWeight.w600),
+                    '$count $localizedCategoryTitle',
+                    style: const TextStyle(
+                      color: LensColors.slate,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const Spacer(),
                   InkWell(
                     onTap: _openSort,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       child: Row(
                         children: [
                           Text(
-                            _sortLabel,
-                            style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700),
+                            LensLocalizations.text(_sortLabel),
+                            style: const TextStyle(
+                              color: LensColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const Icon(Icons.expand_more_rounded, color: LensColors.primary, size: 20),
+                          const Icon(
+                            Icons.expand_more_rounded,
+                            color: LensColors.primary,
+                            size: 20,
+                          ),
                         ],
                       ),
                     ),
@@ -408,40 +525,63 @@ class _CategoryListPageState extends State<CategoryListPage> {
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(28),
                       child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(
-                                color: LensColors.primary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: const Icon(Icons.tune_rounded, color: LensColors.primary, size: 27),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: LensColors.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                            const SizedBox(height: 16),
-                            const Text('No exact matches yet', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 7),
-                            const Text(
+                            child: const Icon(
+                              Icons.tune_rounded,
+                              color: LensColors.primary,
+                              size: 27,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            LensLocalizations.text('No exact matches yet'),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            LensLocalizations.text(
                               'Try adjusting your choices and we’ll find more creatives for you.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: LensColors.slate, fontSize: 13, height: 1.4),
                             ),
-                            const SizedBox(height: 14),
-                            TextButton.icon(
-                              onPressed: _openFilters,
-                              icon: const Icon(Icons.tune_rounded),
-                              label: const Text('Adjust filters'),
-                              style: TextButton.styleFrom(foregroundColor: LensColors.primary),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: LensColors.slate,
+                              fontSize: 13,
+                              height: 1.4,
                             ),
-                          ],
+                          ),
+                          const SizedBox(height: 14),
+                          TextButton.icon(
+                            onPressed: _openFilters,
+                            icon: const Icon(Icons.tune_rounded),
+                            label: Text(
+                              LensLocalizations.text('Adjust filters'),
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: LensColors.primary,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
                       itemCount: _vendors.length,
-                      separatorBuilder: (_, __) => const Divider(color: Color(0xFF22242A), height: 28),
-                      itemBuilder: (context, index) => _ListingRow(vendor: _vendors[index], home: home),
+                      separatorBuilder: (_, __) =>
+                          const Divider(color: Color(0xFF22242A), height: 28),
+                      itemBuilder: (context, index) =>
+                          _ListingRow(vendor: _vendors[index], home: home),
                     ),
             ),
           ],
@@ -451,13 +591,13 @@ class _CategoryListPageState extends State<CategoryListPage> {
   }
 
   String get _sortLabel => switch (_sort) {
-        'rating' => 'Top rated',
-        'reviews' => 'Best review',
-        'location' => 'Location',
-        'price_asc' => 'Price: low',
-        'price_desc' => 'Price: high',
-        _ => 'Recommended',
-      };
+    'rating' => 'Top rated',
+    'reviews' => 'Best review',
+    'location' => 'Location',
+    'price_asc' => 'Price: low',
+    'price_desc' => 'Price: high',
+    _ => 'Recommended',
+  };
 }
 
 class _ActionPill extends StatelessWidget {
@@ -482,7 +622,9 @@ class _ActionPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? const Color(0x22FF5A1F) : const Color(0xFF141518),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: selected ? LensColors.primary : const Color(0xFF2A2D34)),
+        border: Border.all(
+          color: selected ? LensColors.primary : const Color(0xFF2A2D34),
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -491,9 +633,12 @@ class _ActionPill extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              label,
+              LensLocalizations.text(label),
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: selected ? Colors.white : Colors.white, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -535,7 +680,11 @@ class _ListingRow extends StatelessWidget {
             child: SizedBox(
               width: 86,
               height: 86,
-              child: _Thumb(url: vendor.coverUrl ?? vendor.profilePhotoUrl, typeSlug: vendor.vendorType, seed: vendor.id),
+              child: _Thumb(
+                url: vendor.coverUrl ?? vendor.profilePhotoUrl,
+                typeSlug: vendor.vendorType,
+                seed: vendor.id,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -552,31 +701,54 @@ class _ListingRow extends StatelessWidget {
                           vendor.publicName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                     if (vendor.verified) ...[
                       const SizedBox(width: 4),
-                      const Icon(Icons.verified, color: Color(0xFF3D8B5F), size: 16),
+                      const Icon(
+                        Icons.verified,
+                        color: Color(0xFF3D8B5F),
+                        size: 16,
+                      ),
                     ],
                     const Spacer(),
-                    FavoriteHeart(vendor: vendor, size: 20, color: LensColors.slate),
+                    FavoriteHeart(
+                      vendor: vendor,
+                      size: 20,
+                      color: LensColors.slate,
+                    ),
                   ],
                 ),
                 if (home.on('reviews')) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 16),
+                      const Icon(
+                        Icons.star_rounded,
+                        color: Color(0xFFF5C451),
+                        size: 16,
+                      ),
                       const SizedBox(width: 2),
                       Text(
                         vendor.ratingAvg.toStringAsFixed(1),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
                       Text(
                         '  (${vendor.ratingCount})',
-                        style: const TextStyle(color: LensColors.slate, fontSize: 12),
+                        style: const TextStyle(
+                          color: LensColors.slate,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -588,13 +760,23 @@ class _ListingRow extends StatelessWidget {
                     runSpacing: 6,
                     children: vendor.tags.take(3).map((tag) {
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1A1B1F),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: const Color(0xFF2A2D34)),
                         ),
-                        child: Text(tag, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 11, fontWeight: FontWeight.w600)),
+                        child: Text(
+                          LensLocalizations.text(tag),
+                          style: const TextStyle(
+                            color: Color(0xFFD0CBC3),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       );
                     }).toList(),
                   ),
@@ -603,24 +785,41 @@ class _ListingRow extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Icon(Icons.location_on_outlined, color: LensColors.slate, size: 16),
+                    const Icon(
+                      Icons.location_on_outlined,
+                      color: LensColors.slate,
+                      size: 16,
+                    ),
                     const SizedBox(width: 2),
                     Expanded(
                       child: Text(
                         location,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: LensColors.slate, fontSize: 12),
+                        style: const TextStyle(
+                          color: LensColors.slate,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                     if (vendor.startingFrom != null)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text('Starting from', style: TextStyle(color: LensColors.slate, fontSize: 11)),
+                          Text(
+                            LensLocalizations.text('Starting from'),
+                            style: TextStyle(
+                              color: LensColors.slate,
+                              fontSize: 11,
+                            ),
+                          ),
                           Text(
                             _money(vendor.startingFrom!),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                            ),
                           ),
                         ],
                       ),
@@ -648,7 +847,10 @@ class _Thumb extends StatelessWidget {
       return Container(
         color: LensColors.graphite,
         alignment: Alignment.center,
-        child: const Icon(Icons.photo_camera_outlined, color: LensColors.primary),
+        child: const Icon(
+          Icons.photo_camera_outlined,
+          color: LensColors.primary,
+        ),
       );
     }
 
@@ -661,7 +863,10 @@ class _Thumb extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => Container(
           color: LensColors.graphite,
           alignment: Alignment.center,
-          child: const Icon(Icons.photo_camera_outlined, color: LensColors.primary),
+          child: const Icon(
+            Icons.photo_camera_outlined,
+            color: LensColors.primary,
+          ),
         ),
       ),
     );

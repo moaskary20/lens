@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
+import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_catalog.dart';
 
 class HomeCategoriesSection extends StatelessWidget {
@@ -7,10 +9,12 @@ class HomeCategoriesSection extends StatelessWidget {
     super.key,
     required this.types,
     required this.home,
+    this.onViewAll,
   });
 
   final List<VendorTypeItem> types;
   final HomeData home;
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context) {
@@ -21,15 +25,32 @@ class HomeCategoriesSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(2, 0, 2, 6),
-            child: Text(
-              'Categories',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 0, 2, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    LensLocalizations.text('Categories'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (onViewAll != null)
+                  GestureDetector(
+                    onTap: onViewAll,
+                    child: Text(
+                      LensLocalizations.text('View all'),
+                      style: TextStyle(
+                        color: LensColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           LayoutBuilder(

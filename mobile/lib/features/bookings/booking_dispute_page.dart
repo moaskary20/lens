@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -244,10 +245,10 @@ class _BookingDisputePageState extends State<BookingDisputePage>
     };
     if (_live) {
       try {
-        payload = await _api.postJson('/app/bookings/${widget.bookingId}/dispute', {
-          'kind': _kind,
-          'reason': reason,
-        });
+        payload = await _api.postJson(
+          '/app/bookings/${widget.bookingId}/dispute',
+          {'kind': _kind, 'reason': reason},
+        );
       } catch (error) {
         if (!mounted) {
           return;
@@ -308,9 +309,10 @@ class _BookingDisputePageState extends State<BookingDisputePage>
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 2, 12, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(_opened != null),
             icon: const Icon(
               Icons.chevron_left_rounded,
@@ -341,9 +343,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               _Reveal(
                 animation: _enter,
                 start: 0.16,
-                child: const Text(
-                  'What do you want to open?',
-                  style: TextStyle(
+                child: Text(
+                  LensLocalizations.text('What do you want to open?'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
@@ -356,9 +358,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               _Reveal(
                 animation: _enter,
                 start: 0.26,
-                child: const Text(
-                  'Why?',
-                  style: TextStyle(
+                child: Text(
+                  LensLocalizations.text('Why?'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
@@ -371,9 +373,11 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               _Reveal(animation: _enter, start: 0.38, child: _detailsField()),
               if (_closedSession) ...[
                 const SizedBox(height: 14),
-                const Text(
-                  'This session is closed. Lens can no longer open a dispute on it.',
-                  style: TextStyle(
+                Text(
+                  LensLocalizations.text(
+                    'This session is closed. Lens can no longer open a dispute on it.',
+                  ),
+                  style: const TextStyle(
                     color: Color(0xFFFF8A7A),
                     fontWeight: FontWeight.w700,
                   ),
@@ -382,7 +386,7 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               if (_error != null) ...[
                 const SizedBox(height: 14),
                 Text(
-                  _error!,
+                  LensLocalizations.text(_error!),
                   style: const TextStyle(
                     color: Color(0xFFFF8A7A),
                     fontWeight: FontWeight.w700,
@@ -421,7 +425,11 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                       children: [
                         Expanded(
                           child: Text(
-                            narrow ? 'Send to support' : 'Send to Lens support',
+                            LensLocalizations.text(
+                              narrow
+                                  ? 'Send to support'
+                                  : 'Send to Lens support',
+                            ),
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -460,7 +468,7 @@ class _BookingDisputePageState extends State<BookingDisputePage>
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         children: [
           _HeroMark(),
           SizedBox(width: 14),
@@ -469,8 +477,8 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Hold escrow. Ask Lens.',
-                  style: TextStyle(
+                  LensLocalizations.text('Hold escrow. Ask Lens.'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -478,8 +486,10 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                 ),
                 SizedBox(height: 4),
                 Text(
-                  'The case lands in admin Disputes. Money stays held until staff refund, pay, split, or close.',
-                  style: TextStyle(
+                  LensLocalizations.text(
+                    'The case lands in admin Disputes. Money stays held until staff refund, pay, split, or close.',
+                  ),
+                  style: const TextStyle(
                     color: Color(0xFFB0ABA3),
                     fontSize: 13,
                     height: 1.35,
@@ -553,7 +563,10 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                   '${widget.reference}  ·  ${widget.dateLabel}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFF8E8B84),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -602,9 +615,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'What happened?',
-          style: TextStyle(
+        Text(
+          LensLocalizations.text('What happened?'),
+          style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w800,
             fontSize: 14,
@@ -619,7 +632,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
           style: const TextStyle(color: Colors.white, fontSize: 15),
           cursorColor: LensColors.primary,
           decoration: InputDecoration(
-            hintText: 'Describe the session, files, or payment issue…',
+            hintText: LensLocalizations.text(
+              'Describe the session, files, or payment issue…',
+            ),
             hintStyle: const TextStyle(color: Color(0xFF6F6C66)),
             filled: true,
             fillColor: const Color(0xFF161412),
@@ -650,8 +665,13 @@ class _BookingDisputePageState extends State<BookingDisputePage>
 
   Widget _status() {
     final opened = _opened ?? const <String, dynamic>{};
-    final label = opened['kind_label']?.toString() ?? 'Dispute';
-    final status = opened['status_label']?.toString() ?? 'Open';
+    final label = LensLocalizations.text(
+      opened['kind_label']?.toString() ?? 'Dispute',
+    );
+    final rawStatus = opened['status_label']?.toString() ?? 'Open';
+    final status = LensLocalizations.text(
+      rawStatus == 'Open' ? 'Open dispute status' : rawStatus,
+    );
     final reason = opened['reason']?.toString() ?? _details.text.trim();
     final decision = opened['decision_label']?.toString();
     return AnimatedBuilder(
@@ -683,7 +703,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: LensColors.primary.withValues(alpha: 0.55 * glow),
+                        color: LensColors.primary.withValues(
+                          alpha: 0.55 * glow,
+                        ),
                         blurRadius: 22 + 18 * glow,
                         spreadRadius: 2,
                       ),
@@ -699,7 +721,9 @@ class _BookingDisputePageState extends State<BookingDisputePage>
             ),
             const SizedBox(height: 22),
             Text(
-              _justOpened ? 'Sent to admin.' : 'Case on file.',
+              LensLocalizations.text(
+                _justOpened ? 'Sent to admin.' : 'Case on file.',
+              ),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
@@ -709,10 +733,12 @@ class _BookingDisputePageState extends State<BookingDisputePage>
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Quality & Support will review booking, chat, and escrow before moving money.',
+            Text(
+              LensLocalizations.text(
+                'Quality & Support will review booking, chat, and escrow before moving money.',
+              ),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: Color(0xFFB0ABA3),
                 fontSize: 15,
                 height: 1.4,
@@ -735,7 +761,7 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                   _meta('Status', status),
                   if (decision != null && decision.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    _meta('Decision', decision),
+                    _meta('Decision', LensLocalizations.text(decision)),
                   ],
                   const SizedBox(height: 10),
                   _meta('Reason', reason),
@@ -752,9 +778,12 @@ class _BookingDisputePageState extends State<BookingDisputePage>
                   foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                 ),
-                child: const Text(
-                  'Back to bookings',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                child: Text(
+                  LensLocalizations.text('Back to bookings'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                 ),
               ),
             ),
@@ -771,7 +800,7 @@ class _BookingDisputePageState extends State<BookingDisputePage>
         SizedBox(
           width: 78,
           child: Text(
-            label,
+            LensLocalizations.text(label),
             style: const TextStyle(
               color: Color(0xFF8E8B84),
               fontSize: 13,
@@ -843,9 +872,7 @@ class _KindCard extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
           decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFF3A1A10)
-                : const Color(0xFF161412),
+            color: selected ? const Color(0xFF3A1A10) : const Color(0xFF161412),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected ? LensColors.primary : const Color(0xFF2A2A2E),
@@ -861,7 +888,7 @@ class _KindCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                title,
+                LensLocalizations.text(title),
                 style: TextStyle(
                   color: selected ? Colors.white : const Color(0xFFD0CBC3),
                   fontWeight: FontWeight.w800,
@@ -870,7 +897,7 @@ class _KindCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                subtitle,
+                LensLocalizations.text(subtitle),
                 style: const TextStyle(
                   color: Color(0xFF8E8B84),
                   fontSize: 11.5,
@@ -909,9 +936,7 @@ class _Chip extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: selected
-                ? const Color(0xFF3A1A10)
-                : const Color(0xFF161412),
+            color: selected ? const Color(0xFF3A1A10) : const Color(0xFF161412),
             borderRadius: BorderRadius.circular(99),
             border: Border.all(
               color: selected ? LensColors.primary : const Color(0xFF2A2A2E),
@@ -927,7 +952,7 @@ class _Chip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                label,
+                LensLocalizations.text(label),
                 style: TextStyle(
                   color: selected ? Colors.white : const Color(0xFFD0CBC3),
                   fontWeight: FontWeight.w700,

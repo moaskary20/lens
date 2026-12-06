@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -13,14 +14,24 @@ void openAiSearch(BuildContext context, HomeData home) {
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 560),
       reverseTransitionDuration: const Duration(milliseconds: 340),
-      pageBuilder: (context, animation, secondaryAnimation) => AiSearchPage(home: home),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          AiSearchPage(home: home),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
-            position: Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(curved),
-            child: ScaleTransition(scale: Tween<double>(begin: 0.96, end: 1).animate(curved), child: child),
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.06),
+              end: Offset.zero,
+            ).animate(curved),
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
+              child: child,
+            ),
           ),
         );
       },
@@ -37,7 +48,8 @@ class AiSearchPage extends StatefulWidget {
   State<AiSearchPage> createState() => _AiSearchPageState();
 }
 
-class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderStateMixin {
+class _AiSearchPageState extends State<AiSearchPage>
+    with SingleTickerProviderStateMixin {
   final _api = ApiClient();
   final _input = TextEditingController();
   final _scroll = ScrollController();
@@ -60,11 +72,18 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
-    _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
-    _lines.add(_ChatLine(
-      role: 'assistant',
-      body: 'I ask location, then date, then budget — the same Lens assistant from the admin search engine. Then I compare real creators and help you pick.',
-    ));
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    _lines.add(
+      _ChatLine(
+        role: 'assistant',
+        body: LensLocalizations.text(
+          'I ask location, then date, then budget — the same Lens assistant from the admin search engine. Then I compare real creators and help you pick.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -111,7 +130,14 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       }
       setState(() {
         _busy = false;
-        _lines.add(_ChatLine(role: 'assistant', body: error.toString().replaceFirst('ApiException: ', '')));
+        _lines.add(
+          _ChatLine(
+            role: 'assistant',
+            body: LensLocalizations.text(
+              error.toString().replaceFirst('ApiException: ', ''),
+            ),
+          ),
+        );
       });
     }
   }
@@ -138,9 +164,17 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
         reply: _question(ask, SessionStore.instance.locale),
       );
     }
-    final type = ((slots['vendor_type_slugs'] as List?)?.cast<String>() ?? const ['photographer']).first;
-    final vendors = home.popular.where((section) => section.slug == type).expand((section) => section.vendors).toList();
-    final pool = vendors.isNotEmpty ? vendors : home.popular.expand((section) => section.vendors).toList();
+    final type =
+        ((slots['vendor_type_slugs'] as List?)?.cast<String>() ??
+                const ['photographer'])
+            .first;
+    final vendors = home.popular
+        .where((section) => section.slug == type)
+        .expand((section) => section.vendors)
+        .toList();
+    final pool = vendors.isNotEmpty
+        ? vendors
+        : home.popular.expand((section) => section.vendors).toList();
     final comparison = [
       for (var i = 0; i < pool.take(3).length; i++)
         {
@@ -159,14 +193,17 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
         : {
             'id': pool.first.id,
             'display_name': pool.first.publicName,
-            'why': '${pool.first.publicName} is the best fit: ${pool.first.ratingAvg} stars in ${pool.first.city}.',
+            'why':
+                '${pool.first.publicName} is the best fit: ${pool.first.ratingAvg} stars in ${pool.first.city}.',
           };
     final locale = SessionStore.instance.locale;
     final reply = pool.isEmpty
-        ? (locale == 'ar' ? 'ما لقيتش مقدم مناسب. نقدر نوسّع البحث.' : 'I could not find a matching vendor. We can widen the search.')
+        ? (locale == 'ar'
+              ? 'ما لقيتش مقدم مناسب. نقدر نوسّع البحث.'
+              : 'I could not find a matching vendor. We can widen the search.')
         : (locale == 'ar'
-            ? 'دي مقارنة سريعة. ترشيحي: ${pick?['why']}'
-            : 'Here is a quick comparison. My pick: ${pick?['why']} Open their profile and book when you are ready.');
+              ? 'دي مقارنة سريعة. ترشيحي: ${pick?['why']}'
+              : 'Here is a quick comparison. My pick: ${pick?['why']} Open their profile and book when you are ready.');
     return _Turn(
       conversationId: 'demo',
       provider: 'lexicon',
@@ -192,10 +229,14 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       _addOns = [];
       _lines
         ..clear()
-        ..add(const _ChatLine(
-          role: 'assistant',
-          body: 'New brief. Tell me what you want to create.',
-        ));
+        ..add(
+          _ChatLine(
+            role: 'assistant',
+            body: LensLocalizations.text(
+              'New brief. Tell me what you want to create.',
+            ),
+          ),
+        );
     });
   }
 
@@ -204,7 +245,11 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       if (!_scroll.hasClients) {
         return;
       }
-      _scroll.animateTo(_scroll.position.maxScrollExtent + 80, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent + 80,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -212,8 +257,11 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
     final phrase = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: const Color(0xFF141210),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-      builder: (context) => _VoiceSheet(prompt: home.aiPrompt),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (context) =>
+          _VoiceSheet(prompt: LensLocalizations.text(home.aiPrompt)),
     );
     if (phrase != null) {
       await _send(phrase);
@@ -224,7 +272,10 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: LensColors.charcoal,
-      bottomNavigationBar: AppShell.navBar(context, index: AppShell.searchIndex),
+      bottomNavigationBar: AppShell.navBar(
+        context,
+        index: AppShell.searchIndex,
+      ),
       body: Stack(
         children: [
           const _Glow(),
@@ -240,15 +291,24 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
                     children: [
                       _Reveal(animation: _enter, start: 0, child: _hero()),
                       const SizedBox(height: 16),
-                      for (var i = 0; i < _lines.length; i++) _bubble(_lines[i]),
-                      if (_busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator(color: LensColors.primary, minHeight: 2)),
+                      for (var i = 0; i < _lines.length; i++)
+                        _bubble(_lines[i]),
+                      if (_busy)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: LinearProgressIndicator(
+                            color: LensColors.primary,
+                            minHeight: 2,
+                          ),
+                        ),
                       if (_status == 'ready') ...[
                         const SizedBox(height: 16),
                         if (_pick != null) _pickCard(),
                         if (_comparison.isNotEmpty) _compareCard(),
                         if (_vendors.isNotEmpty) _vendorList(),
                         if (_addOns.isNotEmpty) _addOnCard(),
-                        if (home.moodboardOn && !home.moodboardLocked) _moodboardCard(),
+                        if (home.moodboardOn && !home.moodboardLocked)
+                          _moodboardCard(),
                       ],
                     ],
                   ),
@@ -269,20 +329,42 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 30),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: LensColors.cream,
+              size: 30,
+            ),
           ),
-          const Expanded(
-            child: Text('AI Search', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text(
+              LensLocalizations.text('AI Search'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: const Color(0xFF24140E), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FF5A1F))),
-            child: Text(_provider.toUpperCase(), style: const TextStyle(color: LensColors.primary, fontSize: 10, fontWeight: FontWeight.w800)),
+            decoration: BoxDecoration(
+              color: const Color(0xFF24140E),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: const Color(0x55FF5A1F)),
+            ),
+            child: Text(
+              _provider.toUpperCase(),
+              style: const TextStyle(
+                color: LensColors.primary,
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           IconButton(
-            tooltip: 'New chat',
+            tooltip: LensLocalizations.text('New chat'),
             onPressed: _reset,
             icon: const Icon(Icons.refresh_rounded, color: LensColors.cream),
           ),
@@ -299,7 +381,15 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       child: Row(
         children: [
           for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) Expanded(child: Container(height: 2, color: _slotFilled(steps[i - 1]) ? LensColors.primary : const Color(0xFF2A2A2E))),
+            if (i > 0)
+              Expanded(
+                child: Container(
+                  height: 2,
+                  color: _slotFilled(steps[i - 1])
+                      ? LensColors.primary
+                      : const Color(0xFF2A2A2E),
+                ),
+              ),
             _dot(steps[i]),
           ],
         ],
@@ -319,11 +409,20 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
           decoration: BoxDecoration(
             color: on || current ? LensColors.primary : const Color(0xFF2A2A2E),
             shape: BoxShape.circle,
-            boxShadow: current ? const [BoxShadow(color: Color(0x66FF5A1F), blurRadius: 10)] : null,
+            boxShadow: current
+                ? const [BoxShadow(color: Color(0x66FF5A1F), blurRadius: 10)]
+                : null,
           ),
         ),
         const SizedBox(height: 4),
-        Text(slot[0].toUpperCase() + slot.substring(1), style: TextStyle(color: on || current ? LensColors.primary : const Color(0xFF8E8B84), fontSize: 10, fontWeight: FontWeight.w700)),
+        Text(
+          LensLocalizations.text(slot),
+          style: TextStyle(
+            color: on || current ? LensColors.primary : const Color(0xFF8E8B84),
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     );
   }
@@ -331,8 +430,12 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
   bool _slotFilled(String slot) {
     return switch (slot) {
       'location' => _slots['governorate'] != null || _slots['city_id'] != null,
-      'date' => _slots['available_on'] != null || _slots['relative_date'] != null,
-      _ => _slots['budget_band'] != null || _slots['min_price'] != null || _slots['max_price'] != null,
+      'date' =>
+        _slots['available_on'] != null || _slots['relative_date'] != null,
+      _ =>
+        _slots['budget_band'] != null ||
+            _slots['min_price'] != null ||
+            _slots['max_price'] != null,
     };
   }
 
@@ -341,23 +444,50 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF3A1A10), Color(0xFF161210)]),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3A1A10), Color(0xFF161210)],
+        ),
         border: Border.all(color: const Color(0x66FF5A1F)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.auto_awesome, color: LensColors.warning, size: 18),
               SizedBox(width: 6),
-              Text('LENS ASSISTANT', style: TextStyle(color: LensColors.primary, fontSize: 11, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+              Text(
+                LensLocalizations.text('LENS ASSISTANT'),
+                style: const TextStyle(
+                  color: LensColors.primary,
+                  fontSize: 11,
+                  letterSpacing: 1.3,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(home.aiPrompt, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
+          Text(
+            LensLocalizations.text(home.aiPrompt),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text(home.aiHelper, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13, height: 1.35)),
+          Text(
+            LensLocalizations.text(home.aiHelper),
+            style: const TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -389,18 +519,40 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
   Widget _tag(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: const Color(0x3324140E), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x55FF5A1F))),
-      child: Text(label, style: const TextStyle(color: LensColors.primary, fontSize: 11, fontWeight: FontWeight.w800)),
+      decoration: BoxDecoration(
+        color: const Color(0x3324140E),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: const Color(0x55FF5A1F)),
+      ),
+      child: Text(
+        LensLocalizations.text(label),
+        style: const TextStyle(
+          color: LensColors.primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 
   Widget _suggest(String label) {
     return GestureDetector(
-      onTap: () => _send(label),
+      onTap: () => _send(LensLocalizations.text(label)),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: const Color(0xFF1C1614), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF2A2A2E))),
-        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1614),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: const Color(0xFF2A2A2E)),
+        ),
+        child: Text(
+          LensLocalizations.text(label),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
@@ -422,7 +574,13 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
             bottomRight: Radius.circular(mine ? 6 : 18),
           ),
         ),
-        child: Text(line.body, style: TextStyle(color: mine ? Colors.white : const Color(0xFFE8E4DC), height: 1.35)),
+        child: Text(
+          line.body,
+          style: TextStyle(
+            color: mine ? Colors.white : const Color(0xFFE8E4DC),
+            height: 1.35,
+          ),
+        ),
       ),
     );
   }
@@ -435,16 +593,36 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(colors: [Color(0xFFFF5A1F), Color(0xFFB73A0F)]),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFF5A1F), Color(0xFFB73A0F)],
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('MY PICK', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+            Text(
+              LensLocalizations.text('MY PICK'),
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.1,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(_pick?['display_name']?.toString() ?? 'Creator', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(
+              _pick?['display_name']?.toString() ?? 'Creator',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text(why, style: const TextStyle(color: Colors.white, height: 1.35)),
+            Text(
+              why,
+              style: const TextStyle(color: Colors.white, height: 1.35),
+            ),
           ],
         ),
       ),
@@ -456,21 +634,52 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFF161412), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF2A2A2E))),
+        decoration: BoxDecoration(
+          color: const Color(0xFF161412),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFF2A2A2E)),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Comparison', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(
+              LensLocalizations.text('Comparison'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
+            ),
             const SizedBox(height: 10),
             for (final row in _comparison)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
-                    Text('${row['rank']}', style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                    Text(
+                      '${row['rank']}',
+                      style: const TextStyle(
+                        color: LensColors.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('${row['display_name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-                    Text('${row['city'] ?? ''}', style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                    Expanded(
+                      child: Text(
+                        '${row['display_name']}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${row['city'] ?? ''}',
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -499,19 +708,40 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: const Color(0xFF24140E),
-                        child: Text(vendor.initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        child: Text(
+                          vendor.initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(vendor.publicName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                            Text('${vendor.vendorTypeName} · ${vendor.city}', style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12)),
+                            Text(
+                              vendor.publicName,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              '${vendor.vendorTypeName} · ${vendor.city}',
+                              style: const TextStyle(
+                                color: Color(0xFF8E8B84),
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded, color: LensColors.primary),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: LensColors.primary,
+                      ),
                     ],
                   ),
                 ),
@@ -527,16 +757,32 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFF161412), borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(
+          color: const Color(0xFF161412),
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Add-ons', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            Text(
+              LensLocalizations.text('Add-ons'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 8),
             for (final item in _addOns)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('${item['name'] ?? item['vendor_type_name'] ?? 'Add-on'} — ${item['message'] ?? ''}', style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5, height: 1.35)),
+                child: Text(
+                  '${item['name'] ?? item['vendor_type_name'] ?? 'Add-on'} — ${item['message'] ?? ''}',
+                  style: const TextStyle(
+                    color: Color(0xFFB0ABA3),
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
               ),
           ],
         ),
@@ -550,15 +796,28 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
       decoration: BoxDecoration(
         color: const Color(0xFF161412),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: home.moodboardLocked ? const Color(0x55F79646) : const Color(0x55FF5A1F)),
+        border: Border.all(
+          color: home.moodboardLocked
+              ? const Color(0x55F79646)
+              : const Color(0x55FF5A1F),
+        ),
       ),
       child: Row(
         children: [
-          Icon(home.moodboardLocked ? Icons.lock_outline_rounded : Icons.auto_awesome, color: home.moodboardLocked ? LensColors.warning : LensColors.primary),
+          Icon(
+            home.moodboardLocked
+                ? Icons.lock_outline_rounded
+                : Icons.auto_awesome,
+            color: home.moodboardLocked
+                ? LensColors.warning
+                : LensColors.primary,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              home.moodboardLocked ? 'Moodboard and shoot script unlock after payment.' : 'Moodboard can be generated from this brief.',
+              home.moodboardLocked
+                  ? 'Moodboard and shoot script unlock after payment.'
+                  : 'Moodboard can be generated from this brief.',
               style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13),
             ),
           ),
@@ -569,7 +828,12 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
 
   Widget _quickReplies() {
     final chips = switch (_ask) {
-      'location' => home.cities.map((item) => item['name']?.toString() ?? '').where((item) => item.isNotEmpty).take(6).toList(),
+      'location' =>
+        home.cities
+            .map((item) => item['name']?.toString() ?? '')
+            .where((item) => item.isNotEmpty)
+            .take(6)
+            .toList(),
       'date' => const ['This weekend', 'Next week', 'Next month'],
       'budget' => const ['Low', 'Mid', 'High'],
       _ => const <String>[],
@@ -585,10 +849,13 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
         itemCount: chips.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) => ActionChip(
-          label: Text(chips[index]),
-          onPressed: () => _send(chips[index]),
+          label: Text(LensLocalizations.text(chips[index])),
+          onPressed: () => _send(LensLocalizations.text(chips[index])),
           backgroundColor: const Color(0xFF24140E),
-          labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          labelStyle: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
           side: const BorderSide(color: Color(0x55FF5A1F)),
         ),
       ),
@@ -602,9 +869,12 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
         children: [
           if (home.voiceInput)
             IconButton(
-              tooltip: 'Voice input',
+              tooltip: LensLocalizations.text('Voice input'),
               onPressed: _busy ? null : _voice,
-              icon: const Icon(Icons.mic_none_rounded, color: LensColors.primary),
+              icon: const Icon(
+                Icons.mic_none_rounded,
+                color: LensColors.primary,
+              ),
             ),
           Expanded(
             child: TextField(
@@ -613,12 +883,21 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
               style: const TextStyle(color: Colors.white),
               onSubmitted: (_) => _send(),
               decoration: InputDecoration(
-                hintText: home.aiPrompt,
-                hintStyle: const TextStyle(color: Color(0xFF8E8B84), fontSize: 14),
+                hintText: LensLocalizations.text(home.aiPrompt),
+                hintStyle: const TextStyle(
+                  color: Color(0xFF8E8B84),
+                  fontSize: 14,
+                ),
                 filled: true,
                 fillColor: const Color(0xFF161412),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(99), borderSide: BorderSide.none),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(99),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
@@ -627,7 +906,11 @@ class _AiSearchPageState extends State<AiSearchPage> with SingleTickerProviderSt
             backgroundColor: LensColors.primary,
             child: IconButton(
               onPressed: _busy ? null : () => _send(),
-              icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
+              icon: const Icon(
+                Icons.arrow_upward_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         ],
@@ -644,8 +927,16 @@ class _Glow extends StatelessWidget {
     return const IgnorePointer(
       child: Stack(
         children: [
-          Positioned(top: -70, right: -40, child: _Blob(size: 210, color: Color(0x33FF5A1F))),
-          Positioned(bottom: 120, left: -80, child: _Blob(size: 180, color: Color(0x18FF5A1F))),
+          Positioned(
+            top: -70,
+            right: -40,
+            child: _Blob(size: 210, color: Color(0x33FF5A1F)),
+          ),
+          Positioned(
+            bottom: 120,
+            left: -80,
+            child: _Blob(size: 180, color: Color(0x18FF5A1F)),
+          ),
         ],
       ),
     );
@@ -660,12 +951,20 @@ class _Blob extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    );
   }
 }
 
 class _Reveal extends StatelessWidget {
-  const _Reveal({required this.animation, required this.start, required this.child});
+  const _Reveal({
+    required this.animation,
+    required this.start,
+    required this.child,
+  });
 
   final Animation<double> animation;
   final double start;
@@ -673,10 +972,23 @@ class _Reveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final curved = CurvedAnimation(parent: animation, curve: Interval(start, (start + 0.4).clamp(0.2, 1), curve: Curves.easeOutCubic));
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Interval(
+        start,
+        (start + 0.4).clamp(0.2, 1),
+        curve: Curves.easeOutCubic,
+      ),
+    );
     return FadeTransition(
       opacity: curved,
-      child: SlideTransition(position: Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(curved), child: child),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
     );
   }
 }
@@ -693,30 +1005,57 @@ class _VoiceSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Voice input', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(
+            LensLocalizations.text('Voice input'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 6),
           Text(prompt, style: const TextStyle(color: Color(0xFF8E8B84))),
           const SizedBox(height: 18),
           Container(
             width: 88,
             height: 88,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: LensColors.primary.withValues(alpha: 0.16), border: Border.all(color: LensColors.primary, width: 2)),
-            child: const Icon(Icons.mic_rounded, color: LensColors.primary, size: 36),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: LensColors.primary.withValues(alpha: 0.16),
+              border: Border.all(color: LensColors.primary, width: 2),
+            ),
+            child: const Icon(
+              Icons.mic_rounded,
+              color: LensColors.primary,
+              size: 36,
+            ),
           ),
           const SizedBox(height: 16),
-          const Text('Tap a phrase or type after closing.', style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5)),
+          Text(
+            LensLocalizations.text('Tap a phrase or type after closing.'),
+            style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: [
-              for (final phrase in const ['Wedding in Cairo next month mid budget', 'Food shoot this weekend', 'Need a studio in Giza'])
+              for (final phrase in const [
+                'Wedding in Cairo next month mid budget',
+                'Food shoot this weekend',
+                'Need a studio in Giza',
+              ])
                 ActionChip(
-                  label: Text(phrase),
-                  onPressed: () => Navigator.pop(context, phrase),
+                  label: Text(LensLocalizations.text(phrase)),
+                  onPressed: () =>
+                      Navigator.pop(context, LensLocalizations.text(phrase)),
                   backgroundColor: const Color(0xFF24140E),
-                  labelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                  labelStyle: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
                   side: const BorderSide(color: Color(0x55FF5A1F)),
                 ),
             ],
@@ -751,24 +1090,44 @@ class _Turn {
   factory _Turn.fromJson(Map<String, dynamic> json, HomeData home) {
     final vendors = (json['vendors'] as List<dynamic>? ?? const [])
         .whereType<Map>()
-        .map((item) => VendorCard.fromJson({
-              ...Map<String, dynamic>.from(item),
-              'location': item['city'],
-              'starting_from': item['half_day_price'] ?? item['hourly_price'] ?? item['full_day_price'],
-              'initials': (item['display_name']?.toString() ?? 'L').substring(0, 1).toUpperCase(),
-            }))
+        .map(
+          (item) => VendorCard.fromJson({
+            ...Map<String, dynamic>.from(item),
+            'location': item['city'],
+            'starting_from':
+                item['half_day_price'] ??
+                item['hourly_price'] ??
+                item['full_day_price'],
+            'initials': (item['display_name']?.toString() ?? 'L')
+                .substring(0, 1)
+                .toUpperCase(),
+          }),
+        )
         .toList();
     return _Turn(
       conversationId: json['conversation_id']?.toString(),
       provider: json['provider']?.toString() ?? 'lexicon',
       status: json['status']?.toString() ?? 'gathering',
       ask: json['ask']?.toString(),
-      slots: json['slots'] is Map ? Map<String, dynamic>.from(json['slots'] as Map) : const {},
+      slots: json['slots'] is Map
+          ? Map<String, dynamic>.from(json['slots'] as Map)
+          : const {},
       vendors: vendors,
-      comparison: (json['comparison'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
-      pick: json['pick'] is Map ? Map<String, dynamic>.from(json['pick'] as Map) : null,
-      addOns: (json['add_ons'] as List<dynamic>? ?? const []).whereType<Map>().map(Map<String, dynamic>.from).toList(),
-      reply: json['reply']?.toString() ?? json['message']?.toString() ?? 'Tell me more.',
+      comparison: (json['comparison'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map(Map<String, dynamic>.from)
+          .toList(),
+      pick: json['pick'] is Map
+          ? Map<String, dynamic>.from(json['pick'] as Map)
+          : null,
+      addOns: (json['add_ons'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map(Map<String, dynamic>.from)
+          .toList(),
+      reply:
+          json['reply']?.toString() ??
+          json['message']?.toString() ??
+          LensLocalizations.text('Tell me more.'),
     );
   }
 
@@ -784,7 +1143,11 @@ class _Turn {
   final String reply;
 }
 
-Map<String, dynamic> _mergeDemoSlots(Map<String, dynamic> current, String message, HomeData home) {
+Map<String, dynamic> _mergeDemoSlots(
+  Map<String, dynamic> current,
+  String message,
+  HomeData home,
+) {
   final next = Map<String, dynamic>.from(current);
   final text = message.toLowerCase();
   if (text.contains('wedding') || text.contains('فرح')) {
@@ -842,7 +1205,9 @@ String? _nextAsk(Map<String, dynamic> slots) {
   if (slots['available_on'] == null && slots['relative_date'] == null) {
     return 'date';
   }
-  if (slots['budget_band'] == null && slots['min_price'] == null && slots['max_price'] == null) {
+  if (slots['budget_band'] == null &&
+      slots['min_price'] == null &&
+      slots['max_price'] == null) {
     return 'budget';
   }
   return null;
@@ -859,15 +1224,20 @@ String _question(String ask, String locale) {
   return switch (ask) {
     'location' => 'Which Egyptian governorate should the shoot be in?',
     'date' => 'Which date works for the session?',
-    _ => 'What budget range should I stay within (EGP)? Low, mid, or high is enough.',
+    _ =>
+      'What budget range should I stay within (EGP)? Low, mid, or high is enough.',
   };
 }
 
 List<Map<String, dynamic>> _demoAddOns(Map<String, dynamic> slots) {
-  final categories = (slots['category_slugs'] as List?)?.cast<String>() ?? const [];
+  final categories =
+      (slots['category_slugs'] as List?)?.cast<String>() ?? const [];
   if (categories.contains('wedding')) {
     return [
-      {'name': 'Videographer', 'message': 'Weddings often need a second shooter on video.'},
+      {
+        'name': 'Videographer',
+        'message': 'Weddings often need a second shooter on video.',
+      },
     ];
   }
   return const [];

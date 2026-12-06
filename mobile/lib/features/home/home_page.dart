@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/bootstrap_cache.dart';
 import 'package:lens/core/favorites_store.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
@@ -11,6 +12,7 @@ import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
 import 'package:lens/features/home/ai_search_page.dart';
 import 'package:lens/features/home/category_list_page.dart';
+import 'package:lens/features/home/categories_page.dart';
 import 'package:lens/features/home/home_categories_section.dart';
 import 'package:lens/features/home/home_hero_slider.dart';
 import 'package:lens/features/home/favorite_heart.dart';
@@ -60,6 +62,7 @@ class HomePage extends StatelessWidget {
                 ],
               ).map(VendorTypeItem.fromJson).toList(),
               home: data,
+              onViewAll: () => openAllCategories(context, data),
             ),
           ),
           ...data.popular.map(
@@ -69,7 +72,8 @@ class HomePage extends StatelessWidget {
                   SessionStore.instance,
                   BookedVendorsStore.instance,
                 ]),
-                builder: (context, _) => _PopularBlock(section: section, data: data),
+                builder: (context, _) =>
+                    _PopularBlock(section: section, data: data),
               ),
             ),
           ),
@@ -91,13 +95,12 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const BrandHeader(),
-              ],
+              children: [const BrandHeader()],
             ),
           ),
           const SupportHeaderButton(),
@@ -109,7 +112,7 @@ class _Header extends StatelessWidget {
               ]),
               builder: (context, _) => _HeaderIcon(
                 icon: Icons.notifications_none_rounded,
-                tooltip: 'Notifications',
+                tooltip: LensLocalizations.text('Notifications'),
                 onPressed: () => openNotifications(context, data),
                 badge: NotificationsStore.instance.unread,
               ),
@@ -123,14 +126,14 @@ class _Header extends StatelessWidget {
               icon: FavoritesStore.instance.count > 0
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              tooltip: 'Favorites',
+              tooltip: LensLocalizations.text('Favorites'),
               onPressed: () => openFavorites(context, data),
               badge: FavoritesStore.instance.count,
             ),
           ),
           _HeaderIcon(
             icon: Icons.menu_rounded,
-            tooltip: 'Menu',
+            tooltip: LensLocalizations.text('Menu'),
             onPressed: onOpenMenu,
           ),
         ],
@@ -218,7 +221,11 @@ class _SearchBar extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        data.searchPlaceholder,
+                        LensLocalizations.text(
+                          data.searchPlaceholder.isNotEmpty
+                              ? data.searchPlaceholder
+                              : 'Search photographers, studios, models...',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -270,24 +277,20 @@ class _AiBanner extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(width * 0.051, 4, width * 0.051, 18),
       child: Container(
         key: const Key('home-ai-search-banner'),
-        padding: EdgeInsets.symmetric(
-          horizontal: 20 * scale,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 20 * scale),
         decoration: BoxDecoration(
           color: const Color(0xFF0D1112),
           borderRadius: BorderRadius.circular(16 * scale),
-          border: Border.all(
-            color: const Color(0xFF252A2B),
-            width: scale,
-          ),
+          border: Border.all(color: const Color(0xFF252A2B), width: scale),
         ),
         child: SizedBox(
           height: 128 * scale,
           child: Stack(
-            alignment: Alignment.centerLeft,
+            alignment: Alignment.center,
             children: [
               Row(
                 children: [
+                  SizedBox(width: 56 * scale + 16 * scale),
                   _AiSparkle(size: 54 * scale),
                   SizedBox(width: 16 * scale),
                   Expanded(
@@ -298,7 +301,7 @@ class _AiBanner extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            data.aiPrompt,
+                            LensLocalizations.text(data.aiPrompt),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -310,7 +313,7 @@ class _AiBanner extends StatelessWidget {
                           ),
                           SizedBox(height: 20 * scale),
                           Text(
-                            data.aiHelper,
+                            LensLocalizations.text(data.aiHelper),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -325,12 +328,17 @@ class _AiBanner extends StatelessWidget {
                   ),
                 ],
               ),
+              // Button positioned on the left in both LTR and RTL
               Positioned(
-                top: 24 * scale,
-                right: 0,
-                child: _AiSearchButton(
-                  onPressed: () => openAiSearch(context, data),
-                  scale: scale,
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _AiLeftButton(
+                    onPressed: () => openAiSearch(context, data),
+                    scale: scale,
+                  ),
                 ),
               ),
             ],
@@ -398,10 +406,14 @@ class _AiSearchButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.auto_awesome, size: 20 * scale, color: Colors.white),
+                  Icon(
+                    Icons.auto_awesome,
+                    size: 20 * scale,
+                    color: Colors.white,
+                  ),
                   SizedBox(width: 8 * scale),
                   Text(
-                    'AI Search',
+                    LensLocalizations.text('AI Search'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 18 * scale,
@@ -416,6 +428,48 @@ class _AiSearchButton extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AiLeftButton extends StatelessWidget {
+  const _AiLeftButton({required this.onPressed, required this.scale});
+
+  final VoidCallback onPressed;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 56 * scale,
+      height: 56 * scale,
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A1F20),
+          borderRadius: BorderRadius.circular(999 * scale),
+          border: Border.all(color: LensColors.warning, width: 2 * scale),
+          boxShadow: [
+            BoxShadow(
+              color: LensColors.warning.withValues(alpha: 0.3),
+              blurRadius: 8 * scale,
+              spreadRadius: 1 * scale,
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(999 * scale),
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(999 * scale),
+            child: Icon(
+              Icons.auto_awesome,
+              size: 26 * scale,
+              color: LensColors.warning,
             ),
           ),
         ),
@@ -572,10 +626,10 @@ class _ViewProfileButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: LensColors.primary, width: 1.6),
           ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             child: Text(
-              'View Profile',
+              LensLocalizations.text('View Profile'),
               style: TextStyle(
                 color: LensColors.primary,
                 fontSize: 13,
@@ -601,13 +655,13 @@ class _TopRatedBadge extends StatelessWidget {
         color: const Color(0xCC141518),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.workspace_premium, color: Color(0xFFF5C451), size: 15),
           SizedBox(width: 4),
           Text(
-            'Top Rated',
+            LensLocalizations.text('Top Rated'),
             style: TextStyle(
               color: Colors.white,
               fontSize: 11,
@@ -699,7 +753,7 @@ class _VendorMeta extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                vendor.vendorTypeName,
+                LensLocalizations.text(vendor.vendorTypeName),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: metaStyle,
@@ -796,7 +850,7 @@ class _SectionHead extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title,
+              LensLocalizations.text(title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -810,8 +864,8 @@ class _SectionHead extends StatelessWidget {
           GestureDetector(
             key: viewAllKey,
             onTap: onViewAll,
-            child: const Text(
-              'View all',
+            child: Text(
+              LensLocalizations.text('View all'),
               style: TextStyle(
                 color: LensColors.primary,
                 fontWeight: FontWeight.w700,

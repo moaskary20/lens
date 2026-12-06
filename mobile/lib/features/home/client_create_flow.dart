@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/home/category_catalog.dart';
@@ -94,9 +95,9 @@ class _CategoryPicker extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'LET’S MAKE IT HAPPEN',
-                          style: TextStyle(
+                        Text(
+                          LensLocalizations.text('LET’S MAKE IT HAPPEN'),
+                          style: const TextStyle(
                             color: LensColors.primary,
                             fontSize: 10,
                             letterSpacing: 1.8,
@@ -104,9 +105,9 @@ class _CategoryPicker extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 7),
-                        const Text(
-                          'What are you creating?',
-                          style: TextStyle(
+                        Text(
+                          LensLocalizations.text('What are you creating?'),
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 25,
                             fontWeight: FontWeight.w800,
@@ -114,9 +115,11 @@ class _CategoryPicker extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          types.isEmpty
-                              ? 'No departments are available yet.'
-                              : 'All departments from Lens — pick one and we’ll find the right fit.',
+                          LensLocalizations.text(
+                            types.isEmpty
+                                ? 'No departments are available yet.'
+                                : 'All departments from Lens — pick one and we’ll find the right fit.',
+                          ),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.62),
                             fontSize: 13,
@@ -126,7 +129,7 @@ class _CategoryPicker extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: LensLocalizations.text('Close'),
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(
                       Icons.close_rounded,
@@ -142,10 +145,12 @@ class _CategoryPicker extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                 children: [
                   if (types.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Text(
-                        'Open the admin panel and enable vendor types to show them here.',
+                        LensLocalizations.text(
+                          'Open the admin panel and enable vendor types to show them here.',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Color(0xFF8E8B84), fontSize: 13.5, height: 1.4),
                       ),
@@ -229,7 +234,7 @@ class _CategoryTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      type.label,
+                      LensLocalizations.text(type.label),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -609,7 +614,7 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'Back',
+                    tooltip: LensLocalizations.text('Back'),
                     onPressed: _stepIndex == 0
                         ? () => Navigator.of(context).pop()
                         : () => setState(() => _stepIndex--),
@@ -623,7 +628,9 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.type.label.toUpperCase(),
+                          LensLocalizations.text(
+                            widget.type.label,
+                          ).toUpperCase(),
                           style: const TextStyle(
                             color: LensColors.primary,
                             fontSize: 10,
@@ -633,7 +640,9 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'STEP ${_stepIndex + 1} OF ${_steps.length}',
+                          LensLocalizations.text(
+                            'STEP ${_stepIndex + 1} OF ${_steps.length}',
+                          ),
                           style: const TextStyle(
                             color: LensColors.slate,
                             fontSize: 10,
@@ -646,8 +655,8 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                   ),
                   TextButton(
                     onPressed: _showAllFilters,
-                    child: const Text(
-                      'More filters',
+                    child: Text(
+                      LensLocalizations.text('More filters'),
                       style: TextStyle(color: LensColors.cream, fontSize: 12),
                     ),
                   ),
@@ -688,7 +697,7 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                     ),
                     const SizedBox(height: 22),
                     Text(
-                      _step.title,
+                      LensLocalizations.text(_step.title),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 28,
@@ -698,7 +707,7 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                     ),
                     const SizedBox(height: 9),
                     Text(
-                      _step.description,
+                      LensLocalizations.text(_step.description),
                       style: const TextStyle(
                         color: Color(0xFF9D9BA2),
                         fontSize: 14,
@@ -738,9 +747,11 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _stepIndex == _steps.length - 1
-                            ? 'Show my recommendations'
-                            : 'Continue',
+                        LensLocalizations.text(
+                          _stepIndex == _steps.length - 1
+                              ? 'Show my recommendations'
+                              : 'Continue',
+                        ),
                       ),
                       const SizedBox(width: 9),
                       const Icon(Icons.arrow_forward_rounded, size: 19),
@@ -780,7 +791,7 @@ class _RecommendationWizardState extends State<_RecommendationWizard> {
               children: [
                 Expanded(
                   child: Text(
-                    option,
+                    LensLocalizations.text(option),
                     style: TextStyle(
                       color: selected ? Colors.white : const Color(0xFFD6D2CC),
                       fontWeight: FontWeight.w700,

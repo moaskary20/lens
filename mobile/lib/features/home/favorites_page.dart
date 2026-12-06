@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/favorites_store.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -61,7 +62,11 @@ class _FavoritesPageState extends State<FavoritesPage> {
               child: IconButton(
                 tooltip: 'Back',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 30),
+                icon: const Icon(
+                  Icons.chevron_left_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
               ),
             ),
           ],
@@ -81,10 +86,21 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 30),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 30,
+                    ),
                   ),
-                  const Expanded(
-                    child: Text('Favorites', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(
+                      LensLocalizations.text('Favorites'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   SupportHeaderButton(),
                 ],
@@ -96,20 +112,34 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 builder: (context, _) {
                   final vendors = FavoritesStore.instance.vendors;
                   if (vendors.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 36),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.favorite_border_rounded, color: LensColors.primary, size: 42),
+                            Icon(
+                              Icons.favorite_border_rounded,
+                              color: LensColors.primary,
+                              size: 42,
+                            ),
                             SizedBox(height: 14),
-                            Text('No saved vendors yet', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                            Text(
+                              LensLocalizations.text('No saved vendors yet'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                             SizedBox(height: 8),
                             Text(
                               'Tap the heart on a photographer, studio, or creator to keep them here.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: LensColors.slate, height: 1.4),
+                              style: TextStyle(
+                                color: LensColors.slate,
+                                height: 1.4,
+                              ),
                             ),
                           ],
                         ),
@@ -160,7 +190,11 @@ class _FavoriteRow extends StatelessWidget {
                   width: 72,
                   height: 72,
                   child: photo != null && LensConfig.useNetwork
-                      ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _initials())
+                      ? Image.network(
+                          photo,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _initials(),
+                        )
                       : _initials(),
                 ),
               ),
@@ -169,23 +203,58 @@ class _FavoriteRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(vendor.publicName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(
+                      vendor.publicName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(vendor.vendorTypeName, style: const TextStyle(color: LensColors.slate, fontSize: 12)),
+                    Text(
+                      vendor.vendorTypeName,
+                      style: const TextStyle(
+                        color: LensColors.slate,
+                        fontSize: 12,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 14),
+                        const Icon(
+                          Icons.star_rounded,
+                          color: Color(0xFFF5C451),
+                          size: 14,
+                        ),
                         const SizedBox(width: 2),
-                        Text(vendor.ratingAvg.toStringAsFixed(1), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(
+                          vendor.ratingAvg.toStringAsFixed(1),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(width: 8),
-                        const Icon(Icons.location_on_outlined, color: LensColors.slate, size: 13),
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: LensColors.slate,
+                          size: 13,
+                        ),
                         Expanded(
                           child: Text(
-                            vendor.location.isEmpty ? vendor.city : vendor.location,
+                            vendor.location.isEmpty
+                                ? vendor.city
+                                : vendor.location,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: LensColors.slate, fontSize: 11),
+                            style: const TextStyle(
+                              color: LensColors.slate,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -204,7 +273,15 @@ class _FavoriteRow extends StatelessWidget {
   Widget _initials() {
     return ColoredBox(
       color: LensColors.graphite,
-      child: Center(child: Text(vendor.initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+      child: Center(
+        child: Text(
+          vendor.initials,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
@@ -28,6 +29,7 @@ class BookProjectPage extends StatefulWidget {
 
 class _BookProjectPageState extends State<BookProjectPage> {
   final _name = TextEditingController();
+  final _address = TextEditingController();
   final _brief = TextEditingController();
   final _notes = TextEditingController();
   String? _error;
@@ -40,13 +42,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
   VendorCard get vendor => draft.vendor;
 
   String get _typeLabel => BookProjectCatalog.typeLabel(vendor.vendorType);
-  bool get _showProjectType => BookProjectCatalog.showsProjectType(vendor.vendorType);
-  List<BookProjectField> get _extras => BookProjectCatalog.extraFields(vendor.vendorType);
+  bool get _showProjectType =>
+      BookProjectCatalog.showsProjectType(vendor.vendorType);
+  List<BookProjectField> get _extras =>
+      BookProjectCatalog.extraFields(vendor.vendorType);
 
   @override
   void initState() {
     super.initState();
     _name.text = draft.projectName;
+    _address.text = draft.address.isNotEmpty ? draft.address : draft.location;
     _brief.text = draft.brief;
     _notes.text = draft.notes;
     _typeOptions = BookProjectCatalog.typeOptions(vendor.vendorType);
@@ -63,14 +68,17 @@ class _BookProjectPageState extends State<BookProjectPage> {
     }
     try {
       final payload = await ApiClient().getJson('/app/vendors/${vendor.id}');
-      final remoteTypes = (payload['project_types'] as List<dynamic>? ?? const [])
-          .whereType<Map>()
-          .map((item) => item['label']?.toString().trim() ?? '')
-          .where((label) => label.isNotEmpty)
-          .toList();
+      final remoteTypes =
+          (payload['project_types'] as List<dynamic>? ?? const [])
+              .whereType<Map>()
+              .map((item) => item['label']?.toString().trim() ?? '')
+              .where((label) => label.isNotEmpty)
+              .toList();
       final remotePrices = (payload['packages'] as List<dynamic>? ?? const [])
           .whereType<Map>()
-          .map((item) => BookPriceOption.fromJson(Map<String, dynamic>.from(item)))
+          .map(
+            (item) => BookPriceOption.fromJson(Map<String, dynamic>.from(item)),
+          )
           .where((item) => item.price > 0)
           .toList();
       if (!mounted) {
@@ -81,7 +89,8 @@ class _BookProjectPageState extends State<BookProjectPage> {
       setState(() {
         if (_showProjectType && remoteTypes.isNotEmpty) {
           _typeOptions = remoteTypes;
-          if (draft.projectType.isNotEmpty && !_typeOptions.contains(draft.projectType)) {
+          if (draft.projectType.isNotEmpty &&
+              !_typeOptions.contains(draft.projectType)) {
             draft.projectType = '';
           }
         }
@@ -109,6 +118,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
   @override
   void dispose() {
     _name.dispose();
+    _address.dispose();
     _brief.dispose();
     _notes.dispose();
     super.dispose();
@@ -135,14 +145,25 @@ class _BookProjectPageState extends State<BookProjectPage> {
                 children: [
                   _vendorCard(),
                   const SizedBox(height: 22),
-                  const Text(
-                    'Tell them about your project',
-                    style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15),
+                  Text(
+                    LensLocalizations.text('Tell them about your project'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Fill the ${vendor.vendorTypeName.toLowerCase()} brief, choose a price, and pin the location on Google Maps.',
-                    style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 14, height: 1.35),
+                    LensLocalizations.text(
+                      'Fill the ${LensLocalizations.text(vendor.vendorTypeName.toLowerCase())} brief, choose a price, and enter an address or choose one on Google Maps.',
+                    ),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 14,
+                      height: 1.35,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   _label('Project Name *'),
@@ -156,9 +177,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
                     _label('$_typeLabel *'),
                     _select(
                       icon: Icons.widgets_outlined,
-                      value: draft.projectType.isEmpty ? null : draft.projectType,
+                      value: draft.projectType.isEmpty
+                          ? null
+                          : draft.projectType,
                       hint: 'Select $_typeLabel',
-                      onTap: () => _pick('Select $_typeLabel', _typeOptions, draft.projectType, (value) => draft.projectType = value),
+                      onTap: () => _pick(
+                        'Select $_typeLabel',
+                        _typeOptions,
+                        draft.projectType,
+                        (value) => draft.projectType = value,
+                      ),
                     ),
                   ],
                   for (final field in _extras) ...[
@@ -168,20 +196,51 @@ class _BookProjectPageState extends State<BookProjectPage> {
                       icon: Icons.tune_outlined,
                       value: draft.details[field.key],
                       hint: 'Select ${field.label.toLowerCase()}',
-                      onTap: () => _pick(field.label, field.options, draft.details[field.key], (value) => draft.details[field.key] = value),
+                      onTap: () => _pick(
+                        field.label,
+                        field.options,
+                        draft.details[field.key],
+                        (value) => draft.details[field.key] = value,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 14),
                   _label('Select package *'),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Session price comes from this creator’s packages.',
-                    style: TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5, height: 1.3),
+                  Text(
+                    LensLocalizations.text(
+                      'Session price comes from this creator’s packages.',
+                    ),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 12.5,
+                      height: 1.3,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   _priceGrid(),
                   const SizedBox(height: 14),
-                  _label('Location *'),
+                  _label('Address *'),
+                  TextField(
+                    key: const Key('booking-address'),
+                    controller: _address,
+                    maxLength: 255,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    onChanged: (value) => setState(() {
+                      draft.address = value;
+                      if (value.trim() != draft.location.trim()) {
+                        draft.location = '';
+                        draft.latitude = null;
+                        draft.longitude = null;
+                      }
+                    }),
+                    decoration: _decoration(
+                      icon: Icons.location_on_outlined,
+                      hint: 'Enter the shoot address',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _label('Location (optional)'),
                   _select(
                     icon: Icons.location_on_outlined,
                     value: draft.location.isEmpty ? null : draft.location,
@@ -193,11 +252,18 @@ class _BookProjectPageState extends State<BookProjectPage> {
                   _area(
                     controller: _brief,
                     icon: Icons.description_outlined,
-                    hint: 'Tell us about your project, goals, and what you have in mind...',
+                    hint:
+                        'Tell us about your project, goals, and what you have in mind...',
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(_error!, style: const TextStyle(color: Color(0xFFFF6B6B), fontWeight: FontWeight.w600)),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: Color(0xFFFF6B6B),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 16),
                   _referencesHead(),
@@ -205,7 +271,8 @@ class _BookProjectPageState extends State<BookProjectPage> {
                   _uploadBox(),
                   const SizedBox(height: 12),
                   _imageRow(),
-                  if (draft.home.moodboardOn && !draft.home.moodboardLocked) ...[
+                  if (draft.home.moodboardOn &&
+                      !draft.home.moodboardLocked) ...[
                     const SizedBox(height: 14),
                     _moodboard(),
                   ],
@@ -214,7 +281,8 @@ class _BookProjectPageState extends State<BookProjectPage> {
                   _area(
                     controller: _notes,
                     icon: Icons.edit_outlined,
-                    hint: 'Any other details, special requests, or important notes...',
+                    hint:
+                        'Any other details, special requests, or important notes...',
                   ),
                 ],
               ),
@@ -232,10 +300,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
                     elevation: 0,
                     shape: const StadiumBorder(),
                   ),
-                  child: const Stack(
+                  child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      Text('Review Booking', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                      Text(
+                        LensLocalizations.text('Review Booking'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       Align(
                         alignment: Alignment.centerRight,
                         child: Icon(Icons.chevron_right_rounded, size: 26),
@@ -255,11 +329,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
       child: Row(
+        textDirection: TextDirection.ltr,
         children: [
           IconButton(
-            tooltip: 'Back',
+            tooltip: LensLocalizations.text('Back'),
             onPressed: () => Navigator.of(context).pop(),
-            icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 32),
+            icon: const Icon(
+              Icons.chevron_left_rounded,
+              color: LensColors.cream,
+              size: 32,
+            ),
           ),
           const Expanded(child: Center(child: BrandHeader(height: 36))),
           const SupportHeaderButton(reserveSpace: true),
@@ -269,17 +348,26 @@ class _BookProjectPageState extends State<BookProjectPage> {
   }
 
   Widget _vendorCard() {
-    final photo = vendor.profilePhotoUrl ?? VendorPhotos.portrait(vendor.vendorType, vendor.id);
+    final photo =
+        vendor.profilePhotoUrl ??
+        VendorPhotos.portrait(vendor.vendorType, vendor.id);
 
     return Row(
       children: [
         Container(
           width: 72,
           height: 72,
-          decoration: BoxDecoration(color: LensColors.charcoal, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(
+            color: LensColors.charcoal,
+            borderRadius: BorderRadius.circular(16),
+          ),
           clipBehavior: Clip.antiAlias,
           child: LensConfig.useNetwork
-              ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _photoFallback())
+              ? Image.network(
+                  photo,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _photoFallback(),
+                )
               : _photoFallback(),
         ),
         const SizedBox(width: 12),
@@ -294,28 +382,47 @@ class _BookProjectPageState extends State<BookProjectPage> {
                       vendor.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.15),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
                     ),
                   ),
                   if (vendor.verified) ...[
                     const SizedBox(width: 4),
-                    const Icon(Icons.verified, color: Color(0xFF3B82F6), size: 18),
+                    const Icon(
+                      Icons.verified,
+                      color: Color(0xFF3B82F6),
+                      size: 18,
+                    ),
                   ],
                 ],
               ),
               const SizedBox(height: 3),
-              Text(vendor.vendorTypeName, style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13)),
+              Text(
+                LensLocalizations.text(vendor.vendorTypeName),
+                style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13),
+              ),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, color: Color(0xFF8E8B84), size: 14),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: Color(0xFF8E8B84),
+                    size: 14,
+                  ),
                   const SizedBox(width: 2),
                   Expanded(
                     child: Text(
                       _vendorLocation,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12.5),
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 ],
@@ -324,11 +431,18 @@ class _BookProjectPageState extends State<BookProjectPage> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.star_rounded, color: Color(0xFFF5C451), size: 16),
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Color(0xFFF5C451),
+                      size: 16,
+                    ),
                     const SizedBox(width: 3),
                     Text(
-                      '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} reviews)',
-                      style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 12.5),
+                      '${vendor.ratingAvg.toStringAsFixed(1)}  (${vendor.ratingCount} ${LensLocalizations.text('reviews')})',
+                      style: const TextStyle(
+                        color: Color(0xFFB0ABA3),
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ),
@@ -343,22 +457,45 @@ class _BookProjectPageState extends State<BookProjectPage> {
   Widget _photoFallback() {
     return ColoredBox(
       color: LensColors.graphite,
-      child: Center(child: Text(vendor.initials, style: const TextStyle(color: LensColors.cream, fontWeight: FontWeight.w800))),
+      child: Center(
+        child: Text(
+          vendor.initials,
+          style: const TextStyle(
+            color: LensColors.cream,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
     );
   }
 
   Widget _label(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+      child: Text(
+        LensLocalizations.text(text),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 
-  InputDecoration _decoration({required IconData icon, required String hint, String? counter}) {
+  InputDecoration _decoration({
+    required IconData icon,
+    required String hint,
+    String? counter,
+  }) {
     return InputDecoration(
       prefixIcon: Icon(icon, color: const Color(0xFF8E8B84), size: 20),
-      hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF6B6B70), fontSize: 14, fontWeight: FontWeight.w500),
+      hintText: LensLocalizations.text(hint),
+      hintStyle: const TextStyle(
+        color: Color(0xFF6B6B70),
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
       counterText: counter,
       counterStyle: const TextStyle(color: Color(0xFF6B6B70), fontSize: 12),
       filled: true,
@@ -375,7 +512,11 @@ class _BookProjectPageState extends State<BookProjectPage> {
     );
   }
 
-  Widget _input({required TextEditingController controller, required IconData icon, required String hint}) {
+  Widget _input({
+    required TextEditingController controller,
+    required IconData icon,
+    required String hint,
+  }) {
     return TextField(
       controller: controller,
       style: const TextStyle(color: Colors.white, fontSize: 14),
@@ -383,7 +524,11 @@ class _BookProjectPageState extends State<BookProjectPage> {
     );
   }
 
-  Widget _area({required TextEditingController controller, required IconData icon, required String hint}) {
+  Widget _area({
+    required TextEditingController controller,
+    required IconData icon,
+    required String hint,
+  }) {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
@@ -392,8 +537,16 @@ class _BookProjectPageState extends State<BookProjectPage> {
           minLines: 4,
           maxLines: 6,
           maxLength: 500,
-          style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
-          decoration: _decoration(icon: icon, hint: hint, counter: '${value.text.length}/500'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            height: 1.4,
+          ),
+          decoration: _decoration(
+            icon: icon,
+            hint: hint,
+            counter: '${value.text.length}/500',
+          ),
         );
       },
     );
@@ -421,7 +574,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                value ?? hint,
+                LensLocalizations.text(value ?? hint),
                 style: TextStyle(
                   color: value == null ? const Color(0xFF6B6B70) : Colors.white,
                   fontSize: 14,
@@ -429,7 +582,10 @@ class _BookProjectPageState extends State<BookProjectPage> {
                 ),
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF8E8B84)),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: Color(0xFF8E8B84),
+            ),
           ],
         ),
       ),
@@ -437,14 +593,23 @@ class _BookProjectPageState extends State<BookProjectPage> {
   }
 
   Widget _referencesHead() {
-    return const Row(
+    return Row(
       children: [
         Expanded(
-          child: Text('Reference Images', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+          child: Text(
+            LensLocalizations.text('Reference Images'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         Flexible(
           child: Text(
-            'Add photos that show your vision (optional)',
+            LensLocalizations.text(
+              'Add photos that show your vision (optional)',
+            ),
             textAlign: TextAlign.right,
             style: TextStyle(color: Color(0xFF8E8B84), fontSize: 11.5),
           ),
@@ -458,7 +623,7 @@ class _BookProjectPageState extends State<BookProjectPage> {
       onTap: _addImage,
       child: CustomPaint(
         painter: const _DashPainter(),
-        child: const SizedBox(
+        child: SizedBox(
           height: 92,
           width: double.infinity,
           child: Column(
@@ -466,9 +631,22 @@ class _BookProjectPageState extends State<BookProjectPage> {
             children: [
               Icon(Icons.image_outlined, color: Color(0xFF8E8B84), size: 26),
               SizedBox(height: 6),
-              Text('Tap to upload images', style: TextStyle(color: Color(0xFFB0ABA3), fontWeight: FontWeight.w600, fontSize: 13)),
+              Text(
+                LensLocalizations.text('Tap to upload images'),
+                style: const TextStyle(
+                  color: Color(0xFFB0ABA3),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
               SizedBox(height: 2),
-              Text('JPG, PNG up to 10 MB', style: TextStyle(color: Color(0xFF6B6B70), fontSize: 11.5)),
+              Text(
+                LensLocalizations.text('JPG, PNG up to 10 MB'),
+                style: const TextStyle(
+                  color: Color(0xFF6B6B70),
+                  fontSize: 11.5,
+                ),
+              ),
             ],
           ),
         ),
@@ -483,7 +661,10 @@ class _BookProjectPageState extends State<BookProjectPage> {
         scrollDirection: Axis.horizontal,
         children: [
           for (var i = 0; i < draft.images.length; i++) ...[
-            _thumb(draft.images[i], () => setState(() => draft.images.removeAt(i))),
+            _thumb(
+              draft.images[i],
+              () => setState(() => draft.images.removeAt(i)),
+            ),
             const SizedBox(width: 10),
           ],
           GestureDetector(
@@ -510,7 +691,10 @@ class _BookProjectPageState extends State<BookProjectPage> {
         children: [
           Positioned.fill(
             child: Container(
-              decoration: BoxDecoration(color: LensColors.graphite, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(
+                color: LensColors.graphite,
+                borderRadius: BorderRadius.circular(12),
+              ),
               clipBehavior: Clip.antiAlias,
               child: _imageFor(path),
             ),
@@ -523,7 +707,10 @@ class _BookProjectPageState extends State<BookProjectPage> {
               child: Container(
                 width: 20,
                 height: 20,
-                decoration: const BoxDecoration(color: Color(0xCC141416), shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: Color(0xCC141416),
+                  shape: BoxShape.circle,
+                ),
                 child: const Icon(Icons.close, color: Colors.white, size: 12),
               ),
             ),
@@ -558,7 +745,9 @@ class _BookProjectPageState extends State<BookProjectPage> {
       onTap: () async {
         draft.brief = _brief.text.trim();
         final changed = await Navigator.of(context).push<bool>(
-          MaterialPageRoute<bool>(builder: (_) => BookMoodboardPage(draft: draft)),
+          MaterialPageRoute<bool>(
+            builder: (_) => BookMoodboardPage(draft: draft),
+          ),
         );
         if (changed == true && mounted) {
           setState(() {});
@@ -569,7 +758,9 @@ class _BookProjectPageState extends State<BookProjectPage> {
         decoration: BoxDecoration(
           color: const Color(0xFF1A120E),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: attached ? const Color(0x883D8B5F) : const Color(0x55FF5A1F)),
+          border: Border.all(
+            color: attached ? const Color(0x883D8B5F) : const Color(0x55FF5A1F),
+          ),
         ),
         child: Row(
           children: [
@@ -584,15 +775,29 @@ class _BookProjectPageState extends State<BookProjectPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    attached ? 'Lens AI Moodboard attached' : 'Attach Lens AI Moodboard (Optional)',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.5),
+                    LensLocalizations.text(
+                      attached
+                          ? 'Lens AI Moodboard attached'
+                          : 'Attach Lens AI Moodboard (Optional)',
+                    ),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     attached
                         ? draft.moodboard!.summaryLine
-                        : 'Generate or upload a moodboard to share the visual direction.',
-                    style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 12, height: 1.3),
+                        : LensLocalizations.text(
+                            'Generate or upload a moodboard to share the visual direction.',
+                          ),
+                    style: const TextStyle(
+                      color: Color(0xFF8E8B84),
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
                   ),
                 ],
               ),
@@ -631,7 +836,11 @@ class _BookProjectPageState extends State<BookProjectPage> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the photo library.')),
+        SnackBar(
+          content: Text(
+            LensLocalizations.text('Could not open the photo library.'),
+          ),
+        ),
       );
     }
   }
@@ -655,7 +864,10 @@ class _BookProjectPageState extends State<BookProjectPage> {
       );
     }
     if (_prices.isEmpty) {
-      return const Text('This vendor has no published prices yet.', style: TextStyle(color: Color(0xFFFF6B6B)));
+      return Text(
+        LensLocalizations.text('This vendor has no published prices yet.'),
+        style: const TextStyle(color: Color(0xFFFF6B6B)),
+      );
     }
     return Column(
       children: [
@@ -670,14 +882,31 @@ class _BookProjectPageState extends State<BookProjectPage> {
               decoration: BoxDecoration(
                 color: const Color(0xFF141416),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: _price?.key == option.key ? LensColors.primary : const Color(0xFF2A2A2E)),
+                border: Border.all(
+                  color: _price?.key == option.key
+                      ? LensColors.primary
+                      : const Color(0xFF2A2A2E),
+                ),
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(option.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    child: Text(
+                      LensLocalizations.text(option.label),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
                   ),
-                  Text('EGP ${option.price.round()}', style: const TextStyle(color: LensColors.primary, fontWeight: FontWeight.w800)),
+                  Text(
+                    'EGP ${option.price.round()}',
+                    style: const TextStyle(
+                      color: LensColors.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -692,7 +921,11 @@ class _BookProjectPageState extends State<BookProjectPage> {
       MaterialPageRoute(
         builder: (_) => BookMapPickerPage(
           initial: draft.latitude != null && draft.longitude != null
-              ? PickedMapLocation(label: draft.location, latitude: draft.latitude!, longitude: draft.longitude!)
+              ? PickedMapLocation(
+                  label: draft.location,
+                  latitude: draft.latitude!,
+                  longitude: draft.longitude!,
+                )
               : null,
           fallbackLabel: _vendorLocation,
           fallbackLatitude: vendor.mapLatitude,
@@ -705,6 +938,8 @@ class _BookProjectPageState extends State<BookProjectPage> {
     }
     setState(() {
       draft.location = result.label;
+      draft.address = result.label;
+      _address.text = result.label;
       draft.latitude = result.latitude;
       draft.longitude = result.longitude;
     });
@@ -726,18 +961,25 @@ class _BookProjectPageState extends State<BookProjectPage> {
     if (_price == null || _price!.price <= 0) {
       missing.add('session price');
     }
-    if (draft.location.trim().isEmpty) {
-      missing.add('Google Maps location');
+    if (_address.text.trim().isEmpty && draft.location.trim().isEmpty) {
+      missing.add('address');
     }
     if (_brief.text.trim().isEmpty) {
       missing.add('short brief');
     }
     if (missing.isNotEmpty) {
-      setState(() => _error = 'Please enter ${missing.join(', ')}.');
+      setState(
+        () => _error = LensLocalizations.text(
+          'Please enter ${missing.map(LensLocalizations.text).join(', ')}.',
+        ),
+      );
       return;
     }
 
     draft.projectName = _name.text.trim();
+    draft.address = _address.text.trim().isNotEmpty
+        ? _address.text.trim()
+        : draft.location.trim();
     draft.brief = _brief.text.trim();
     draft.notes = _notes.text.trim();
     draft.packageKey = _price!.key;
@@ -752,11 +994,18 @@ class _BookProjectPageState extends State<BookProjectPage> {
     );
   }
 
-  Future<void> _pick(String title, List<String> options, String? selected, ValueChanged<String> onPick) async {
+  Future<void> _pick(
+    String title,
+    List<String> options,
+    String? selected,
+    ValueChanged<String> onPick,
+  ) async {
     final result = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: const Color(0xFF141416),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (context) {
         return SafeArea(
           child: ListView(
@@ -764,12 +1013,24 @@ class _BookProjectPageState extends State<BookProjectPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                child: Text(
+                  LensLocalizations.text(title),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
               for (final option in options)
                 ListTile(
-                  title: Text(option, style: const TextStyle(color: Colors.white)),
-                  trailing: option == selected ? const Icon(Icons.check, color: LensColors.primary) : null,
+                  title: Text(
+                    LensLocalizations.text(option),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  trailing: option == selected
+                      ? const Icon(Icons.check, color: LensColors.primary)
+                      : null,
                   onTap: () => Navigator.pop(context, option),
                 ),
             ],
@@ -795,7 +1056,9 @@ class _DashPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3;
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+      );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       const dash = 5.0;
@@ -809,5 +1072,6 @@ class _DashPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashPainter oldDelegate) => oldDelegate.radius != radius;
+  bool shouldRepaint(covariant _DashPainter oldDelegate) =>
+      oldDelegate.radius != radius;
 }

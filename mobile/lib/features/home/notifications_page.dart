@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lens/core/models/home_data.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/notice_navigation.dart';
 import 'package:lens/core/notifications_store.dart';
 import 'package:lens/core/session_store.dart';
@@ -67,13 +68,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
     });
 
     try {
-      await NotificationsStore.instance.openAndClear().timeout(const Duration(seconds: 12));
+      await NotificationsStore.instance.openAndClear().timeout(
+        const Duration(seconds: 12),
+      );
       if (!mounted) {
         return;
       }
       setState(() {
         _booting = false;
-        _bootError = NotificationsStore.instance.items.isEmpty ? NotificationsStore.instance.error : null;
+        _bootError = NotificationsStore.instance.items.isEmpty
+            ? NotificationsStore.instance.error
+            : null;
       });
     } on TimeoutException {
       if (!mounted) {
@@ -111,9 +116,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
             ),
             SafeArea(
               child: IconButton(
-                tooltip: 'Back',
+                tooltip: LensLocalizations.text('Back'),
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 30),
+                icon: const Icon(
+                  Icons.chevron_left_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
               ),
             ),
           ],
@@ -132,11 +141,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
               child: Row(
                 children: [
                   IconButton(
+                    tooltip: LensLocalizations.text('Back'),
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.chevron_left_rounded, color: LensColors.cream, size: 30),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: LensColors.cream,
+                      size: 30,
+                    ),
                   ),
-                  const Expanded(
-                    child: Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                  Expanded(
+                    child: Text(
+                      LensLocalizations.text('Notifications'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   SupportHeaderButton(),
                 ],
@@ -148,14 +169,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 builder: (context, _) {
                   final items = NotificationsStore.instance.items;
                   final storeError = NotificationsStore.instance.error;
-                  final error = _bootError ?? (items.isEmpty ? storeError : null);
+                  final error =
+                      _bootError ?? (items.isEmpty ? storeError : null);
 
                   if (_booting && items.isEmpty) {
                     return const Center(
                       child: SizedBox(
                         width: 28,
                         height: 28,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: LensColors.primary),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: LensColors.primary,
+                        ),
                       ),
                     );
                   }
@@ -167,22 +192,41 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.wifi_off_rounded, color: LensColors.primary, size: 42),
+                            const Icon(
+                              Icons.wifi_off_rounded,
+                              color: LensColors.primary,
+                              size: 42,
+                            ),
                             const SizedBox(height: 14),
-                            const Text(
-                              'Could not load notifications',
-                              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            Text(
+                              LensLocalizations.text(
+                                'Could not load notifications',
+                              ),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              error,
+                              LensLocalizations.text(error),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: LensColors.slate, height: 1.4),
+                              style: const TextStyle(
+                                color: LensColors.slate,
+                                height: 1.4,
+                              ),
                             ),
                             const SizedBox(height: 18),
                             TextButton(
                               onPressed: () => unawaited(_boot()),
-                              child: const Text('Try again', style: TextStyle(color: LensColors.primary, fontWeight: FontWeight.w700)),
+                              child: Text(
+                                LensLocalizations.text('Try again'),
+                                style: const TextStyle(
+                                  color: LensColors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -197,22 +241,35 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       onRefresh: _boot,
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
+                        children: [
                           SizedBox(height: 120),
-                          Icon(Icons.notifications_none_rounded, color: LensColors.primary, size: 42),
+                          Icon(
+                            Icons.notifications_none_rounded,
+                            color: LensColors.primary,
+                            size: 42,
+                          ),
                           SizedBox(height: 14),
                           Text(
-                            'You are up to date',
+                            LensLocalizations.text('You are up to date'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                           SizedBox(height: 8),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 36),
                             child: Text(
-                              'Booking, payment, and offer alerts from Lens will land here.',
+                              LensLocalizations.text(
+                                'Booking, payment, and offer alerts from Lens will land here.',
+                              ),
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: LensColors.slate, height: 1.4),
+                              style: TextStyle(
+                                color: LensColors.slate,
+                                height: 1.4,
+                              ),
                             ),
                           ),
                         ],
@@ -229,10 +286,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) => _NoticeCard(
-                        notice: items[index],
-                        home: widget.home,
-                      ),
+                      itemBuilder: (context, index) =>
+                          _NoticeCard(notice: items[index], home: widget.home),
                     ),
                   );
                 },
@@ -272,7 +327,11 @@ class _NoticeCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: const Color(0x55FF5A1F)),
                 ),
-                child: Icon(_iconFor(notice.event), color: LensColors.primary, size: 20),
+                child: Icon(
+                  _iconFor(notice.event),
+                  color: LensColors.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -282,11 +341,20 @@ class _NoticeCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(notice.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                          child: Text(
+                            LensLocalizations.text(notice.title),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
                         ),
                         Icon(
                           Icons.chevron_right_rounded,
-                          color: notice.read ? const Color(0xFF5C5A55) : LensColors.primary,
+                          color: notice.read
+                              ? const Color(0xFF5C5A55)
+                              : LensColors.primary,
                           size: 20,
                         ),
                         if (!notice.read) ...[
@@ -294,13 +362,23 @@ class _NoticeCard extends StatelessWidget {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(color: LensColors.primary, shape: BoxShape.circle),
+                            decoration: const BoxDecoration(
+                              color: LensColors.primary,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(notice.body, style: const TextStyle(color: Color(0xFFD0CBC3), fontSize: 13, height: 1.35)),
+                    Text(
+                      LensLocalizations.text(notice.body),
+                      style: const TextStyle(
+                        color: Color(0xFFD0CBC3),
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -313,9 +391,14 @@ class _NoticeCard extends StatelessWidget {
 
   IconData _iconFor(String event) {
     return switch (event) {
-      'booking_created' || 'booking_accepted' || 'booking_status' || 'booking_reminder' => Icons.calendar_today_outlined,
+      'booking_created' ||
+      'booking_accepted' ||
+      'booking_status' ||
+      'booking_reminder' => Icons.calendar_today_outlined,
       'booking_cancelled' => Icons.event_busy_outlined,
-      'payment' || 'payout_transfer' || 'commission' => Icons.account_balance_wallet_outlined,
+      'payment' ||
+      'payout_transfer' ||
+      'commission' => Icons.account_balance_wallet_outlined,
       'offer' => Icons.local_offer_outlined,
       'review' => Icons.star_outline_rounded,
       'message' => Icons.chat_bubble_outline_rounded,

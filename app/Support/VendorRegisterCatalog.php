@@ -154,16 +154,30 @@ class VendorRegisterCatalog
             array_keys(VendorProfile::freeTextGearFieldsFor($slug)),
             array_values(VendorProfile::freeTextGearFieldsFor($slug)),
         );
+        $primaryExtras = [
+            'cinematic_video' => 'Cinematic Video',
+            'drone_photography' => 'Drone Photography',
+            'wedding_services' => 'Wedding Services',
+            'raw-included' => 'RAW unedited photos',
+            'retouching' => 'High-end retouching',
+            'fast-delivery' => 'Fast delivery 24-48h',
+        ];
 
         return match ($slug) {
             'photographer' => [
                 ...$gear,
                 self::multi('specialties', 'Primary specialties', VendorProfile::specialtyOptions()),
             ],
-            'videographer' => $gear,
+            'videographer' => [
+                ...$gear,
+                self::multi('specialties', 'Primary specialties', VendorProfile::specialtyOptions()),
+                self::multi('extras.primary_extras', 'Primary extras', $primaryExtras),
+            ],
             'reels' => [
                 ...$gear,
                 self::url('extras.instagram_url', 'Instagram / Reels sample link'),
+                self::multi('specialties', 'Primary specialties', VendorProfile::specialtyOptions()),
+                self::multi('extras.primary_extras', 'Primary extras', $primaryExtras),
             ],
             'studio' => [
                 self::multi(
@@ -258,8 +272,8 @@ class VendorRegisterCatalog
     {
         return match ($slug) {
             'photographer' => 'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.',
-            'videographer' => 'Write camera type, lights, lenses, and other equipments freely — shown on your public vendor profile.',
-            'reels' => 'Write mobile type, light type, and other equipments freely; add samples under Previous projects.',
+            'videographer' => 'Choose primary specialties and write camera type, lights, lenses, and other equipments freely — shown on your public vendor profile.',
+            'reels' => 'Choose primary specialties, write mobile type, light type, and other equipments freely, and add samples under Previous projects.',
             'studio' => 'Choose studio type and locations, then write features & equipment freely.',
             'model' => 'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.',
             'ugc' => 'Choose gender, age range, and language, then write experience and about.',
