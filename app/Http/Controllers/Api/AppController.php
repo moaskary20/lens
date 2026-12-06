@@ -726,7 +726,7 @@ class AppController extends Controller
             'ugc' => 'UGC Creators',
             'food_stylist' => 'Food Stylists',
             'ai_motion' => 'AI Videos & Motion',
-            'bloggers' => 'Bloggers & Influencers',
+            'bloggers' => 'Influencers',
             'voice' => 'Voice Over',
             default => $fallback,
         };
@@ -742,7 +742,7 @@ class AppController extends Controller
             'ugc' => 'Popular UGC',
             'food_stylist' => 'Popular Food Stylist',
             'ai_motion' => 'Popular AI Motion',
-            'bloggers' => 'Popular Bloggers',
+            'bloggers' => 'Popular Influencers',
             'voice' => 'Popular Voice Over',
             default => 'Popular '.$name,
         };
