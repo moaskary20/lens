@@ -15,6 +15,7 @@ class LensLocalizations {
     'Join as a client': 'الانضمام كمستخدم',
     'Join as a vendor': 'الانضمام كمقدم خدمة',
     'How will you use ': 'كيف ستستخدم ',
+    'Choose your preferred language.': 'اختر لغتك المفضلة.',
     'Create your': 'أنشئ',
     'Welcome': 'مرحبًا',
     'Continue as a guest': 'المتابعة كزائر',

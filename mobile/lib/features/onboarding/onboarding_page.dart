@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
@@ -20,6 +21,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _pages = PageController();
   int _index = 0;
   String _role = 'user';
+  String _selectedLocale = 'en';
 
   static const _copy = [
     (
@@ -35,7 +37,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     ),
   ];
 
-  bool get _isRoleStep => _index >= 2;
+  bool get _isLanguageStep => _index == 2;
+  bool get _isRoleStep => _index >= 3;
 
   Future<void> _finish() async {
     await SessionStore.instance.markOnboardingDone();
@@ -79,7 +82,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
+  Future<void> _saveLocaleAndContinue() async {
+    await SessionStore.instance.setLocale(_selectedLocale);
+    _next();
+  }
+
   void _next() {
+    if (_isLanguageStep) {
+      _saveLocaleAndContinue();
+      return;
+    }
     if (_isRoleStep) {
       _finish();
       return;
@@ -98,7 +110,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = _isRoleStep ? _copy.last : _copy[_index];
+    final copy = _isLanguageStep || _isRoleStep ? _copy.last : _copy[_index];
     return PopScope(
       canPop: _index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -121,6 +133,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
               children: [
                 const _MockupScene(asset: 'lib/assits/onboard1.png'),
                 const _MockupScene(asset: 'lib/assits/onboard2.png'),
+                SafeArea(
+                  child: _LanguageScene(
+                    selectedLocale: _selectedLocale,
+                    onLocaleChanged: (locale) => setState(() => _selectedLocale = locale),
+                    onContinue: _saveLocaleAndContinue,
+                  ),
+                ),
                 SafeArea(
                   child: Column(
                     children: [
@@ -152,7 +171,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
               ],
             ),
-            if (!_isRoleStep)
+            if (!_isLanguageStep && !_isRoleStep)
               SafeArea(
                 child: Column(
                   children: [
@@ -199,6 +218,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ],
                 ),
               ),
+            if (_isLanguageStep)
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
+                  child: SizedBox(
+                    height: 56,
+                    width: double.infinity,
+                    child: _PillButton(
+                      label: LensLocalizations.text('Next'),
+                      onPressed: _saveLocaleAndContinue,
+                    ),
+                  ),
+                ),
+              ),
             IgnorePointer(
               child: Opacity(
                 opacity: 0,
@@ -231,6 +264,162 @@ class _MockupScene extends StatelessWidget {
             alignment: Alignment.topCenter,
             filterQuality: FilterQuality.high,
             errorBuilder: (_, __, ___) => const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageScene extends StatelessWidget {
+  const _LanguageScene({
+    required this.selectedLocale,
+    required this.onLocaleChanged,
+    required this.onContinue,
+  });
+
+  final String selectedLocale;
+  final ValueChanged<String> onLocaleChanged;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                height: 1.15,
+              ),
+              children: [
+                TextSpan(text: LensLocalizations.text('How will you use ')),
+                TextSpan(
+                  text: 'Lens',
+                  style: const TextStyle(color: LensColors.primary),
+                ),
+                const TextSpan(text: '?'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            LensLocalizations.text('Choose your preferred language.'),
+            style: const TextStyle(
+              color: Color(0xFFB0ABA3),
+              fontSize: 14.5,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 24),
+          _LocaleCard(
+            selected: selectedLocale == 'en',
+            localeCode: 'en',
+            localeName: 'English',
+            nativeName: 'English',
+            flag: '🇺🇸',
+            onTap: () => onLocaleChanged('en'),
+          ),
+          const SizedBox(height: 12),
+          _LocaleCard(
+            selected: selectedLocale == 'ar',
+            localeCode: 'ar',
+            localeName: 'Arabic',
+            nativeName: 'العربية',
+            flag: '🇸🇦',
+            onTap: () => onLocaleChanged('ar'),
+          ),
+          const Spacer(),
+          _PillButton(label: LensLocalizations.text('Next'), onPressed: onContinue),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocaleCard extends StatelessWidget {
+  const _LocaleCard({
+    required this.selected,
+    required this.localeCode,
+    required this.localeName,
+    required this.nativeName,
+    required this.flag,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final String localeCode;
+  final String localeName;
+  final String nativeName;
+  final String flag;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: selected ? LensColors.primary : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                Text(flag, style: const TextStyle(fontSize: 28)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        localeName,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        nativeName,
+                        style: const TextStyle(
+                          color: Color(0xFFB0ABA3),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: const BoxDecoration(
+                      color: LensColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
