@@ -335,7 +335,11 @@ class _LanguageScene extends StatelessWidget {
             onTap: () => onLocaleChanged('ar'),
           ),
           const Spacer(),
-          _PillButton(label: LensLocalizations.text('Next'), onPressed: onContinue),
+          SizedBox(
+            height: 54,
+            width: double.infinity,
+            child: _PillButton(label: LensLocalizations.text('Next'), onPressed: onContinue),
+          ),
         ],
       ),
     );
@@ -544,7 +548,11 @@ class _RoleScene extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _PillButton(label: 'Continue', onPressed: onContinue),
+          SizedBox(
+            height: 54,
+            width: double.infinity,
+            child: _PillButton(label: 'Continue', onPressed: onContinue),
+          ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 10),
             child: Center(
