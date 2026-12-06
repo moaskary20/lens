@@ -70,33 +70,37 @@ class _OnboardingPageState extends State<OnboardingPage> {
     // Wait for locale to actually propagate to MaterialApp
     _waitForLocale(_selectedLocale).then((_) {
       if (!mounted) return;
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => _role == 'vendor'
-              ? VendorRegisterPage(
-                  bootstrap: widget.bootstrap,
-                  onSuccess: onSuccess,
-                )
-              : UserRegisterPage(
-                  bootstrap: widget.bootstrap,
-                  onSuccess: onSuccess,
-                ),
-        ),
-      );
+      // Extra frame to ensure MaterialApp rebuild completes
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => _role == 'vendor'
+                ? VendorRegisterPage(
+                    bootstrap: widget.bootstrap,
+                    onSuccess: onSuccess,
+                  )
+                : UserRegisterPage(
+                    bootstrap: widget.bootstrap,
+                    onSuccess: onSuccess,
+                  ),
+          ),
+        );
+      });
     });
   }
 
   Future<void> _waitForLocale(String targetLocale) async {
     final store = SessionStore.instance;
     if (store.locale == targetLocale) {
-      // Already applied, wait one frame for MaterialApp rebuild
-      await Future.delayed(const Duration(milliseconds: 16));
+      // Already applied, wait for MaterialApp rebuild
+      await Future.delayed(const Duration(milliseconds: 100));
       return;
     }
     // Wait for locale to change
     await store.localeStream.firstWhere((l) => l == targetLocale);
-    // Extra frame for MaterialApp rebuild
-    await Future.delayed(const Duration(milliseconds: 16));
+    // Extra time for MaterialApp rebuild
+    await Future.delayed(const Duration(milliseconds: 100));
   }
 
   Future<void> _saveLocaleAndContinue() async {
