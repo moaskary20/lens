@@ -67,19 +67,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   void _continueAccount() {
     final onSuccess = _openHome;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => _role == 'vendor'
-            ? VendorRegisterPage(
-                bootstrap: widget.bootstrap,
-                onSuccess: onSuccess,
-              )
-            : UserRegisterPage(
-                bootstrap: widget.bootstrap,
-                onSuccess: onSuccess,
-              ),
-      ),
-    );
+    // Ensure locale change is applied before pushing registration page
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _role == 'vendor'
+              ? VendorRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: onSuccess,
+                )
+              : UserRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: onSuccess,
+                ),
+        ),
+      );
+    });
   }
 
   Future<void> _saveLocaleAndContinue() async {
