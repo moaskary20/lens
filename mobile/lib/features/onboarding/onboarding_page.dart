@@ -442,32 +442,37 @@ class _PillButton extends StatelessWidget {
     return SizedBox(
       height: 54,
       width: double.infinity,
-      child: Material(
-        color: LensColors.primary,
-        borderRadius: BorderRadius.circular(27),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(27),
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Material(
+            color: LensColors.primary,
+            borderRadius: BorderRadius.circular(27),
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: BorderRadius.circular(27),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
-                ),
-              ],
+              ),
             ),
           ),
         ),
