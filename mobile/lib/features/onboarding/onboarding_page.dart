@@ -84,7 +84,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _saveLocaleAndContinue() async {
     await SessionStore.instance.setLocale(_selectedLocale);
-    _next();
+    _pages.nextPage(
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _next() {
@@ -216,20 +219,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                     ),
                   ],
-                ),
-              ),
-            if (_isLanguageStep)
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
-                  child: SizedBox(
-                    height: 56,
-                    width: double.infinity,
-                    child: _PillButton(
-                      label: LensLocalizations.text('Next'),
-                      onPressed: _saveLocaleAndContinue,
-                    ),
-                  ),
                 ),
               ),
             IgnorePointer(
