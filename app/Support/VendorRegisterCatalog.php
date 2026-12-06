@@ -154,14 +154,6 @@ class VendorRegisterCatalog
             array_keys(VendorProfile::freeTextGearFieldsFor($slug)),
             array_values(VendorProfile::freeTextGearFieldsFor($slug)),
         );
-        $primaryExtras = [
-            'cinematic_video' => 'Cinematic Video',
-            'drone_photography' => 'Drone Photography',
-            'wedding_services' => 'Wedding Services',
-            'raw-included' => 'RAW unedited photos',
-            'retouching' => 'High-end retouching',
-            'fast-delivery' => 'Fast delivery 24-48h',
-        ];
 
         return match ($slug) {
             'photographer' => [
@@ -171,13 +163,11 @@ class VendorRegisterCatalog
             'videographer' => [
                 ...$gear,
                 self::multi('specialties', 'Primary specialties', VendorProfile::specialtyOptions()),
-                self::multi('extras.primary_extras', 'Primary extras', $primaryExtras),
             ],
             'reels' => [
                 ...$gear,
                 self::url('extras.instagram_url', 'Instagram / Reels sample link'),
                 self::multi('specialties', 'Primary specialties', VendorProfile::specialtyOptions()),
-                self::multi('extras.primary_extras', 'Primary extras', $primaryExtras),
             ],
             'studio' => [
                 self::multi(

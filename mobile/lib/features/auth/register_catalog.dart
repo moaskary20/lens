@@ -336,12 +336,6 @@ class RegisterCatalog {
             label: 'Primary specialties',
             options: _specialties,
           ),
-          RegisterFieldSpec(
-            key: 'extras.primary_extras',
-            type: 'multi',
-            label: 'Primary extras',
-            options: _primaryExtras,
-          ),
         ],
         pricing: _halfFullPricing,
       ),
