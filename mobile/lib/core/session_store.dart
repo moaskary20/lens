@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -161,6 +162,7 @@ class SessionStore extends ChangeNotifier {
   String _locale = 'en';
   bool _onboardingDone = false;
   Future<void>? _restoreFuture;
+  final _localeController = StreamController<String>.broadcast();
 
   SessionAccount? get account => _account;
   bool get isGuest => _account == null;
@@ -168,6 +170,7 @@ class SessionStore extends ChangeNotifier {
   bool get isClient => _account?.isClient ?? false;
   String? get email => _account?.email;
   String get locale => _account?.locale ?? _locale;
+  Stream<String> get localeStream => _localeController.stream;
   bool get onboardingDone => _onboardingDone;
   /// Signed-in users go straight to home. Guests who finished onboarding
   /// land on Login (not AppShell) on the next cold start.
@@ -358,6 +361,7 @@ class SessionStore extends ChangeNotifier {
     }
     await _persist();
     notifyListeners();
+    _localeController.add(locale);
     if (LensConfig.useNetwork && isClient) {
       try {
         await _api.postJson('/app/account/settings', {

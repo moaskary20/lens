@@ -67,26 +67,36 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   void _continueAccount() {
     final onSuccess = _openHome;
-    // Wait for locale change to fully propagate through MaterialApp rebuild
-    Future.microtask(() {
+    // Wait for locale to actually propagate to MaterialApp
+    _waitForLocale(_selectedLocale).then((_) {
       if (!mounted) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => _role == 'vendor'
-                ? VendorRegisterPage(
-                    bootstrap: widget.bootstrap,
-                    onSuccess: onSuccess,
-                  )
-                : UserRegisterPage(
-                    bootstrap: widget.bootstrap,
-                    onSuccess: onSuccess,
-                  ),
-          ),
-        );
-      });
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _role == 'vendor'
+              ? VendorRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: onSuccess,
+                )
+              : UserRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: onSuccess,
+                ),
+        ),
+      );
     });
+  }
+
+  Future<void> _waitForLocale(String targetLocale) async {
+    final store = SessionStore.instance;
+    if (store.locale == targetLocale) {
+      // Already applied, wait one frame for MaterialApp rebuild
+      await Future.delayed(const Duration(milliseconds: 16));
+      return;
+    }
+    // Wait for locale to change
+    await store.localeStream.firstWhere((l) => l == targetLocale);
+    // Extra frame for MaterialApp rebuild
+    await Future.delayed(const Duration(milliseconds: 16));
   }
 
   Future<void> _saveLocaleAndContinue() async {
