@@ -446,17 +446,15 @@ class _PillButton extends StatelessWidget {
           elevation: 0,
           shape: const StadiumBorder(),
         ),
-        child: Stack(
-          alignment: Alignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               label,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
-            const Align(
-              alignment: Alignment.centerRight,
-              child: Icon(Icons.chevron_right_rounded, size: 26),
-            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, size: 24),
           ],
         ),
       ),
