@@ -79,8 +79,8 @@ class DeliverableResource extends Resource
                         ->content(fn (?Deliverable $record): string => $record?->path
                             ? '<a href="'.asset('storage/'.$record->path).'" target="_blank" class="underline text-primary-600 hover:text-primary-800">'.($record->original_name ?? basename($record->path)).'</a>'
                             : 'No file uploaded')
-                        ->columnSpanFull()
-                        ->extraAttributes(['class' => 'prose']),
+                        ->html()
+                        ->columnSpanFull(),
                 ])->visible(fn (?Deliverable $record): bool => $record?->path !== null),
         ]);
     }
