@@ -26,7 +26,11 @@ class LensStatsOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         $held = Booking::query()->where('escrow_status', 'held')->sum('total_paid');
-        $revenue = Booking::query()->whereIn('status', ['approved', 'completed'])->sum('vendor_commission');
+        $revenue = Booking::query()->whereIn('status', ['approved', 'completed'])
+            ->sum('vendor_commission');
+        $clientFees = Booking::query()->whereIn('status', ['approved', 'completed'])
+            ->sum('client_fee');
+        $totalRevenue = $revenue + $clientFees;
 
         return [
             Stat::make('Clients', User::query()->where('role', 'client')->count())
@@ -47,7 +51,7 @@ class LensStatsOverview extends StatsOverviewWidget
                 ->icon(Heroicon::OutlinedCalendarDays)
                 ->chart($this->weekSeries(Booking::class))
                 ->color('warning'),
-            Stat::make('Commission revenue', number_format((float) $revenue, 2).' '.Finance::currency())
+            Stat::make('Total revenue', number_format((float) $totalRevenue, 2).' '.Finance::currency())
                 ->description('Held in escrow: '.number_format((float) $held, 2).' '.Finance::currency())
                 ->icon(Heroicon::OutlinedBanknotes)
                 ->chart($this->weekSeries(Booking::class))
