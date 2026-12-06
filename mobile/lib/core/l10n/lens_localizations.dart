@@ -963,6 +963,33 @@ class LensLocalizations {
     'Model profile': 'بيانات الموديل',
     'UGC Creator profile': 'بيانات صانع محتوى UGC',
     'Food Stylist profile': 'بيانات منسق الطعام',
+    'Choose primary specialties and write camera type, lights, lenses, and other equipments freely — shown on your public vendor profile.':
+        'اختر التخصصات الرئيسية واكتب نوع الكاميرا والإضاءة والعدسات والمعدات الأخرى بحرية — يظهر على ملفك العام.',
+    'Choose primary specialties, write mobile type, light type, and other equipments freely, and add samples under Previous projects.':
+        'اختر التخصصات الرئيسية، واكتب نوع الموبايل ونوع الإضاءة والمعدات الأخرى بحرية، وأضف عينات تحت المشروعات السابقة.',
+    'Choose studio type and locations, then write features & equipment freely.':
+        'اختر نوع الاستوديو والمواقع، ثم اكتب المميزات والمعدات بحرية.',
+    'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.':
+        'اختر المقاس واكتب الخبرة بحرية. الجنس والفئة والعمـر والطول ومقاس الحذاء تظل كعلامات بحث.',
+    'Choose gender, age range, and language, then write experience and about.':
+        'اختر الجنس والنطاق العمري واللغة، ثم اكتب الخبرة ونبذة عنك.',
+    'Write expertise, content type, and add-ons freely. Cuisine and city stay as search tags.':
+        'اكتب الخبرة ونوع المحتوى والإضافات بحرية. المطبخ والمدينة تظل كعلامات بحث.',
+    'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.':
+        'اكتب كاميراتك وعدساتك وإضاءتك والمعدات الإضافية بحرية — يظهر على ملفك العام.',
+    'Add photos of your previous studio locations.': 'أضف صور مواقع الاستوديو السابقة.',
+    'Account, vendor type, and identity fields from Create Vendor.':
+        'الحساب، نوع مقدم الخدمة، وحقول الهوية من إنشاء مقدم الخدمة.',
+    'Choosing a vendor type loads the matching profile fields.':
+        'اختيار نوع مقدم الخدمة يحمّل الحقول المطابقة للملف الشخصي.',
+    'Past jobs already delivered — photos, galleries, or videos.':
+        'أعمال سابقة تم تسليمها — صور، معارض، أو فيديوهات.',
+    'Admin-defined price fields for the selected vendor type.':
+        'حقول الأسعار المحددة من الإدارة لنوع مقدم الخدمة المحدد.',
+    'Weekly working hours — open each day and set the available time window.':
+        'ساعات العمل الأسبوعية — افتح كل يوم واضبط نافذة الوقت المتاحة.',
+    'The same payout options as Create Vendor in admin.':
+        'نفس خيارات الدفع كما في إنشاء مقدم الخدمة في الإدارة.',
     'Photographer': 'مصور',
     'Videographer': 'مصور فيديو',
     'Mobile Reels Creator': 'صانع ريلز بالموبايل',

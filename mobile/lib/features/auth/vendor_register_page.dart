@@ -173,22 +173,22 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   String get _wizardTitle {
     if (_step == 1 && !_skipTypeProfileStep) {
-      return _spec.profileTitle;
+      return LensLocalizations.text(_spec.profileTitle);
     }
     if (_step == 2) {
-      return _projectsStepTitle;
+      return LensLocalizations.text(_projectsStepTitle);
     }
-    return _titles[_step.clamp(0, _titles.length - 1)];
+    return LensLocalizations.text(_titles[_step.clamp(0, _titles.length - 1)]);
   }
 
   String get _wizardSubtitle {
     if (_step == 1 && !_skipTypeProfileStep) {
-      return _spec.profileDescription;
+      return LensLocalizations.text(_spec.profileDescription);
     }
     if (_step == 2 && _isStudio) {
-      return 'Add photos of your previous studio locations.';
+      return LensLocalizations.text('Add photos of your previous studio locations.');
     }
-    return _subtitles[_step.clamp(0, _subtitles.length - 1)];
+    return LensLocalizations.text(_subtitles[_step.clamp(0, _subtitles.length - 1)]);
   }
 
   @override
