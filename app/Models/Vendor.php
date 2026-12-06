@@ -71,6 +71,13 @@ class Vendor extends Model
             \App\Support\VendorAvailabilitySeeder::seedVendor($vendor, days: 30, onlyMissing: true);
         });
 
+        static::deleted(function (Vendor $vendor): void {
+            // Delete associated user when vendor is deleted
+            if ($vendor->user) {
+                $vendor->user->delete();
+            }
+        });
+
         static::updated(function (Vendor $vendor): void {
             if (! $vendor->wasChanged('verification_status')) {
                 return;
