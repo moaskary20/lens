@@ -443,15 +443,19 @@ class _PillButton extends StatelessWidget {
       height: 54,
       width: double.infinity,
       child: Center(
-        child: ConstrainedBox(
+        child: Container(
           constraints: const BoxConstraints(maxWidth: 320),
-          child: Material(
+          decoration: BoxDecoration(
             color: LensColors.primary,
             borderRadius: BorderRadius.circular(27),
+          ),
+          child: Material(
+            color: Colors.transparent,
             child: InkWell(
               onTap: onPressed,
               borderRadius: BorderRadius.circular(27),
-              child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -465,10 +469,10 @@ class _PillButton extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 24,
+                      color: Colors.white,
                     ),
                   ],
                 ),
