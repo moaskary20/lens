@@ -67,8 +67,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   void _continueAccount() {
     final onSuccess = _openHome;
-    // Ensure locale change is applied before pushing registration page
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Ensure locale change is fully propagated before pushing registration page
+    Future.delayed(const Duration(milliseconds: 50), () {
       if (!mounted) return;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
