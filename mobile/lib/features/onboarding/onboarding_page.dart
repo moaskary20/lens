@@ -442,30 +442,34 @@ class _PillButton extends StatelessWidget {
     return SizedBox(
       height: 54,
       width: double.infinity,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: LensColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+      child: Material(
+        color: LensColors.primary,
+        borderRadius: BorderRadius.circular(27),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(27),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Icon(Icons.chevron_right_rounded, size: 24, color: Colors.white),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: Icon(Icons.chevron_right_rounded, size: 24),
-            ),
-          ],
+          ),
         ),
       ),
     );
