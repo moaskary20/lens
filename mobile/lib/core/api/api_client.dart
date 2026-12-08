@@ -42,7 +42,7 @@ class ApiClient {
     });
     _writeFields(request, body);
     request.files.addAll(files);
-    final streamed = await _client.send(request).timeout(const Duration(seconds: 60));
+    final streamed = await _client.send(request).timeout(const Duration(minutes: 5));
     return _decode(await http.Response.fromStream(streamed), path);
   }
 

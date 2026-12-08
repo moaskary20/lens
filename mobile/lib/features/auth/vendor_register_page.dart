@@ -26,12 +26,14 @@ class VendorRegisterPage extends StatefulWidget {
     required this.bootstrap,
     this.onSuccess,
     this.editing = false,
+    this.initialLocale,
     this.initialStep = 0,
   });
 
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onSuccess;
   final bool editing;
+  final String? initialLocale;
 
   /// 0 Identity · 1 Type profile · 2 Previous projects · 3 Pricing · 4 Calendar · 5 Bank
   final int initialStep;
@@ -194,6 +196,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialLocale != null) {
+      SessionStore.instance.setLocale(widget.initialLocale!);
+    }
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
     _weekDays = _WeekDayDraft.defaults();
     _step = widget.initialStep.clamp(0, _titles.length - 1);

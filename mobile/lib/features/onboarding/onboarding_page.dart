@@ -70,22 +70,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
     // Wait for locale to actually propagate to MaterialApp
     _waitForLocale(_selectedLocale).then((_) {
       if (!mounted) return;
-      // Extra frame to ensure MaterialApp rebuild completes
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future.delayed(const Duration(milliseconds: 400), () {
         if (!mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => _role == 'vendor'
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _role == 'vendor'
                 ? VendorRegisterPage(
                     bootstrap: widget.bootstrap,
                     onSuccess: onSuccess,
+                    initialLocale: _selectedLocale,
                   )
-                : UserRegisterPage(
-                    bootstrap: widget.bootstrap,
-                    onSuccess: onSuccess,
-                  ),
-          ),
-        );
+                    : UserRegisterPage(
+                        bootstrap: widget.bootstrap,
+                        onSuccess: onSuccess,
+                      ),
+              ),
+            );
+          });
+        });
       });
     });
   }
@@ -94,17 +100,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final store = SessionStore.instance;
     if (store.locale == targetLocale) {
       // Already applied, wait for MaterialApp rebuild
-      await Future.delayed(const Duration(milliseconds: 100));
+      await Future.delayed(const Duration(milliseconds: 250));
       return;
     }
     // Wait for locale to change
     await store.localeStream.firstWhere((l) => l == targetLocale);
     // Extra time for MaterialApp rebuild
-    await Future.delayed(const Duration(milliseconds: 100));
+    await Future.delayed(const Duration(milliseconds: 250));
   }
 
   Future<void> _saveLocaleAndContinue() async {
     await SessionStore.instance.setLocale(_selectedLocale);
+    await _waitForLocale(_selectedLocale);
     _pages.nextPage(
       duration: const Duration(milliseconds: 380),
       curve: Curves.easeOutCubic,
@@ -310,10 +317,10 @@ class _LanguageScene extends StatelessWidget {
               children: [
                 TextSpan(text: LensLocalizations.text('How will you use ')),
                 TextSpan(
-                  text: 'Lens',
+                  text: LensLocalizations.text('Lens'),
                   style: const TextStyle(color: LensColors.primary),
                 ),
-                const TextSpan(text: '?'),
+                TextSpan(text: LensLocalizations.text("?"))
               ],
             ),
           ),
@@ -523,19 +530,19 @@ class _RoleScene extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 height: 1.15,
               ),
-              children: const [
-                TextSpan(text: 'How will you use '),
+              children: [
+                TextSpan(text: LensLocalizations.text('How will you use ')),
                 TextSpan(
-                  text: 'Lens',
+                  text: LensLocalizations.text('Lens'),
                   style: TextStyle(color: LensColors.primary),
                 ),
-                TextSpan(text: '?'),
+                TextSpan(text: LensLocalizations.text('?')),
               ],
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Choose the option that best describes you.',
+          Text(
+            LensLocalizations.text('Choose the option that best describes you.'),
             style: TextStyle(
               color: Color(0xFFB0ABA3),
               fontSize: 14.5,
@@ -548,8 +555,8 @@ class _RoleScene extends StatelessWidget {
               selected: selected == 'user',
               asset: 'lib/assits/onboard3_1.png',
               icon: Icons.person_outline_rounded,
-              title: 'Join as User',
-              subtitle: 'Finding and booking the right creative team.',
+              title: LensLocalizations.text('Join as User'),
+              subtitle: LensLocalizations.text('Finding and booking the right creative team.'),
               features: const [
                 (Icons.person_outline_rounded, 'Add client'),
                 (Icons.search_rounded, 'Browse portfolios'),
@@ -565,7 +572,7 @@ class _RoleScene extends StatelessWidget {
               selected: selected == 'vendor',
               asset: 'lib/assits/onboard3_2.png',
               icon: Icons.photo_camera_outlined,
-              title: 'Join as Vendor',
+              title: LensLocalizations.text('Join as Vendor'),
               subtitle:
                   'Photographer - videographer - reels maker - model - food stylist - ugc - voice over - AI creator',
               features: const [
