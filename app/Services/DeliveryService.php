@@ -26,7 +26,7 @@ class DeliveryService
         return in_array($booking->status, ['accepted', 'checked_in', 'in_progress', 'delivered', 'in_revision'], true);
     }
 
-    public function upload(Booking $booking, string $path, ?string $originalName = null): Deliverable
+    public function upload(Booking $booking, string $path, ?string $originalName = null, ?string $folder = null): Deliverable
     {
         if (! $this->canUpload($booking)) {
             throw new LogicException('Files can be uploaded only while the session is in delivery or revision.');
@@ -42,6 +42,7 @@ class DeliveryService
             'booking_id' => $booking->id,
             'path' => $path,
             'original_name' => $originalName,
+            'folder' => self::normalizeFolder($folder),
             'is_watermarked' => Feature::enabled('protected_delivery') && $settings['watermark_enabled'],
             'is_unlocked' => false,
             'version' => $version,
@@ -156,5 +157,15 @@ class DeliveryService
             'block_recording' => $settings['block_recording'] && ! $approved,
             'downloads_unlocked' => $approved || ! DeliveryProtection::downloadsLocked(),
         ];
+    }
+
+    public static function normalizeFolder(?string $folder): ?string
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', (string) $folder));
+        if ($name === '') {
+            return null;
+        }
+
+        return Str::limit($name, 80, '');
     }
 }

@@ -20,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use UnitEnum;
 
@@ -65,6 +66,7 @@ class DeliverableResource extends Resource
                         ->maxSize(fn (): int => \App\Support\StorageQuota::clientProjectMaxSizeKb())
                         ->helperText(fn (): string => 'Up to '.\App\Support\StorageQuota::clientProjectQuotaMb().' MB per client project. Auto-deleted '.\App\Support\StorageQuota::retentionDays().' days after the booking is closed.'),
                     TextInput::make('original_name')->label('File name'),
+                    TextInput::make('folder')->label('Folder')->maxLength(80)->placeholder('Optional — e.g. Edited photos'),
                     TextInput::make('version')->label('Version')->numeric()->helperText('Auto-incremented when uploaded through the delivery engine.'),
                     Toggle::make('is_watermarked')->label('Lens Protected watermark')->default(true),
                     Toggle::make('is_unlocked')->label('Unlocked for original download')
@@ -92,10 +94,18 @@ class DeliverableResource extends Resource
                 TextColumn::make('booking.reference')->label('Booking')->searchable(),
                 TextColumn::make('booking.client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('booking.vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('folder')->label('Folder')->placeholder('Ungrouped')->searchable()->toggleable(),
                 TextColumn::make('original_name')->label('File'),
                 TextColumn::make('version')->label('Version'),
                 IconColumn::make('is_watermarked')->label('Watermarked')->boolean(),
                 IconColumn::make('is_unlocked')->label('Unlocked')->boolean(),
+            ])
+            ->defaultGroup('folder')
+            ->groups([
+                Group::make('folder')
+                    ->label('Folder')
+                    ->getTitleFromRecordUsing(fn (Deliverable $record): string => filled($record->folder) ? (string) $record->folder : 'Ungrouped')
+                    ->collapsible(),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()]);
     }

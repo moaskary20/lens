@@ -8,7 +8,14 @@
     </div>
 
     <div class="inbox-list">
-        @forelse((array) $deliverables as $file)
+        @php
+            $grouped = collect($deliverables ?? [])->groupBy(fn ($file) => is_array($file) ? trim((string) ($file['folder'] ?? '')) : '');
+        @endphp
+        @forelse($grouped as $folder => $files)
+            @if($folder !== '')
+                <p class="lede" style="margin:16px 0 8px;font-weight:700">📁 {{ $folder }}</p>
+            @endif
+            @foreach($files as $file)
             <div class="inbox-item">
                 <div>
                     <strong>{{ is_array($file) ? ($file['name'] ?? 'File') : 'File' }}</strong>
@@ -18,6 +25,7 @@
                     <a class="ghost-btn" href="{{ $file['url'] }}" style="margin:0" target="_blank" rel="noopener">Download</a>
                 @endif
             </div>
+            @endforeach
         @empty
             <div class="bookings-empty"><strong>No files yet</strong><p>Deliverables appear when the creator uploads them.</p></div>
         @endforelse
@@ -28,6 +36,9 @@
             <h3 style="margin-top:0">Upload delivery</h3>
             <form method="post" action="{{ route('site.bookings.deliver', $booking) }}" enctype="multipart/form-data" class="site-shell-form">
                 @csrf
+                <label>Folder name (optional)
+                    <input type="text" name="folder" maxlength="80" placeholder="e.g. Edited photos">
+                </label>
                 <input type="file" name="files[]" multiple required>
                 <button class="ai-btn" type="submit">Upload</button>
             </form>

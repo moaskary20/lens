@@ -295,12 +295,14 @@ class BookingResource extends Resource
                             ->maxSize(fn (): int => \App\Support\StorageQuota::clientProjectMaxSizeKb())
                             ->helperText(fn (): string => 'Up to '.\App\Support\StorageQuota::clientProjectQuotaMb().' MB per client project.'),
                         TextInput::make('original_name')->label('File name'),
+                        TextInput::make('folder')->label('Folder')->maxLength(80)->placeholder('Optional — e.g. Edited photos'),
                     ])
                     ->action(function (Booking $record, array $data): void {
                         $file = app(DeliveryService::class)->upload(
                             $record,
                             $data['path'],
                             $data['original_name'] ?? null,
+                            $data['folder'] ?? null,
                         );
                         Notification::make()
                             ->title('Version '.$file->version.' uploaded. Originals stay locked until Approve.')

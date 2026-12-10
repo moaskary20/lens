@@ -254,6 +254,7 @@ class BookingController extends Controller
         $files = $booking->deliverables->map(fn ($file): array => [
             'id' => $file->id,
             'name' => $file->original_name ?: basename((string) $file->path),
+            'folder' => $file->folder,
             'version' => $file->version,
             'watermarked' => $watermarked || (bool) $file->is_watermarked,
             'unlocked' => (bool) $file->is_unlocked || $unlocked,
@@ -267,6 +268,7 @@ class BookingController extends Controller
                 ->map(fn ($item, int $index): array => [
                     'id' => $item->id,
                     'name' => $this->previewFileName($item->title ?: $booking->project_name, $index),
+                    'folder' => null,
                     'version' => 1,
                     'watermarked' => $watermarked,
                     'unlocked' => $unlocked,
@@ -305,6 +307,9 @@ class BookingController extends Controller
         $data = $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:10'],
             'files.*' => ['required', 'file', 'max:51200'],
+            'folder' => ['nullable', 'string', 'max:80'],
+            'folders' => ['nullable', 'array'],
+            'folders.*' => ['nullable', 'string', 'max:80'],
         ]);
 
         $delivery = app(DeliveryService::class);
@@ -321,10 +326,16 @@ class BookingController extends Controller
         $uploaded = [];
         try {
             DB::transaction(function () use ($data, $booking, $delivery, &$storedPaths, &$uploaded): void {
-                foreach ($data['files'] as $file) {
+                foreach (array_values($data['files']) as $index => $file) {
                     $path = $file->store('deliverables/'.$booking->id, 'public');
                     $storedPaths[] = $path;
-                    $uploaded[] = $delivery->upload($booking->fresh(), $path, $file->getClientOriginalName());
+                    $folder = $data['folders'][$index] ?? $data['folder'] ?? null;
+                    $uploaded[] = $delivery->upload(
+                        $booking->fresh(),
+                        $path,
+                        $file->getClientOriginalName(),
+                        is_string($folder) ? $folder : null,
+                    );
                 }
             });
         } catch (\Throwable $exception) {
@@ -342,6 +353,7 @@ class BookingController extends Controller
             'uploaded' => collect($uploaded)->map(fn ($file): array => [
                 'id' => $file->id,
                 'name' => $file->original_name,
+                'folder' => $file->folder,
                 'version' => $file->version,
             ])->values()->all(),
             'message' => 'Project files uploaded for client review.',

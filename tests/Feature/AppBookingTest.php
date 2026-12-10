@@ -407,9 +407,16 @@ class AppBookingTest extends TestCase
         $this->withHeaders($headers)
             ->post('/api/app/bookings/'.$booking->id.'/deliverables', [
                 'files' => [UploadedFile::fake()->image('final.jpg')],
+                'folder' => 'Edited photos',
             ])
             ->assertCreated()
-            ->assertJsonPath('uploaded.0.name', 'final.jpg');
+            ->assertJsonPath('uploaded.0.name', 'final.jpg')
+            ->assertJsonPath('uploaded.0.folder', 'Edited photos');
+        $this->assertDatabaseHas('deliverables', [
+            'booking_id' => $booking->id,
+            'original_name' => 'final.jpg',
+            'folder' => 'Edited photos',
+        ]);
         $deliverable = \App\Models\Deliverable::query()->where('booking_id', $booking->id)->latest('id')->firstOrFail();
         Storage::disk('public')->assertExists($deliverable->path);
 

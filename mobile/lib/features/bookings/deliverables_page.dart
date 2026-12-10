@@ -272,6 +272,8 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                     ),
                   ),
                 )
+              : _hasFolders
+              ? _folderGallery()
               : GridView.builder(
                   key: const Key('deliverables-grid'),
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
@@ -286,6 +288,75 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                 ),
         ),
       ],
+    );
+  }
+
+  bool get _hasFolders =>
+      _shots.any((shot) => (shot.folder ?? '').trim().isNotEmpty);
+
+  Widget _folderGallery() {
+    final sections = <String, List<int>>{};
+    for (var index = 0; index < _shots.length; index++) {
+      final name = (_shots[index].folder ?? '').trim();
+      sections.putIfAbsent(name, () => []).add(index);
+    }
+    final keys = sections.keys.toList();
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+      itemCount: keys.length,
+      itemBuilder: (context, sectionIndex) {
+        final name = keys[sectionIndex];
+        final indexes = sections[name]!;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.folder_rounded,
+                    color: LensColors.primary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      name.isEmpty
+                          ? LensLocalizations.text('Files')
+                          : name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${indexes.length}',
+                    style: const TextStyle(color: Color(0xFF8E8B84)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: indexes.length,
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 1,
+                ),
+                itemBuilder: (context, itemIndex) =>
+                    _thumbnail(indexes[itemIndex]),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1166,6 +1237,7 @@ class _Shot {
     required this.name,
     required this.version,
     this.url,
+    this.folder,
     this.unlocked = false,
     this.watermarked = true,
   });
@@ -1180,6 +1252,7 @@ class _Shot {
           ? json['version'] as int
           : int.tryParse('${json['version']}') ?? 1,
       url: json['url']?.toString(),
+      folder: json['folder']?.toString(),
       unlocked: json['unlocked'] == true,
       watermarked: json['watermarked'] != false,
     );
@@ -1189,6 +1262,7 @@ class _Shot {
   final String name;
   final int version;
   final String? url;
+  final String? folder;
   final bool unlocked;
   final bool watermarked;
 }

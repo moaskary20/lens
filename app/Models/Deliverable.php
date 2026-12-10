@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Deliverable extends Model
 {
     protected $fillable = [
-        'booking_id', 'path', 'original_name', 'is_watermarked', 'is_unlocked', 'version',
+        'booking_id', 'path', 'original_name', 'folder', 'is_watermarked', 'is_unlocked', 'version',
     ];
 
     protected function casts(): array
