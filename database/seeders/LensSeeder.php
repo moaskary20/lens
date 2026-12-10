@@ -230,7 +230,7 @@ class LensSeeder extends Seeder
             ['slug' => 'food_stylist', 'name_ar' => 'منسق طعام', 'name_en' => 'Food Stylist', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
             ['slug' => 'voice', 'name_ar' => 'فويس أوفر', 'name_en' => 'Voice Over', 'icon' => 'record_voice_over', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
             ['slug' => 'ai_motion', 'name_ar' => 'فيديو بالذكاء الاصطناعي', 'name_en' => 'AI Videos & Motion', 'icon' => 'auto_awesome_motion', 'pricing_model' => 'per_video', 'pricing_model_id' => $perVideo->id, 'escrow_on_checkin' => false],
-            ['slug' => 'bloggers', 'name_ar' => 'مدونون ومؤثرون', 'name_en' => 'Bloggers & Influencers', 'icon' => 'campaign', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
+            ['slug' => 'bloggers', 'name_ar' => 'المؤثرون', 'name_en' => 'Influencers', 'icon' => 'campaign', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
         ];
 
         foreach ($types as $i => $type) {
@@ -1633,7 +1633,7 @@ class LensSeeder extends Seeder
             'voiceover' => ['slug' => 'voice', 'name_en' => 'Voice Over', 'name_ar' => 'فويس أوفر', 'icon' => 'record_voice_over'],
             'Ai & Motion videos' => ['slug' => 'ai_motion', 'name_en' => 'AI Videos & Motion', 'name_ar' => 'فيديو بالذكاء الاصطناعي', 'icon' => 'auto_awesome_motion'],
             'ai & motion videos' => ['slug' => 'ai_motion', 'name_en' => 'AI Videos & Motion', 'name_ar' => 'فيديو بالذكاء الاصطناعي', 'icon' => 'auto_awesome_motion'],
-            'bloggers and influencers' => ['slug' => 'bloggers', 'name_en' => 'Bloggers & Influencers', 'name_ar' => 'مدونون ومؤثرون', 'icon' => 'campaign'],
+            'bloggers and influencers' => ['slug' => 'bloggers', 'name_en' => 'Influencers', 'name_ar' => 'المؤثرون', 'icon' => 'campaign'],
         ];
 
         foreach ($aliases as $from => $to) {

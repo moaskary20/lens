@@ -673,7 +673,7 @@ class RegisterCatalog {
     CatalogOption(id: 'model', label: 'Model'),
     CatalogOption(id: 'ugc', label: 'UGC Creator'),
     CatalogOption(id: 'food_stylist', label: 'Food Stylist'),
-    CatalogOption(id: 'bloggers', label: 'Bloggers & Influencers'),
+    CatalogOption(id: 'bloggers', label: 'Influencers'),
     CatalogOption(id: 'instructor', label: 'Instructor'),
   ];
 

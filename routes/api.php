@@ -17,6 +17,8 @@ Route::get('app/vendors/{vendor}', [AppController::class, 'show']);
 Route::post('app/auth/login', [AuthController::class, 'login']);
 Route::post('app/auth/google', [AuthController::class, 'google']);
 Route::post('app/auth/facebook', [AuthController::class, 'facebook']);
+Route::post('app/auth/register-media', [AuthController::class, 'uploadRegisterMedia'])
+    ->middleware('throttle:30,60');
 Route::post('app/auth/register', [AuthController::class, 'register']);
 Route::post('app/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('app/auth/reset-password', [AuthController::class, 'resetPassword']);

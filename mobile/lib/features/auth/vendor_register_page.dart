@@ -190,6 +190,16 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 2 && _isStudio) {
       return LensLocalizations.text('Add photos of your previous studio locations.');
     }
+    if (_step == 2) {
+      return LensLocalizations.text(
+        'Videos upload on this screen. The last step only creates your account.',
+      );
+    }
+    if (_step == 5) {
+      return LensLocalizations.text(
+        'Submit to create your account. Previous-project videos are already uploaded.',
+      );
+    }
     return LensLocalizations.text(_subtitles[_step.clamp(0, _subtitles.length - 1)]);
   }
 
@@ -587,6 +597,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return 'Add at least one previous project.';
     }
     for (final project in filled) {
+      if (project.files.any((file) => file.uploading)) {
+        return 'Wait for videos to finish uploading on this screen.';
+      }
+      if (project.files.any((file) => file.error != null)) {
+        return 'A video failed to upload. Tap it to retry, or remove it.';
+      }
       if (project.files.isEmpty &&
           project.ids.isEmpty &&
           project.existing.isEmpty) {
@@ -873,6 +889,31 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         extra: _payload(),
         files: [...await _identityFiles(), ...await _projectFiles()],
       );
+      if (!mounted) {
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: const Color(0xFF1A1612),
+          title: Text(
+            LensLocalizations.text('Account created'),
+            style: const TextStyle(color: Colors.white),
+          ),
+          content: Text(
+            LensLocalizations.text(
+              'Your previous-project videos are already uploaded. Staff will review your profile.',
+            ),
+            style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(LensLocalizations.text('OK')),
+            ),
+          ],
+        ),
+      );
       if (widget.onSuccess != null) {
         widget.onSuccess!();
       } else if (mounted) {
@@ -1098,6 +1139,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                   : '',
               'description': '',
               'is_featured': project.featured,
+              'uploads': [
+                for (final file in project.files)
+                  if (file.token != null && file.token!.length == 40)
+                    file.token,
+              ],
             },
       ],
       'availabilities': _availabilityPayload(),
@@ -1197,8 +1243,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (coverIndex != null &&
           coverIndex >= 0 &&
           coverIndex < project.files.length &&
-          _isImageFile(project.files[coverIndex])) {
-        final cover = project.files[coverIndex];
+          _isImageFile(project.files[coverIndex].file)) {
+        final cover = project.files[coverIndex].file;
         final bytes = await cover.readAsBytes();
         if (bytes.isNotEmpty) {
           final name = cover.name.trim();
@@ -1227,12 +1273,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         if (index == coverIndex) {
           continue;
         }
-        final file = project.files[index];
+        final staged = project.files[index];
+        if (staged.token != null) {
+          continue;
+        }
         files.add(
           http.MultipartFile.fromBytes(
             'projects[$payloadIndex][files][$fileOrder]',
-            await file.readAsBytes(),
-            filename: file.name,
+            await staged.file.readAsBytes(),
+            filename: staged.name,
           ),
         );
         fileOrder += 1;
@@ -1385,6 +1434,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         error: _error,
         onBack: _goBack,
         onContinue: _continue,
+        continueLabel: _step == 5 ? 'Create account' : 'Continue',
         child: switch (_step) {
           0 => _identity(),
           1 => _typeProfile(),
@@ -1755,8 +1805,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           _isStudio
               ? 'Add photos of your previous studio locations.'
               : (_isVoiceOverType
-                    ? 'Add video or voice samples of your previous work.'
-                    : 'Upload a photo, a photo gallery, one video, or several videos — the same Previous projects tab in admin.'),
+                    ? 'Add video or voice samples of your previous work. Videos upload on this screen.'
+                    : 'Upload a photo, a photo gallery, one video, or several videos. Videos upload here — the last step only creates your account.'),
           style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
         ),
         const SizedBox(height: 14),
@@ -1991,7 +2041,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   bool _hasProjectCoverChoices(_ProjectDraft project) {
     return project.existing.any((file) => file.kind == 'image') ||
-        project.files.any(_isImageFile);
+        project.files.any((file) => _isImageFile(file.file));
   }
 
   Widget _projectCoverChoices(_ProjectDraft project) {
@@ -2000,7 +2050,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         .toList();
     final newPhotoIndexes = [
       for (var index = 0; index < project.files.length; index++)
-        if (_isImageFile(project.files[index])) index,
+        if (_isImageFile(project.files[index].file)) index,
     ];
 
     return Column(
@@ -2078,46 +2128,78 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   Widget _fileChip(_ProjectDraft project, int index) {
+    final staged = project.files[index];
     return GestureDetector(
-      onTap: () => _removeProjectFile(project, index),
+      onTap: () {
+        if (staged.error != null) {
+          _uploadStaged(project, staged);
+          return;
+        }
+        _removeProjectFile(project, index);
+      },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: const Color(0xFF1A120C),
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: LensColors.primary),
+          border: Border.all(
+            color: staged.error != null
+                ? const Color(0xFFFF6B6B)
+                : LensColors.primary,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              switch (project.type) {
-                'video' => Icons.videocam_outlined,
-                'audio' => Icons.mic_none_rounded,
-                _ => Icons.image_outlined,
-              },
-              color: LensColors.primary,
-              size: 16,
-            ),
+            if (staged.uploading)
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: LensColors.primary,
+                ),
+              )
+            else
+              Icon(
+                staged.error != null
+                    ? Icons.error_outline_rounded
+                    : switch (project.type) {
+                        'video' => Icons.videocam_outlined,
+                        'audio' => Icons.mic_none_rounded,
+                        _ => Icons.image_outlined,
+                      },
+                color: staged.error != null
+                    ? const Color(0xFFFF6B6B)
+                    : LensColors.primary,
+                size: 16,
+              ),
             const SizedBox(width: 6),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 160),
               child: Text(
-                project.files[index].name,
+                staged.uploading
+                    ? 'Uploading ${staged.name}'
+                    : (staged.error != null
+                          ? 'Tap to retry ${staged.name}'
+                          : staged.name),
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: LensColors.primary,
+                style: TextStyle(
+                  color: staged.error != null
+                      ? const Color(0xFFFF6B6B)
+                      : LensColors.primary,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(
-              Icons.close_rounded,
-              color: LensColors.primary,
-              size: 14,
-            ),
+            if (!staged.uploading)
+              const Icon(
+                Icons.close_rounded,
+                color: LensColors.primary,
+                size: 14,
+              ),
           ],
         ),
       ),
@@ -2186,7 +2268,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
     setState(() {
-      project.files.addAll(picked);
+      project.files.addAll(picked.map(_StagedMedia.new));
       if (project.coverId == null && project.coverFileIndex == null) {
         _selectFirstProjectCover(project);
       }
@@ -2215,7 +2297,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
 
-    final imageIndex = project.files.indexWhere(_isImageFile);
+    final imageIndex = project.files.indexWhere(
+      (file) => _isImageFile(file.file),
+    );
     project.coverId = null;
     project.coverFileIndex = imageIndex >= 0 ? imageIndex : null;
   }
@@ -2225,7 +2309,58 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (picked == null) {
       return;
     }
-    setState(() => project.files.add(picked));
+    final staged = _StagedMedia(picked);
+    setState(() => project.files.add(staged));
+    await _uploadStaged(project, staged);
+  }
+
+  Future<void> _uploadStaged(_ProjectDraft project, _StagedMedia staged) async {
+    if (!LensConfig.useNetwork) {
+      setState(() {
+        staged.uploading = false;
+        staged.error = null;
+      });
+      return;
+    }
+    setState(() {
+      staged.uploading = true;
+      staged.error = null;
+    });
+    try {
+      var path = staged.file.path;
+      if (path.isEmpty || !File(path).existsSync()) {
+        final dir = await Directory.systemTemp.createTemp('lens-up');
+        path = '${dir.path}/${staged.name}';
+        await staged.file.saveTo(path);
+      }
+      final result = await _api.uploadFile(
+        '/app/auth/register-media',
+        filePath: path,
+        filename: staged.name,
+        fields: {'kind': project.type},
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        staged.token = result['token']?.toString();
+        staged.uploading = false;
+        staged.error = staged.token == null || staged.token!.isEmpty
+            ? 'Upload failed'
+            : null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        staged.uploading = false;
+        staged.error = error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('ApiException: ', '');
+      });
+    }
   }
 
   Future<void> _pickAudio(_ProjectDraft project) async {
@@ -2256,9 +2391,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
     setState(() {
-      project.files.addAll(picked);
       _error = null;
     });
+    for (final file in picked) {
+      final staged = _StagedMedia(file);
+      setState(() => project.files.add(staged));
+      await _uploadStaged(project, staged);
+    }
   }
 
   List<CatalogOption> _optionsFor(RegisterFieldSpec field) {
@@ -3239,6 +3378,17 @@ class _SlotDraft {
   }
 }
 
+class _StagedMedia {
+  _StagedMedia(this.file);
+
+  final XFile file;
+  String? token;
+  bool uploading = false;
+  String? error;
+
+  String get name => file.name;
+}
+
 class _ProjectDraft {
   _ProjectDraft();
 
@@ -3303,7 +3453,7 @@ class _ProjectDraft {
 
   final title = TextEditingController();
   final url = TextEditingController();
-  final files = <XFile>[];
+  final files = <_StagedMedia>[];
   int? coverId;
   int? coverFileIndex;
   String? location;

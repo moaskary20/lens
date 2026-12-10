@@ -63,7 +63,7 @@ class SiteHomeTest extends TestCase
             ->assertSee('Explore Now')
             ->assertSee('UGC Creators')
             ->assertSee('AI Videos & Motion')
-            ->assertSee('Bloggers & Influencers')
+            ->assertSee('Influencers')
             ->assertSee('Voice Over')
             ->assertSee('It’s a creative community')
             ->getContent();

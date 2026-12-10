@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\City;
+use App\Models\Portfolio;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Support\LensNotifier;
@@ -359,5 +360,42 @@ class AppAuthTest extends TestCase
             ->getJson('/api/app/bookings')
             ->assertOk()
             ->assertJsonPath('role', 'client');
+    }
+
+    public function test_vendor_register_media_attaches_on_account_create(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $uploaded = $this->post('/api/app/auth/register-media', [
+            'file' => UploadedFile::fake()->create('reel.mp4', 800, 'video/mp4'),
+        ])->assertOk();
+
+        $token = $uploaded->json('token');
+        $this->assertIsString($token);
+        $this->assertSame('video', $uploaded->json('kind'));
+
+        $payload = $this->vendorRegisterPayload([
+            'email' => 'video.signup@lens.app',
+            'phone' => '01044443322',
+            'whatsapp' => '01044443322',
+            'wallet_phone' => '01044443322',
+            'projects' => [[
+                'type' => 'video',
+                'title' => 'Wedding film',
+                'uploads' => [$token],
+            ]],
+        ]);
+
+        $this->post('/api/app/auth/register', $payload)
+            ->assertCreated()
+            ->assertJsonPath('role', 'vendor');
+
+        $user = User::query()->where('email', 'video.signup@lens.app')->firstOrFail();
+        $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertTrue(
+            Portfolio::query()->where('vendor_id', $vendor->id)->where('type', 'video')->where('title', 'Wedding film')->exists()
+        );
+        $this->assertFalse(Storage::disk('local')->exists('register-tmp/'.$token.'/meta.json'));
     }
 }

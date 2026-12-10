@@ -989,6 +989,22 @@ class LensLocalizations {
         'اختيار نوع مقدم الخدمة يحمّل الحقول المطابقة للملف الشخصي.',
     'Past jobs already delivered — photos, galleries, or videos.':
         'أعمال سابقة تم تسليمها — صور، معارض، أو فيديوهات.',
+    'Videos upload on this screen. The last step only creates your account.':
+        'الفيديوهات تُرفع في هذه الشاشة. الخطوة الأخيرة تنشئ الحساب فقط.',
+    'Submit to create your account. Previous-project videos are already uploaded.':
+        'أرسل لإنشاء حسابك. فيديوهات المشاريع السابقة مرفوعة بالفعل.',
+    'Create account': 'إنشاء الحساب',
+    'Account created': 'تم إنشاء الحساب',
+    'Your previous-project videos are already uploaded. Staff will review your profile.':
+        'فيديوهات المشاريع السابقة مرفوعة بالفعل. سيراجع الفريق ملفك.',
+    'Add video or voice samples of your previous work. Videos upload on this screen.':
+        'أضف عينات فيديو أو صوت من أعمالك السابقة. الفيديوهات تُرفع في هذه الشاشة.',
+    'Upload a photo, a photo gallery, one video, or several videos. Videos upload here — the last step only creates your account.':
+        'ارفع صورة أو معرض صور أو فيديو أو عدة فيديوهات. الفيديوهات تُرفع هنا — الخطوة الأخيرة تنشئ الحساب فقط.',
+    'Wait for videos to finish uploading on this screen.':
+        'انتظر حتى ينتهي رفع الفيديوهات في هذه الشاشة.',
+    'A video failed to upload. Tap it to retry, or remove it.':
+        'فشل رفع فيديو. اضغط عليه لإعادة المحاولة أو احذفه.',
     'Admin-defined price fields for the selected vendor type.':
         'حقول الأسعار المحددة من الإدارة لنوع مقدم الخدمة المحدد.',
     'Weekly working hours — open each day and set the available time window.':

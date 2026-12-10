@@ -63,7 +63,7 @@ class DemoBootstrap {
         {'slug': 'ugc', 'label': 'UGC Creators', 'name': 'UGC Creators', 'icon': 'users'},
         {'slug': 'food_stylist', 'label': 'Food Stylists', 'name': 'Food Stylists', 'icon': 'restaurant'},
         {'slug': 'ai_motion', 'label': 'AI Videos & Motion', 'name': 'AI Videos & Motion', 'icon': 'motion'},
-        {'slug': 'bloggers', 'label': 'Bloggers & Influencers', 'name': 'Bloggers & Influencers', 'icon': 'campaign'},
+        {'slug': 'bloggers', 'label': 'Influencers', 'name': 'Influencers', 'icon': 'campaign'},
         {'slug': 'voice', 'label': 'Voice Over', 'name': 'Voice Over', 'icon': 'mic'},
       ],
       'categories': const [

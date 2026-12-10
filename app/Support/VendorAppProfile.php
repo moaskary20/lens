@@ -93,6 +93,8 @@ class VendorAppProfile
             'projects.*.cover' => ['nullable', 'image', 'max:10240'],
             'projects.*.files' => ['nullable', 'array', 'max:20'],
             'projects.*.files.*' => ['file', 'max:51200'],
+            'projects.*.uploads' => ['nullable', 'array', 'max:20'],
+            'projects.*.uploads.*' => ['string', 'size:'.RegisterMedia::TOKEN_LENGTH],
             'availabilities' => ['nullable', 'array', 'max:120'],
             'availabilities.*.id' => ['nullable', 'integer'],
             'availabilities.*.starts_at' => ['required', 'date'],
@@ -666,6 +668,9 @@ class VendorAppProfile
                     $paths[] = $file->store('vendors/pending/'.$vendor->id.'/projects', 'public');
                 }
             }
+            foreach (self::consumeProjectUploads($project) as $moved) {
+                $paths[] = $moved['path'];
+            }
             $row['file_paths'] = array_values($paths);
             $staged[] = $row;
         }
@@ -866,6 +871,26 @@ class VendorAppProfile
     }
 
     /**
+     * @param  array<string, mixed>  $project
+     * @return list<array{path: string, kind: string}>
+     */
+    protected static function consumeProjectUploads(array $project): array
+    {
+        $moved = [];
+        foreach (array_values($project['uploads'] ?? []) as $token) {
+            if (! is_string($token) && ! is_numeric($token)) {
+                continue;
+            }
+            $file = RegisterMedia::consume((string) $token);
+            if ($file) {
+                $moved[] = $file;
+            }
+        }
+
+        return $moved;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $projects
      */
     public static function syncProjects(Request $request, Vendor $vendor, array $projects): void
@@ -945,6 +970,18 @@ class VendorAppProfile
                     ...$meta,
                     'type' => in_array($type, ['image', 'video', 'audio', 'link'], true) ? $type : 'image',
                     'path' => $file->store('portfolios', 'public'),
+                    'is_cover' => false,
+                    'sort_order' => ($index * 100) + 50 + $sort++,
+                ]);
+                $keep[] = $created->id;
+                $projectKeep[] = $created->id;
+            }
+
+            foreach (self::consumeProjectUploads($project) as $moved) {
+                $created = $vendor->portfolios()->create([
+                    ...$meta,
+                    'type' => $moved['kind'],
+                    'path' => $moved['path'],
                     'is_cover' => false,
                     'sort_order' => ($index * 100) + 50 + $sort++,
                 ]);

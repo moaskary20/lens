@@ -18,7 +18,7 @@ void main() {
         home: VendorRegisterPage(
           bootstrap: {
             'vendor_types': [
-              {'slug': 'bloggers', 'label': 'Bloggers & Influencers'},
+              {'slug': 'bloggers', 'label': 'Influencers'},
             ],
           },
         ),
@@ -27,7 +27,7 @@ void main() {
 
     await tester.tap(find.text('Select vendor type *').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bloggers & Influencers'));
+    await tester.tap(find.text('Influencers'));
     await tester.pumpAndSettle();
 
     expect(find.text('Number of Instagram followers *'), findsOneWidget);

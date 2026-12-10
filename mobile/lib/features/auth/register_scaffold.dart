@@ -18,6 +18,7 @@ class RegisterScaffold extends StatelessWidget {
     this.busy = false,
     this.error,
     this.onBack,
+    this.continueLabel,
   });
 
   final String title;
@@ -29,6 +30,7 @@ class RegisterScaffold extends StatelessWidget {
   final bool busy;
   final String? error;
   final VoidCallback? onBack;
+  final String? continueLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +130,7 @@ class RegisterScaffold extends StatelessWidget {
                           alignment: Alignment.center,
                           children: [
                             Text(
-                              LensLocalizations.text('Continue'),
+                              LensLocalizations.text(continueLabel ?? 'Continue'),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,

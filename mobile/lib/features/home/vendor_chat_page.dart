@@ -141,7 +141,6 @@ class _VendorChatPageState extends State<VendorChatPage> {
   @override
   void initState() {
     super.initState();
-    _seedLocal();
     _connect();
   }
 
@@ -195,6 +194,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
 
   Future<void> _connect() async {
     if (!_live) {
+      _seedLocal();
       return;
     }
     try {
@@ -207,12 +207,16 @@ class _VendorChatPageState extends State<VendorChatPage> {
         return;
       }
       _applyPayload(payload);
+      if (_items.isEmpty) {
+        _seedLocal();
+      }
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 6), (_) => _refresh());
     } catch (_) {
       if (!mounted) {
         return;
       }
+      _seedLocal();
       _toast('Could not open this booking chat. Please try again.');
     }
   }

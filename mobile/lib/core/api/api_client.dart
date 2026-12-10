@@ -46,6 +46,29 @@ class ApiClient {
     return _decode(await http.Response.fromStream(streamed), path);
   }
 
+  Future<Map<String, dynamic>> uploadFile(
+    String path, {
+    required String filePath,
+    required String filename,
+    String field = 'file',
+    Map<String, String> fields = const {},
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'));
+    request.headers.addAll({
+      'Accept': 'application/json',
+      if (SessionStore.instance.email != null)
+        'X-Lens-Client': SessionStore.instance.email!,
+    });
+    request.fields.addAll(fields);
+    request.files.add(
+      await http.MultipartFile.fromPath(field, filePath, filename: filename),
+    );
+    final streamed = await _client
+        .send(request)
+        .timeout(const Duration(minutes: 20));
+    return _decode(await http.Response.fromStream(streamed), path);
+  }
+
   void _writeFields(http.MultipartRequest request, Map<String, dynamic> body, [String? prefix]) {
     body.forEach((key, value) {
       final name = prefix == null ? key : '$prefix[$key]';

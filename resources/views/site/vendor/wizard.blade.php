@@ -437,10 +437,27 @@
                                     </span>
                                     <div>
                                         <strong x-text="project.type === 'video' ? 'Add videos' : 'Add photos / gallery'"></strong>
-                                        <p x-text="project.type === 'video' ? 'MP4 or MOV · multiple allowed' : 'JPG or PNG · multiple allowed'"></p>
+                                        <p x-text="project.type === 'video' ? 'Uploads on this screen · MP4 or MOV' : 'JPG or PNG · multiple allowed'"></p>
                                     </div>
-                                    <input type="file" :name="'projects[' + index + '][files][]'" :accept="acceptFor(project.type)" multiple>
+                                    <input
+                                        type="file"
+                                        :name="project.type === 'video' ? null : ('projects[' + index + '][files][]')"
+                                        :accept="acceptFor(project.type)"
+                                        multiple
+                                        @change="onMediaPicked(index, $event)"
+                                    >
                                 </label>
+                                <template x-for="(upload, uploadIndex) in (project.uploads || []).filter((item) => item.token)" :key="'up-' + index + '-' + uploadIndex + '-' + upload.token">
+                                    <input type="hidden" :name="'projects[' + index + '][uploads][]'" :value="upload.token">
+                                </template>
+                                <div class="vj-project-files" x-show="(project.uploads || []).length" x-cloak>
+                                    <template x-for="(upload, uploadIndex) in (project.uploads || [])" :key="'chip-' + index + '-' + uploadIndex">
+                                        <span class="vj-project-file">
+                                            <span x-text="upload.uploading ? ('Uploading ' + upload.name) : (upload.error ? ('Failed · ' + upload.name) : upload.name)"></span>
+                                            <button type="button" @click="removeUpload(index, uploadIndex)" aria-label="Remove media">×</button>
+                                        </span>
+                                    </template>
+                                </div>
 
                                 <div class="vj-project-files" x-show="project.existing.length" x-cloak>
                                     <template x-for="(file, fileIndex) in project.existing" :key="'file-' + index + '-' + fileIndex">
@@ -758,7 +775,8 @@
                 @foreach($errors->all() as $error)<em class="bookings-error">{{ $error }}</em>@endforeach
                 <div class="vj-actions">
                     <button class="ghost-btn" type="button" @click="prev()">Back</button>
-                    <button class="ai-btn" type="submit">{{ $editing ? 'Save profile' : 'Submit for verification' }}</button>
+                    <p class="acc-sub-help" style="margin:0 0 10px">{{ $editing ? 'Save keeps photos and videos already uploaded on Previous projects.' : 'This creates your account. Videos from Previous projects are already uploaded.' }}</p>
+                    <button class="ai-btn" type="submit">{{ $editing ? 'Save profile' : 'Create account' }}</button>
                 </div>
             </div>
         </form>

@@ -16,6 +16,7 @@ use App\Support\Egypt;
 use App\Support\Feature;
 use App\Support\LensNotifier;
 use App\Support\Roles;
+use App\Support\RegisterMedia;
 use App\Support\VendorAppProfile;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
@@ -392,6 +393,38 @@ class AuthController extends Controller
         }
 
         return $payload;
+    }
+
+    /**
+     * Upload one previous-project video (or audio/photo) during signup.
+     * The last wizard step then creates the account without re-sending the file.
+     */
+    public function uploadRegisterMedia(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'max:512000',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! $value instanceof UploadedFile) {
+                        $fail('Upload a video, photo, or audio file.');
+
+                        return;
+                    }
+                    $mime = (string) $value->getMimeType();
+                    if (
+                        ! str_starts_with($mime, 'video/')
+                        && ! str_starts_with($mime, 'audio/')
+                        && ! str_starts_with($mime, 'image/')
+                    ) {
+                        $fail('Upload a video, photo, or audio file.');
+                    }
+                },
+            ],
+        ]);
+
+        return response()->json(RegisterMedia::store($request->file('file')));
     }
 
     public function register(Request $request): JsonResponse
