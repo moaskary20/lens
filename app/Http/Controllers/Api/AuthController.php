@@ -295,7 +295,7 @@ class AuthController extends Controller
             'message' => 'We sent a 6-digit code to your email.',
             'sent' => true,
         ];
-        if (app()->environment('local', 'testing')) {
+        if (app()->environment('testing')) {
             $payload['debug_code'] = $code;
         }
 

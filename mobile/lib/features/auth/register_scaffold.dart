@@ -844,12 +844,9 @@ class _RegisterEmailVerifyState extends State<RegisterEmailVerify> {
         });
         return;
       }
-      final debug = payload['debug_code']?.toString();
-      if (debug != null && debug.isNotEmpty) {
-        _code.text = debug;
-      }
       setState(() {
         _sent = true;
+        _code.clear();
         _hint = payload['message']?.toString() ??
             'We sent a 6-digit code to your email.';
       });

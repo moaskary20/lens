@@ -763,6 +763,8 @@ class LensLocalizations {
     'Full name': 'الاسم بالكامل',
     'Nickname': 'الاسم المستعار',
     'Email': 'البريد الإلكتروني',
+    'Add file': 'إضافة ملف',
+    'Add more files': 'إضافة المزيد من الملفات',
     'Verify': 'تحقق',
     'Resend code': 'إعادة إرسال الرمز',
     'OTP code': 'رمز التحقق',

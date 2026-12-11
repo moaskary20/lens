@@ -1320,16 +1320,11 @@ void main() {
     await tester.tap(find.text('Add previous project'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Voice').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Video'), findsOneWidget);
-    expect(find.text('Voice'), findsWidgets);
+    expect(find.text('Item type'), findsNothing);
     expect(find.text('Photo'), findsNothing);
-    await tester.tap(find.text('Voice').last);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Add voice samples'), findsOneWidget);
     expect(find.text('Add photos / gallery'), findsNothing);
+    expect(find.text('Add videos'), findsNothing);
+    expect(find.text('Add file'), findsOneWidget);
   });
 
   testWidgets('user register continues through numbered admin steps', (

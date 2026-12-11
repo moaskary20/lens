@@ -965,7 +965,7 @@ class VendorAppProfile
                     ? 'video'
                     : (str_starts_with($mime, 'audio/')
                         ? 'audio'
-                        : ($projectType === 'link' ? 'image' : $projectType));
+                        : 'image');
                 $created = $vendor->portfolios()->create([
                     ...$meta,
                     'type' => in_array($type, ['image', 'video', 'audio', 'link'], true) ? $type : 'image',

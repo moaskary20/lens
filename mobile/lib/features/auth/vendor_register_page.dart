@@ -1152,16 +1152,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             {
               'ids': project.ids,
               if (project.coverId != null) 'cover_id': project.coverId,
-              'type': project.type == 'audio'
-                  ? 'audio'
-                  : (project.type == 'video' ? 'video' : 'image'),
+              'type': _detectedProjectType(project),
               'title': project.title.text.trim(),
               if ((project.location ?? '').trim().isNotEmpty)
                 'location': project.location!.trim(),
               'completed_on': '',
-              'external_url': project.type == 'video'
-                  ? project.url.text.trim()
-                  : '',
+              'external_url': project.url.text.trim(),
               'description': '',
               'is_featured': project.featured,
               'uploads': [
@@ -1845,8 +1841,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           _isStudio
               ? 'Add photos of your previous studio locations.'
               : (_isVoiceOverType
-                    ? 'Add video or voice samples of your previous work. Videos upload on this screen.'
-                    : 'Upload a photo, a photo gallery, one video, or several videos. Videos upload here — the last step only creates your account.'),
+                    ? 'Add files from your previous work. Photos, videos, and voice samples are detected automatically.'
+                    : 'Add files from your previous work. Photos and videos are detected automatically.'),
           style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
         ),
         const SizedBox(height: 14),
@@ -1907,29 +1903,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               ),
             ],
           ),
-          const Text(
-            'Item type',
-            style: TextStyle(
-              color: Color(0xFFB0ABA3),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          RegisterChoiceChips(
-            options: _isVoiceOverType
-                ? const [
-                    CatalogOption(id: 'video', label: 'Video'),
-                    CatalogOption(id: 'audio', label: 'Voice'),
-                  ]
-                : const [
-                    CatalogOption(id: 'image', label: 'Photo'),
-                    CatalogOption(id: 'video', label: 'Video'),
-                  ],
-            selected: project.type,
-            hint: 'Item type',
-            onSelect: (value) => setState(() => project.type = value),
-          ),
-          const SizedBox(height: 12),
           RegisterField(controller: project.title, hint: 'Project title'),
           if (_vendorType == 'studio') ...[
             const SizedBox(height: 12),
@@ -1944,38 +1917,19 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             ),
           ],
           const SizedBox(height: 12),
-          if (project.type == 'video') ...[
-            const SizedBox(height: 12),
-            _mediaButton(
-              label: project.files.isEmpty ? 'Add videos' : 'Add more videos',
-              icon: Icons.video_library_outlined,
-              onTap: () => _pickVideo(project),
-            ),
-            const SizedBox(height: 12),
-            RegisterField(
-              controller: project.url,
-              hint: 'Sample URL (optional)',
-              keyboard: TextInputType.url,
-            ),
-          ] else if (project.type == 'audio') ...[
-            const SizedBox(height: 12),
-            _mediaButton(
-              label: project.files.isEmpty
-                  ? 'Add voice samples'
-                  : 'Add more voice samples',
-              icon: Icons.mic_none_rounded,
-              onTap: () => _pickAudio(project),
-            ),
-          ] else ...[
-            const SizedBox(height: 12),
-            _mediaButton(
-              label: project.files.isEmpty
-                  ? 'Add photos / gallery'
-                  : 'Add more photos',
-              icon: Icons.photo_library_outlined,
-              onTap: () => _pickImages(project),
-            ),
-          ],
+          _mediaButton(
+            label: project.files.isEmpty && project.existing.isEmpty
+                ? 'Add file'
+                : 'Add more files',
+            icon: Icons.attach_file_rounded,
+            onTap: () => _pickProjectFiles(project),
+          ),
+          const SizedBox(height: 12),
+          RegisterField(
+            controller: project.url,
+            hint: 'Sample URL (optional)',
+            keyboard: TextInputType.url,
+          ),
           if (project.existing.isNotEmpty || project.files.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(
@@ -2145,7 +2099,57 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         name.endsWith('.jpeg') ||
         name.endsWith('.png') ||
         name.endsWith('.webp') ||
-        name.endsWith('.heic');
+        name.endsWith('.heic') ||
+        name.endsWith('.gif');
+  }
+
+  bool _isVideoFile(XFile file) {
+    if (file.mimeType?.startsWith('video/') == true) {
+      return true;
+    }
+
+    final name = file.name.toLowerCase();
+    return name.endsWith('.mp4') ||
+        name.endsWith('.mov') ||
+        name.endsWith('.m4v') ||
+        name.endsWith('.webm') ||
+        name.endsWith('.avi') ||
+        name.endsWith('.mkv') ||
+        name.endsWith('.3gp');
+  }
+
+  bool _isAudioFile(XFile file) {
+    if (file.mimeType?.startsWith('audio/') == true) {
+      return true;
+    }
+
+    final name = file.name.toLowerCase();
+    return name.endsWith('.mp3') ||
+        name.endsWith('.m4a') ||
+        name.endsWith('.wav') ||
+        name.endsWith('.aac') ||
+        name.endsWith('.ogg') ||
+        name.endsWith('.caf');
+  }
+
+  String _detectedProjectType(_ProjectDraft project) {
+    final hasAudio =
+        project.existing.any((file) => file.kind == 'audio') ||
+        project.files.any((file) => _isAudioFile(file.file));
+    final hasVideo =
+        project.existing.any((file) => file.kind == 'video') ||
+        project.files.any((file) => _isVideoFile(file.file));
+    if (hasVideo) {
+      return 'video';
+    }
+    if (hasAudio) {
+      return 'audio';
+    }
+    return 'image';
+  }
+
+  void _syncProjectType(_ProjectDraft project) {
+    project.type = _detectedProjectType(project);
   }
 
   Widget _mediaButton({
@@ -2302,17 +2306,101 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     );
   }
 
-  Future<void> _pickImages(_ProjectDraft project) async {
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 85);
-    if (picked.isEmpty) {
+  Future<void> _pickProjectFiles(_ProjectDraft project) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowMultiple: true,
+      allowedExtensions: [
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+        'heic',
+        'gif',
+        'mp4',
+        'mov',
+        'm4v',
+        'webm',
+        'avi',
+        'mkv',
+        '3gp',
+        if (_isVoiceOverType) ...['mp3', 'm4a', 'wav', 'aac', 'ogg', 'caf'],
+      ],
+    );
+    if (result == null || result.files.isEmpty) {
       return;
     }
-    setState(() {
-      project.files.addAll(picked.map(_StagedMedia.new));
-      if (project.coverId == null && project.coverFileIndex == null) {
-        _selectFirstProjectCover(project);
+
+    final picked = <XFile>[];
+    for (final file in result.files) {
+      if (file.path != null && file.path!.isNotEmpty) {
+        picked.add(
+          XFile(
+            file.path!,
+            mimeType: file.extension == null
+                ? null
+                : _mimeForExtension(file.extension!),
+            name: file.name,
+          ),
+        );
+      } else if (file.bytes != null) {
+        picked.add(
+          XFile.fromData(
+            file.bytes!,
+            name: file.name,
+            mimeType: file.extension == null
+                ? null
+                : _mimeForExtension(file.extension!),
+          ),
+        );
       }
-    });
+    }
+    if (picked.isEmpty) {
+      setState(() => _error = 'Could not read the selected file.');
+      return;
+    }
+
+    setState(() => _error = null);
+    for (final file in picked) {
+      final staged = _StagedMedia(file);
+      setState(() {
+        project.files.add(staged);
+        if (_isImageFile(file) &&
+            project.coverId == null &&
+            project.coverFileIndex == null) {
+          _selectFirstProjectCover(project);
+        }
+        _syncProjectType(project);
+      });
+      if (_isVideoFile(file) || _isAudioFile(file)) {
+        await _uploadStaged(project, staged);
+      }
+    }
+  }
+
+  String _mimeForExtension(String extension) {
+    final ext = extension.toLowerCase();
+    return switch (ext) {
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      'heic' => 'image/heic',
+      'gif' => 'image/gif',
+      'mp4' => 'video/mp4',
+      'mov' => 'video/quicktime',
+      'm4v' => 'video/x-m4v',
+      'webm' => 'video/webm',
+      'avi' => 'video/x-msvideo',
+      'mkv' => 'video/x-matroska',
+      '3gp' => 'video/3gpp',
+      'mp3' => 'audio/mpeg',
+      'm4a' => 'audio/mp4',
+      'wav' => 'audio/wav',
+      'aac' => 'audio/aac',
+      'ogg' => 'audio/ogg',
+      'caf' => 'audio/x-caf',
+      _ => 'application/octet-stream',
+    };
   }
 
   void _removeProjectFile(_ProjectDraft project, int index) {
@@ -2325,6 +2413,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       } else if (coverIndex != null && coverIndex > index) {
         project.coverFileIndex = coverIndex - 1;
       }
+      _syncProjectType(project);
     });
   }
 
@@ -2342,16 +2431,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     );
     project.coverId = null;
     project.coverFileIndex = imageIndex >= 0 ? imageIndex : null;
-  }
-
-  Future<void> _pickVideo(_ProjectDraft project) async {
-    final picked = await ImagePicker().pickVideo(source: ImageSource.gallery);
-    if (picked == null) {
-      return;
-    }
-    final staged = _StagedMedia(picked);
-    setState(() => project.files.add(staged));
-    await _uploadStaged(project, staged);
   }
 
   Future<void> _uploadStaged(_ProjectDraft project, _StagedMedia staged) async {
@@ -2377,7 +2456,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         '/app/auth/register-media',
         filePath: path,
         filename: staged.name,
-        fields: {'kind': project.type},
+        fields: {'kind': _detectedProjectType(project)},
       );
       if (!mounted) {
         return;
@@ -2400,43 +2479,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             .replaceFirst('Exception: ', '')
             .replaceFirst('ApiException: ', '');
       });
-    }
-  }
-
-  Future<void> _pickAudio(_ProjectDraft project) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.audio,
-      allowMultiple: true,
-    );
-    if (result == null || result.files.isEmpty) {
-      return;
-    }
-
-    final picked = <XFile>[];
-    final unreadable = <String>[];
-    for (final file in result.files) {
-      if (file.path != null) {
-        picked.add(XFile(file.path!));
-      } else if (file.bytes != null) {
-        picked.add(XFile.fromData(file.bytes!, name: file.name));
-      } else {
-        unreadable.add(file.name);
-      }
-    }
-    if (unreadable.isNotEmpty) {
-      setState(() {
-        _error =
-            'Could not read the selected audio file${unreadable.length == 1 ? '' : 's'}.';
-      });
-      return;
-    }
-    setState(() {
-      _error = null;
-    });
-    for (final file in picked) {
-      final staged = _StagedMedia(file);
-      setState(() => project.files.add(staged));
-      await _uploadStaged(project, staged);
     }
   }
 
