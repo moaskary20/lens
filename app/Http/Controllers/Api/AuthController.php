@@ -10,12 +10,14 @@ use App\Models\Vendor;
 use App\Models\VendorType;
 use Illuminate\Http\UploadedFile;
 use App\Notifications\PasswordResetCode;
+use App\Notifications\RegisterEmailCode;
 use App\Support\AppClient;
 use App\Support\AppPassword;
 use App\Support\Egypt;
 use App\Support\Feature;
 use App\Support\LensNotifier;
 use App\Support\Roles;
+use App\Support\RegisterEmailOtp;
 use App\Support\RegisterMedia;
 use App\Support\VendorAppProfile;
 use App\Support\VendorPhotos;
@@ -24,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -263,6 +266,61 @@ class AuthController extends Controller
         return response()->json($payload);
     }
 
+    public function sendRegisterEmail(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+        ]);
+
+        $email = mb_strtolower(trim((string) $data['email']));
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            throw ValidationException::withMessages([
+                'email' => 'This email is already registered.',
+            ]);
+        }
+
+        $code = RegisterEmailOtp::send($email);
+
+        try {
+            Notification::route('mail', $email)->notify(new RegisterEmailCode($code));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'email' => 'Could not send the verification email. Try again in a moment.',
+            ]);
+        }
+
+        $payload = [
+            'message' => 'We sent a 6-digit code to your email.',
+            'sent' => true,
+        ];
+        if (app()->environment('local', 'testing')) {
+            $payload['debug_code'] = $code;
+        }
+
+        return response()->json($payload);
+    }
+
+    public function verifyRegisterEmail(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'code' => ['required', 'string', 'size:6'],
+        ], [
+            'code.size' => 'Enter the 6-digit code from your email.',
+        ]);
+
+        $email = mb_strtolower(trim((string) $data['email']));
+        $token = RegisterEmailOtp::verify($email, $data['code']);
+
+        return response()->json([
+            'verified' => true,
+            'email_token' => $token,
+            'message' => 'Email verified. You can continue registration.',
+        ]);
+    }
+
     public function resetPassword(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -434,6 +492,7 @@ class AuthController extends Controller
         $request->request->remove('verification_status');
         $request->request->remove('verification_notes');
         $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
             'phone' => Egypt::normalizeMobile($request->input('phone')),
             'contact_phone' => Egypt::normalizeMobile($request->input('contact_phone')),
             'whatsapp' => Egypt::normalizeMobile($request->input('whatsapp')),
@@ -443,6 +502,7 @@ class AuthController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
+            'email_token' => ['required', 'string'],
             'password' => AppPassword::rule(),
             'role' => ['required', Rule::in(['client', 'vendor'])],
             'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')],
@@ -464,6 +524,7 @@ class AuthController extends Controller
             'wallet_phone.regex' => Egypt::mobileMessage(),
             'wallet_phone.required_if' => Egypt::mobileMessage(),
             'city_id.required' => 'Choose your governorate.',
+            'email_token.required' => 'Verify your email before creating the account.',
             'date_of_birth.required' => 'Enter your date of birth.',
             'profile_photo.required' => 'Add a personal photo.',
         ]));
@@ -471,6 +532,8 @@ class AuthController extends Controller
         if ($isVendor) {
             VendorAppProfile::assertIdentityImages($request);
         }
+
+        RegisterEmailOtp::consume(mb_strtolower(trim((string) $data['email'])), (string) $data['email_token']);
 
         $user = User::query()->create([
             'name' => $data['name'],
@@ -481,6 +544,7 @@ class AuthController extends Controller
             'city_id' => $data['city_id'] ?? null,
             'is_active' => true,
             'locale' => $data['locale'] ?? 'en',
+            'email_verified_at' => now(),
         ]);
 
         if ($data['role'] === 'vendor') {

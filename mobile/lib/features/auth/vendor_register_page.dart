@@ -113,6 +113,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   bool _busy = false;
   bool _loading = false;
   bool _hidePassword = true;
+  bool _emailVerified = false;
+  String? _emailToken;
+  String _verifiedEmail = '';
   String? _error;
   String? _vendorType;
   String? _cityId;
@@ -212,14 +215,31 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
     _weekDays = _WeekDayDraft.defaults();
     _step = widget.initialStep.clamp(0, _titles.length - 1);
+    _email.addListener(_onEmailChanged);
     if (_editing) {
+      _emailVerified = true;
       _hydrateFromSession();
       _loadProfile();
     }
   }
 
+  void _onEmailChanged() {
+    if (_editing) {
+      return;
+    }
+    final current = _email.text.trim().toLowerCase();
+    if (_emailVerified && current != _verifiedEmail) {
+      setState(() {
+        _emailVerified = false;
+        _emailToken = null;
+        _verifiedEmail = '';
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _email.removeListener(_onEmailChanged);
     for (final controller in [
       _name,
       _email,
@@ -826,6 +846,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
     if (_step == 0) {
+      if (!_editing && (!_emailVerified || (_emailToken ?? '').isEmpty)) {
+        setState(() => _error = 'Verify your email before continuing.');
+        return;
+      }
       final error = _identityError(requirePassword: true);
       if (error != null) {
         setState(() => _error = error);
@@ -1083,6 +1107,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (_selectedPricing != null &&
           int.tryParse(_selectedPricing!.id) != null)
         'pricing_model_id': int.parse(_selectedPricing!.id),
+      if (_emailToken != null) 'email_token': _emailToken,
       'phone': EgyptPhone.digits(_phone.text),
       'vendor_type': _vendorType,
       'display_name': _displayName.text.trim(),
@@ -1521,6 +1546,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           icon: Icons.mail_outline_rounded,
           keyboard: TextInputType.emailAddress,
         ),
+        if (!_editing) ...[
+          const SizedBox(height: 12),
+          RegisterEmailVerify(
+            key: ValueKey(_verifiedEmail),
+            email: _email,
+            verified: _emailVerified,
+            onStatus: (value) => setState(() => _error = value),
+            onVerified: (token) => setState(() {
+              _emailVerified = true;
+              _emailToken = token;
+              _verifiedEmail = _email.text.trim().toLowerCase();
+              _error = null;
+            }),
+          ),
+        ],
         const SizedBox(height: 12),
         RegisterField(
           controller: _phone,

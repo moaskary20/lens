@@ -228,7 +228,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                 ),
               ),
               Text(
-                '${_shots.isEmpty ? 0 : _index + 1} / ${_shots.length}',
+                _shots.isEmpty ? '0' : '${_shots.length}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
@@ -272,27 +272,11 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
                     ),
                   ),
                 )
-              : _hasFolders
-              ? _folderGallery()
-              : GridView.builder(
-                  key: const Key('deliverables-grid'),
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                  itemCount: _shots.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 1,
-                  ),
-                  itemBuilder: (context, index) => _thumbnail(index),
-                ),
+              : _folderGallery(),
         ),
       ],
     );
   }
-
-  bool get _hasFolders =>
-      _shots.any((shot) => (shot.folder ?? '').trim().isNotEmpty);
 
   Widget _folderGallery() {
     final sections = <String, List<int>>{};
@@ -308,55 +292,67 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
         final name = keys[sectionIndex];
         final indexes = sections[name]!;
         return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.folder_rounded,
-                    color: LensColors.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      name.isEmpty
-                          ? LensLocalizations.text('Files')
-                          : name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${indexes.length}',
-                    style: const TextStyle(color: Color(0xFF8E8B84)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: indexes.length,
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 1,
-                ),
-                itemBuilder: (context, itemIndex) =>
-                    _thumbnail(indexes[itemIndex]),
-              ),
-            ],
+          padding: const EdgeInsets.only(bottom: 18),
+          child: _folderSlider(
+            title: name.isEmpty ? LensLocalizations.text('Files') : name,
+            indexes: indexes,
+            isFirst: sectionIndex == 0,
           ),
         );
       },
+    );
+  }
+
+  Widget _folderSlider({
+    required String title,
+    required List<int> indexes,
+    required bool isFirst,
+  }) {
+    var page = indexes.indexOf(_index);
+    if (page < 0) {
+      page = 0;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.folder_rounded, color: LensColors.primary, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            Text(
+              '${page + 1} / ${indexes.length}',
+              style: const TextStyle(color: Color(0xFF8E8B84)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 240,
+          child: PageView.builder(
+            key: isFirst ? const Key('deliverables-slider') : null,
+            itemCount: indexes.length,
+            onPageChanged: (itemIndex) {
+              setState(() => _index = indexes[itemIndex]);
+            },
+            itemBuilder: (context, itemIndex) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: _thumbnail(indexes[itemIndex]),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

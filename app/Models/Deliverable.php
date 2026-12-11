@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Support\DeliveryProtection;
+use App\Support\VendorAppProfile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 class Deliverable extends Model
 {
@@ -23,6 +25,41 @@ class Deliverable extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function publicUrl(): ?string
+    {
+        return VendorAppProfile::publicUrl($this->path);
+    }
+
+    public function isImage(): bool
+    {
+        $extension = strtolower(pathinfo((string) $this->path, PATHINFO_EXTENSION));
+
+        return in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'bmp'], true);
+    }
+
+    public function isVideo(): bool
+    {
+        $extension = strtolower(pathinfo((string) $this->path, PATHINFO_EXTENSION));
+
+        return in_array($extension, ['mp4', 'mov', 'm4v', 'webm', 'avi'], true);
+    }
+
+    /**
+     * @return Collection<string, Collection<int, self>>
+     */
+    public static function folderGroups(?Booking $booking): Collection
+    {
+        if (! $booking) {
+            return collect();
+        }
+
+        $booking->loadMissing('deliverables');
+
+        return $booking->deliverables
+            ->sortBy('id')
+            ->groupBy(fn (self $file): string => filled($file->folder) ? (string) $file->folder : 'Ungrouped');
     }
 
     protected static function booted(): void

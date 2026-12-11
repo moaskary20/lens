@@ -209,6 +209,23 @@ class BookingResource extends Resource
                         ->helperText(fn (): string => 'References and assets from the client. Up to '.\App\Support\StorageQuota::clientProjectQuotaMb().' MB per project. Auto-deleted '.\App\Support\StorageQuota::retentionDays().' days after the booking is closed.')
                         ->columnSpanFull(),
                 ]),
+            Section::make('Current files')
+                ->description('Vendor delivery folders. Photos open as a slider inside each folder.')
+                ->schema([
+                    Placeholder::make('delivery_folders')
+                        ->hiddenLabel()
+                        ->content(function (?Booking $record): HtmlString {
+                            if ($record) {
+                                $record->loadMissing('deliverables');
+                            }
+
+                            return new HtmlString(
+                                view('filament.deliverable-folder-sliders', ['booking' => $record])->render()
+                            );
+                        })
+                        ->columnSpanFull(),
+                ])
+                ->visible(fn (?Booking $record): bool => (bool) $record?->deliverables()->exists()),
         ]);
     }
 

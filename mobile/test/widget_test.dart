@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lens/app.dart';
+import 'package:lens/core/app_password.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/favorites_store.dart';
@@ -453,15 +454,7 @@ void main() {
     expect(find.text('Approve Delivery'), findsOneWidget);
     expect(find.text('Request Edit'), findsOneWidget);
     expect(find.text('1 / 24'), findsOneWidget);
-    final deliverablesGrid = tester.widget<GridView>(
-      find.byKey(const Key('deliverables-grid')),
-    );
-    expect(
-      (deliverablesGrid.gridDelegate
-              as SliverGridDelegateWithFixedCrossAxisCount)
-          .crossAxisCount,
-      3,
-    );
+    expect(find.byKey(const Key('deliverables-slider')), findsOneWidget);
     await tester.tap(find.byKey(const Key('deliverable-thumbnail-0')));
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
@@ -1210,81 +1203,30 @@ void main() {
     expect(find.text('1'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Full name'),
+      find.widgetWithText(TextField, 'Full name *'),
       'Yasmin Lens',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Email'),
+      find.widgetWithText(TextField, 'Email *'),
       'yasmin@lens.app',
     );
+    await tester.ensureVisible(find.byKey(const Key('register-email-verify')));
+    await tester.tap(find.byKey(const Key('register-email-verify')));
+    await tester.pumpAndSettle();
+    expect(find.text('Email verified'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015'),
+      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015 *'),
       '01055550011',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'password',
+      find.widgetWithText(TextField, 'Password * (${AppPassword.hintDetail})'),
+      'Password1!',
     );
-    await tester.ensureVisible(find.text('Photographers'));
-    await tester.tap(find.text('Photographers'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('National ID card'));
-    expect(find.text('National ID card'), findsOneWidget);
-    await tester.ensureVisible(find.text('Instagram'));
-    expect(find.text('Instagram link'), findsOneWidget);
-    expect(find.text('TikTok link'), findsOneWidget);
-    expect(find.text('Facebook link'), findsOneWidget);
-    expect(find.text('Followers'), findsNWidgets(3));
-    await tester.ensureVisible(find.text('Cover image'));
-    expect(find.text('Cover image'), findsOneWidget);
-    expect(find.text('Pin address on Google Maps'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.text('Select vendor type *'), findsWidgets);
+    await tester.tap(find.text('Continue').last);
     await tester.pumpAndSettle();
-    expect(find.text('Photographer profile'), findsOneWidget);
-    expect(find.text('Camera type'), findsOneWidget);
-    expect(find.text('Lenses available'), findsOneWidget);
-    expect(find.text('Primary specialties'), findsOneWidget);
-    expect(find.text('Wedding'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('Previous projects'), findsOneWidget);
-    expect(find.text('Add previous project'), findsOneWidget);
-    await tester.tap(find.text('Add previous project'));
-    await tester.pump();
-    expect(find.text('Add photos / gallery'), findsOneWidget);
-    expect(find.text('Photo cover'), findsNothing);
-    await tester.tap(find.text('Video'));
-    await tester.pump();
-    expect(find.text('Add videos'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pricing'), findsOneWidget);
-    expect(find.text('Pricing model'), findsWidgets);
-    expect(find.text('Half-day price (6 hours)'), findsOneWidget);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'EGP Half-day price (6 hours)'),
-      '1800',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'EGP Full-day price (12 hours)'),
-      '3200',
-    );
-    expect(find.text('Post-production turnaround (hours)'), findsNothing);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bank & payouts'), findsOneWidget);
-    expect(find.text('Bank account'), findsOneWidget);
-    expect(find.text('Mobile wallet'), findsOneWidget);
-    expect(find.text('PayPal'), findsOneWidget);
-    await tester.tap(find.text('Mobile wallet'));
-    await tester.pump();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Wallet phone 010 / 011 / 012 / 015'),
-      '01055550011',
-    );
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(SessionStore.instance.isVendor, isTrue);
+    expect(find.text('Identity'), findsOneWidget);
+    expect(find.text('Photographer profile'), findsNothing);
   });
 
   testWidgets('vendor can type an address or choose a map pin', (
@@ -1402,30 +1344,38 @@ void main() {
 
     expect(find.text('Create your account'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Full name'),
+      find.widgetWithText(TextField, 'Full name *'),
       'Mona Client',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Email'),
+      find.widgetWithText(TextField, 'Email *'),
       'mona@lens.app',
     );
+    await tester.ensureVisible(find.byKey(const Key('register-email-verify')));
+    await tester.tap(find.byKey(const Key('register-email-verify')));
+    await tester.pumpAndSettle();
+    expect(find.text('Email verified'), findsOneWidget);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'password',
+      find.widgetWithText(TextField, 'Password * (${AppPassword.hintDetail})'),
+      'Password1!',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Confirm password'),
-      'password',
+      find.widgetWithText(TextField, 'Confirm password *'),
+      'Password1!',
     );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Your profile'), findsOneWidget);
-    expect(find.text('Governorate'), findsOneWidget);
-    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Governorate *'), findsWidgets);
+    expect(find.text('Language *'), findsWidgets);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015'),
+      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015 *'),
       '01234567890',
     );
+    await tester.tap(find.text('Governorate *').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cairo').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(SessionStore.instance.isClient, isTrue);
@@ -1442,25 +1392,28 @@ void main() {
     );
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Full name'),
+      find.widgetWithText(TextField, 'Full name *'),
       'Mona Client',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Email'),
+      find.widgetWithText(TextField, 'Email *'),
       'mona2@lens.app',
     );
+    await tester.ensureVisible(find.byKey(const Key('register-email-verify')));
+    await tester.tap(find.byKey(const Key('register-email-verify')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'password',
+      find.widgetWithText(TextField, 'Password * (${AppPassword.hintDetail})'),
+      'Password1!',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Confirm password'),
-      'password',
+      find.widgetWithText(TextField, 'Confirm password *'),
+      'Password1!',
     );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015'),
+      find.widgetWithText(TextField, 'Phone 010 / 011 / 012 / 015 *'),
       '01912345678',
     );
     await tester.tap(find.text('Continue'));

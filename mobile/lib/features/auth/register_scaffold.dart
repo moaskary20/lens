@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
+import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
@@ -787,6 +788,192 @@ class RegisterDropdown extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ),
+    );
+  }
+}
+
+class RegisterEmailVerify extends StatefulWidget {
+  const RegisterEmailVerify({
+    super.key,
+    required this.email,
+    required this.verified,
+    required this.onVerified,
+    this.onStatus,
+  });
+
+  final TextEditingController email;
+  final bool verified;
+  final void Function(String token) onVerified;
+  final ValueChanged<String?>? onStatus;
+
+  @override
+  State<RegisterEmailVerify> createState() => _RegisterEmailVerifyState();
+}
+
+class _RegisterEmailVerifyState extends State<RegisterEmailVerify> {
+  final _code = TextEditingController();
+  bool _sent = false;
+  bool _busy = false;
+  String? _hint;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  String get _email => widget.email.text.trim();
+
+  Future<void> _send() async {
+    if (_email.isEmpty || !_email.contains('@')) {
+      widget.onStatus?.call('Enter a valid email first.');
+      return;
+    }
+    setState(() => _busy = true);
+    widget.onStatus?.call(null);
+    try {
+      final payload = await SessionStore.instance.sendRegisterEmailCode(_email);
+      if (!mounted) {
+        return;
+      }
+      if (payload['offline'] == true) {
+        widget.onVerified('offline');
+        setState(() {
+          _sent = true;
+          _hint = 'Email verified.';
+        });
+        return;
+      }
+      final debug = payload['debug_code']?.toString();
+      if (debug != null && debug.isNotEmpty) {
+        _code.text = debug;
+      }
+      setState(() {
+        _sent = true;
+        _hint = payload['message']?.toString() ??
+            'We sent a 6-digit code to your email.';
+      });
+    } catch (error) {
+      widget.onStatus?.call(
+        error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _confirm() async {
+    final code = _code.text.trim();
+    if (code.length != 6) {
+      widget.onStatus?.call('Enter the 6-digit code from your email.');
+      return;
+    }
+    setState(() => _busy = true);
+    widget.onStatus?.call(null);
+    try {
+      final token = await SessionStore.instance.verifyRegisterEmailCode(
+        email: _email,
+        code: code,
+      );
+      if (!mounted) {
+        return;
+      }
+      widget.onVerified(token);
+      setState(() => _hint = 'Email verified.');
+    } catch (error) {
+      widget.onStatus?.call(
+        error.toString().replaceFirst('Exception: ', '').replaceFirst('ApiException: ', ''),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.verified) {
+      return Row(
+        children: [
+          const Icon(Icons.verified_rounded, color: Color(0xFF7DDE92), size: 20),
+          const SizedBox(width: 8),
+          Text(
+            LensLocalizations.text('Email verified'),
+            style: const TextStyle(
+              color: Color(0xFF7DDE92),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 48,
+          width: double.infinity,
+          child: OutlinedButton(
+            key: const Key('register-email-verify'),
+            onPressed: _busy ? null : _send,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: LensColors.primary),
+              shape: const StadiumBorder(),
+            ),
+            child: _busy && !_sent
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(LensLocalizations.text(_sent ? 'Resend code' : 'Verify')),
+          ),
+        ),
+        if (_sent) ...[
+          const SizedBox(height: 12),
+          RegisterField(
+            controller: _code,
+            hint: 'OTP code *',
+            icon: Icons.pin_outlined,
+            keyboard: TextInputType.number,
+            digitsOnly: true,
+            maxLength: 6,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 48,
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('register-email-confirm'),
+              onPressed: _busy ? null : _confirm,
+              style: FilledButton.styleFrom(
+                backgroundColor: LensColors.primary,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+              ),
+              child: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(LensLocalizations.text('Confirm code')),
+            ),
+          ),
+        ],
+        if (_hint != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            LensLocalizations.text(_hint!),
+            style: const TextStyle(color: Color(0xFFB0ABA3), fontSize: 13),
+          ),
+        ],
+      ],
     );
   }
 }

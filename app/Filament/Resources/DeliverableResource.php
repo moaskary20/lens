@@ -22,6 +22,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 class DeliverableResource extends Resource
@@ -74,16 +75,23 @@ class DeliverableResource extends Resource
                         ->disabled(fn (?Deliverable $record): bool => DeliveryProtection::downloadsLocked()
                             && ! in_array($record?->booking?->status, ['approved', 'completed'], true)),
                 ])->columns(2),
-            Section::make('Current file')
+            Section::make('Current files')
+                ->description('Folders from this booking. Swipe or use arrows to review photos inside each folder.')
                 ->schema([
                     Placeholder::make('current_file')
-                        ->label('File')
-                        ->content(fn (?Deliverable $record): string => $record?->path
-                            ? '<a href="'.asset('storage/'.$record->path).'" target="_blank" class="underline text-primary-600 hover:text-primary-800">'.($record->original_name ?? basename($record->path)).'</a>'
-                            : 'No file uploaded')
-                        ->html()
+                        ->hiddenLabel()
+                        ->content(function (?Deliverable $record): HtmlString {
+                            $booking = $record?->booking;
+                            if ($booking && ! $booking->relationLoaded('deliverables')) {
+                                $booking->load('deliverables');
+                            }
+
+                            return new HtmlString(
+                                view('filament.deliverable-folder-sliders', ['booking' => $booking])->render()
+                            );
+                        })
                         ->columnSpanFull(),
-                ])->visible(fn (?Deliverable $record): bool => $record?->path !== null),
+                ])->visible(fn (?Deliverable $record): bool => $record?->booking_id !== null),
         ]);
     }
 

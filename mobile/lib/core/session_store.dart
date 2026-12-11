@@ -278,6 +278,37 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Map<String, dynamic>> sendRegisterEmailCode(String email) async {
+    if (!LensConfig.useNetwork) {
+      return {
+        'sent': true,
+        'message': 'Email verified.',
+        'offline': true,
+      };
+    }
+    return _api.postJson('/app/auth/register-email', {
+      'email': email.trim(),
+    });
+  }
+
+  Future<String> verifyRegisterEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    if (!LensConfig.useNetwork) {
+      return 'offline';
+    }
+    final payload = await _api.postJson('/app/auth/register-email/verify', {
+      'email': email.trim(),
+      'code': code.trim(),
+    });
+    final token = payload['email_token']?.toString() ?? '';
+    if (token.isEmpty) {
+      throw Exception('Email verification failed.');
+    }
+    return token;
+  }
+
   Future<void> register({
     required String name,
     required String email,

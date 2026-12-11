@@ -26,18 +26,34 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   int _step = 0;
   bool _busy = false;
   bool _hidePassword = true;
+  bool _emailVerified = false;
+  String? _emailToken;
   String? _error;
   String? _cityId;
   String _locale = 'en';
+  String _verifiedEmail = '';
 
   @override
   void initState() {
     super.initState();
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
+    _email.addListener(_onEmailChanged);
+  }
+
+  void _onEmailChanged() {
+    final current = _email.text.trim().toLowerCase();
+    if (_emailVerified && current != _verifiedEmail) {
+      setState(() {
+        _emailVerified = false;
+        _emailToken = null;
+        _verifiedEmail = '';
+      });
+    }
   }
 
   @override
   void dispose() {
+    _email.removeListener(_onEmailChanged);
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -60,6 +76,10 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
       }
       if (_password.text != _confirm.text) {
         setState(() => _error = 'Passwords do not match.');
+        return;
+      }
+      if (!_emailVerified || (_emailToken ?? '').isEmpty) {
+        setState(() => _error = 'Verify your email before continuing.');
         return;
       }
       setState(() => _step = 1);
@@ -87,6 +107,7 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
         extra: {
           'phone': EgyptPhone.digits(_phone.text),
           'locale': _locale,
+          'email_token': _emailToken,
           if (_cityId != null && int.tryParse(_cityId!) != null)
             'city_id': int.parse(_cityId!),
         },
@@ -147,6 +168,19 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
           hint: 'Email *',
           icon: Icons.mail_outline_rounded,
           keyboard: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: 12),
+        RegisterEmailVerify(
+          key: ValueKey(_verifiedEmail),
+          email: _email,
+          verified: _emailVerified,
+          onStatus: (value) => setState(() => _error = value),
+          onVerified: (token) => setState(() {
+            _emailVerified = true;
+            _emailToken = token;
+            _verifiedEmail = _email.text.trim().toLowerCase();
+            _error = null;
+          }),
         ),
         const SizedBox(height: 12),
         RegisterField(

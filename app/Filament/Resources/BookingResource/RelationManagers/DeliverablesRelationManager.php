@@ -13,5 +13,5 @@ class DeliverablesRelationManager extends RelationManager
 
     protected static bool $isLazy = false;
 
-    protected static ?string $title = 'Vendor delivery files';
+    protected static ?string $title = 'Current files';
 }
