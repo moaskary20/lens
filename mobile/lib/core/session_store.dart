@@ -278,7 +278,10 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Map<String, dynamic>> sendRegisterEmailCode(String email) async {
+  Future<Map<String, dynamic>> sendRegisterEmailCode(
+    String email, {
+    String role = 'client',
+  }) async {
     if (!LensConfig.useNetwork) {
       return {
         'sent': true,
@@ -288,6 +291,7 @@ class SessionStore extends ChangeNotifier {
     }
     return _api.postJson('/app/auth/register-email', {
       'email': email.trim(),
+      'role': role == 'vendor' ? 'vendor' : 'client',
     });
   }
 

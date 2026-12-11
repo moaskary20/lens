@@ -454,4 +454,37 @@ class AppAuthTest extends TestCase
             'email' => 'client@lens.app',
         ])->assertStatus(422)->assertJsonValidationErrors('email');
     }
+
+    public function test_vendor_email_cannot_register_as_a_client(): void
+    {
+        $this->postJson('/api/app/auth/register-email', [
+            'email' => 'vendor@lens.app',
+            'role' => 'client',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('email')
+            ->assertJsonPath('errors.email.0', 'This email is already registered as a vendor.');
+
+        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
+        $this->postJson('/api/app/auth/register', [
+            'name' => 'Dup Client',
+            'email' => 'vendor@lens.app',
+            'email_token' => 'x',
+            'password' => 'Password1!',
+            'role' => 'client',
+            'phone' => '01099998877',
+            'city_id' => $cairo->id,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('email')
+            ->assertJsonPath('errors.email.0', 'This email is already registered as a vendor.');
+    }
+
+    public function test_client_email_cannot_register_as_a_vendor(): void
+    {
+        $this->postJson('/api/app/auth/register-email', [
+            'email' => 'client@lens.app',
+            'role' => 'vendor',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('email')
+            ->assertJsonPath('errors.email.0', 'This email is already registered as a client.');
+    }
 }

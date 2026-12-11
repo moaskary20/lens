@@ -13,6 +13,7 @@ use App\Notifications\PasswordResetCode;
 use App\Notifications\RegisterEmailCode;
 use App\Support\AppClient;
 use App\Support\AppPassword;
+use App\Support\EmailIdentity;
 use App\Support\Egypt;
 use App\Support\Feature;
 use App\Support\LensNotifier;
@@ -79,6 +80,20 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'id_token' => 'This account is disabled.',
             ]);
+        }
+
+        $requestedRole = ($data['role'] ?? null) === 'vendor' ? 'vendor' : (($data['role'] ?? null) === 'client' ? 'client' : null);
+        if ($user && $requestedRole !== null) {
+            if ($requestedRole === 'client' && $user->isVendor()) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already registered as a vendor.',
+                ]);
+            }
+            if ($requestedRole === 'vendor' && $user->isClient()) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already registered as a client.',
+                ]);
+            }
         }
 
         $picture = trim((string) ($google['picture'] ?? ''));
@@ -161,6 +176,20 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'access_token' => 'This account is disabled.',
             ]);
+        }
+
+        $requestedRole = ($data['role'] ?? null) === 'vendor' ? 'vendor' : (($data['role'] ?? null) === 'client' ? 'client' : null);
+        if ($user && $requestedRole !== null) {
+            if ($requestedRole === 'client' && $user->isVendor()) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already registered as a vendor.',
+                ]);
+            }
+            if ($requestedRole === 'vendor' && $user->isClient()) {
+                throw ValidationException::withMessages([
+                    'email' => 'This email is already registered as a client.',
+                ]);
+            }
         }
 
         $picture = '';
@@ -270,14 +299,11 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
+            'role' => ['nullable', Rule::in(['client', 'vendor'])],
         ]);
 
-        $email = mb_strtolower(trim((string) $data['email']));
-        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
-            throw ValidationException::withMessages([
-                'email' => 'This email is already registered.',
-            ]);
-        }
+        $email = EmailIdentity::normalize((string) $data['email']);
+        EmailIdentity::assertAvailable($email, $data['role'] ?? null);
 
         $code = RegisterEmailOtp::send($email);
 
@@ -501,7 +527,7 @@ class AuthController extends Controller
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            'email' => ['required', 'email'],
             'email_token' => ['required', 'string'],
             'password' => AppPassword::rule(),
             'role' => ['required', Rule::in(['client', 'vendor'])],
@@ -532,6 +558,8 @@ class AuthController extends Controller
         if ($isVendor) {
             VendorAppProfile::assertIdentityImages($request);
         }
+
+        EmailIdentity::assertAvailable((string) $data['email'], (string) $data['role']);
 
         RegisterEmailOtp::consume(mb_strtolower(trim((string) $data['email'])), (string) $data['email_token']);
 

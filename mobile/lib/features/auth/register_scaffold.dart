@@ -799,12 +799,14 @@ class RegisterEmailVerify extends StatefulWidget {
     required this.verified,
     required this.onVerified,
     this.onStatus,
+    this.role = 'client',
   });
 
   final TextEditingController email;
   final bool verified;
   final void Function(String token) onVerified;
   final ValueChanged<String?>? onStatus;
+  final String role;
 
   @override
   State<RegisterEmailVerify> createState() => _RegisterEmailVerifyState();
@@ -832,7 +834,10 @@ class _RegisterEmailVerifyState extends State<RegisterEmailVerify> {
     setState(() => _busy = true);
     widget.onStatus?.call(null);
     try {
-      final payload = await SessionStore.instance.sendRegisterEmailCode(_email);
+      final payload = await SessionStore.instance.sendRegisterEmailCode(
+        _email,
+        role: widget.role,
+      );
       if (!mounted) {
         return;
       }

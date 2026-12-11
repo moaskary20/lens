@@ -765,6 +765,7 @@ class LensLocalizations {
     'Email': 'البريد الإلكتروني',
     'Add file': 'إضافة ملف',
     'Add more files': 'إضافة المزيد من الملفات',
+    'You can select several files at once.': 'يمكنك اختيار عدة ملفات في نفس الوقت.',
     'Verify': 'تحقق',
     'Resend code': 'إعادة إرسال الرمز',
     'OTP code': 'رمز التحقق',
@@ -774,6 +775,11 @@ class LensLocalizations {
     'We sent a 6-digit code to your email.': 'أرسلنا رمزًا مكونًا من 6 أرقام إلى بريدك.',
     'Enter the 6-digit code from your email.': 'أدخل الرمز المكون من 6 أرقام من بريدك.',
     'Enter a valid email first.': 'أدخل بريدًا إلكترونيًا صحيحًا أولًا.',
+    'This email is already registered as a vendor.':
+        'هذا البريد مسجل بالفعل كمقدم خدمة.',
+    'This email is already registered as a client.':
+        'هذا البريد مسجل بالفعل كعميل.',
+    'This email is already registered.': 'هذا البريد مسجل بالفعل.',
     'Password': 'كلمة المرور',
     'Confirm password': 'تأكيد كلمة المرور',
     'Current password': 'كلمة المرور الحالية',

@@ -1547,6 +1547,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           RegisterEmailVerify(
             key: ValueKey(_verifiedEmail),
             email: _email,
+            role: 'vendor',
             verified: _emailVerified,
             onStatus: (value) => setState(() => _error = value),
             onVerified: (token) => setState(() {
@@ -1841,8 +1842,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           _isStudio
               ? 'Add photos of your previous studio locations.'
               : (_isVoiceOverType
-                    ? 'Add files from your previous work. Photos, videos, and voice samples are detected automatically.'
-                    : 'Add files from your previous work. Photos and videos are detected automatically.'),
+                    ? 'Add files from your previous work. You can select several files at once. Photos, videos, and voice samples are detected automatically.'
+                    : 'Add files from your previous work. You can select several files at once. Photos and videos are detected automatically.'),
           style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
         ),
         const SizedBox(height: 14),
@@ -2307,56 +2308,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   Future<void> _pickProjectFiles(_ProjectDraft project) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowMultiple: true,
-      allowedExtensions: [
-        'jpg',
-        'jpeg',
-        'png',
-        'webp',
-        'heic',
-        'gif',
-        'mp4',
-        'mov',
-        'm4v',
-        'webm',
-        'avi',
-        'mkv',
-        '3gp',
-        if (_isVoiceOverType) ...['mp3', 'm4a', 'wav', 'aac', 'ogg', 'caf'],
-      ],
-    );
-    if (result == null || result.files.isEmpty) {
-      return;
-    }
-
-    final picked = <XFile>[];
-    for (final file in result.files) {
-      if (file.path != null && file.path!.isNotEmpty) {
-        picked.add(
-          XFile(
-            file.path!,
-            mimeType: file.extension == null
-                ? null
-                : _mimeForExtension(file.extension!),
-            name: file.name,
-          ),
-        );
-      } else if (file.bytes != null) {
-        picked.add(
-          XFile.fromData(
-            file.bytes!,
-            name: file.name,
-            mimeType: file.extension == null
-                ? null
-                : _mimeForExtension(file.extension!),
-          ),
-        );
-      }
-    }
+    final picked = await _pickMultipleProjectMedia();
     if (picked.isEmpty) {
-      setState(() => _error = 'Could not read the selected file.');
       return;
     }
 
@@ -2375,6 +2328,45 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (_isVideoFile(file) || _isAudioFile(file)) {
         await _uploadStaged(project, staged);
       }
+    }
+  }
+
+  Future<List<XFile>> _pickMultipleProjectMedia() async {
+    try {
+      return await ImagePicker().pickMultipleMedia(imageQuality: 85);
+    } catch (_) {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.media,
+        allowMultiple: true,
+      );
+      if (result == null || result.files.isEmpty) {
+        return const [];
+      }
+      final picked = <XFile>[];
+      for (final file in result.files) {
+        if (file.path != null && file.path!.isNotEmpty) {
+          picked.add(
+            XFile(
+              file.path!,
+              mimeType: file.extension == null
+                  ? null
+                  : _mimeForExtension(file.extension!),
+              name: file.name,
+            ),
+          );
+        } else if (file.bytes != null) {
+          picked.add(
+            XFile.fromData(
+              file.bytes!,
+              name: file.name,
+              mimeType: file.extension == null
+                  ? null
+                  : _mimeForExtension(file.extension!),
+            ),
+          );
+        }
+      }
+      return picked;
     }
   }
 
