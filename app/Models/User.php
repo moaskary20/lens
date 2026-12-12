@@ -208,6 +208,10 @@ class User extends Authenticatable implements FilamentUser
 
     protected static function booted(): void
     {
+        static::deleting(function (User $user): void {
+            \App\Support\AccountPurge::beforeUserDelete($user);
+        });
+
         static::created(function (User $user): void {
             app(WalletService::class)->ensure($user);
 

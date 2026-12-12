@@ -82,6 +82,8 @@ Route::middleware(RedirectIfComingSoon::class)->group(function (): void {
         Route::post('/book', [BookingFlowController::class, 'store'])->name('site.book.store');
         Route::get('/book/confirmed/{booking}', [BookingFlowController::class, 'confirmed'])->name('site.book.confirmed');
         Route::get('/bookings/{booking}/deliverables', [BookingFlowController::class, 'deliverables'])->name('site.bookings.deliverables');
+        Route::get('/bookings/{booking}/deliverables/download-all', [BookingFlowController::class, 'downloadAll'])->name('site.bookings.deliverables.downloadAll');
+        Route::get('/bookings/{booking}/deliverables/{deliverable}/download', [BookingFlowController::class, 'downloadFile'])->name('site.bookings.deliverables.download');
         Route::post('/bookings/{booking}/deliverables', [BookingFlowController::class, 'uploadDelivery'])->name('site.bookings.deliver');
         Route::post('/bookings/{booking}/approve', [BookingFlowController::class, 'approve'])->name('site.bookings.approve');
         Route::post('/bookings/{booking}/refuse', [BookingFlowController::class, 'refuse'])->name('site.bookings.refuse');

@@ -109,10 +109,20 @@ class VendorResource extends Resource
                     Placeholder::make('user_account_note')
                         ->label('User account')
                         ->content('A new user account will be created for this vendor.')
-                        ->columnSpanFull(),
+                        ->columnSpanFull()
+                        ->visible(fn (string $operation): bool => $operation === 'create'),
                     TextInput::make('user_name')->label('Name')->required()->columnSpan(1),
                     TextInput::make('user_email')->label('Email')->email()->required()->columnSpan(1),
-                    TextInput::make('user_password')->label('Password')->password()->required()->columnSpan(1)->helperText('Minimum 8 characters'),
+                    TextInput::make('user_password')
+                        ->label('Password')
+                        ->password()
+                        ->revealable()
+                        ->columnSpan(1)
+                        ->required(fn (string $operation): bool => $operation === 'create')
+                        ->dehydrated(fn (?string $state): bool => filled($state))
+                        ->helperText(fn (string $operation): string => $operation === 'create'
+                            ? 'Minimum 8 characters'
+                            : 'Leave blank to keep the current password.'),
                     TextInput::make('user_phone')->label('Phone')->tel()->required()->columnSpan(1)->helperText('Egyptian mobile: 010/011/012/015 + 8 digits'),
                     Select::make('vendor_type_id')->label('Vendor type')
                         ->relationship(

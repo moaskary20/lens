@@ -53,6 +53,8 @@ Route::get('app/vendors/{vendor}/availability', [AppController::class, 'vendorAv
 Route::post('app/bookings/quote', [BookingController::class, 'quote']);
 Route::post('app/bookings', [BookingController::class, 'store']);
 Route::get('app/bookings/{booking}/deliverables', [BookingController::class, 'deliverables']);
+Route::get('app/bookings/{booking}/deliverables/download-all', [BookingController::class, 'downloadAllDeliverables']);
+Route::get('app/bookings/{booking}/deliverables/{deliverable}/download', [BookingController::class, 'downloadDeliverable']);
 Route::post('app/bookings/{booking}/deliverables', [BookingController::class, 'uploadDelivery']);
 Route::get('app/bookings/{booking}/cancellation-quote', [BookingController::class, 'cancellationQuote']);
 Route::post('app/bookings/{booking}/cancel', [BookingController::class, 'cancelByVendor']);

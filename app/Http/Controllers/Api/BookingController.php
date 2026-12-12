@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\Coupon;
+use App\Models\Deliverable;
 use App\Models\Vendor;
 use App\Models\VendorAvailability;
 use App\Models\Dispute;
@@ -27,6 +28,8 @@ use App\Support\VendorAppProfile;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -294,9 +297,24 @@ class BookingController extends Controller
             'can_request_edit' => in_array($booking->status, ['delivered', 'in_revision'], true),
             'can_approve' => in_array($booking->status, ['delivered', 'in_revision', 'checked_in'], true),
             'can_refuse' => in_array($booking->status, ['delivered', 'in_revision'], true),
+            'can_download' => $unlocked,
             'preview' => $state,
             'deliverables' => $files->values()->all(),
         ]);
+    }
+
+    public function downloadAllDeliverables(Booking $booking): BinaryFileResponse
+    {
+        $booking = $this->authorizedBooking($booking);
+
+        return app(DeliveryService::class)->downloadZip($booking, AppClient::requireUser());
+    }
+
+    public function downloadDeliverable(Booking $booking, Deliverable $deliverable): StreamedResponse|BinaryFileResponse
+    {
+        $booking = $this->authorizedBooking($booking);
+
+        return app(DeliveryService::class)->downloadOriginal($booking, $deliverable, AppClient::requireUser());
     }
 
     public function uploadDelivery(Request $request, Booking $booking): JsonResponse

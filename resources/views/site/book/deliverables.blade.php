@@ -5,6 +5,9 @@
     <div class="page-head">
         <h1>Deliverables</h1>
         <p class="lede">{{ $booking->project_name }} · {{ $booking->reference }}</p>
+        @if(!empty($downloads_unlocked) && !empty($deliverables))
+            <a class="ai-btn" href="{{ route('site.bookings.deliverables.downloadAll', $booking) }}" style="margin-top:12px">Download all files</a>
+        @endif
     </div>
 
     <div class="inbox-list">
@@ -21,8 +24,8 @@
                     <strong>{{ is_array($file) ? ($file['name'] ?? 'File') : 'File' }}</strong>
                     <p class="lede" style="margin:4px 0 0">v{{ is_array($file) ? ($file['version'] ?? 1) : 1 }}</p>
                 </div>
-                @if(is_array($file) && !empty($file['url']))
-                    <a class="ghost-btn" href="{{ $file['url'] }}" style="margin:0" target="_blank" rel="noopener">Download</a>
+                @if(!empty($downloads_unlocked) && is_array($file) && !empty($file['id']))
+                    <a class="ghost-btn" href="{{ route('site.bookings.deliverables.download', [$booking, $file['id']]) }}" style="margin:0">Download</a>
                 @endif
             </div>
             @endforeach

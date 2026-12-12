@@ -487,4 +487,48 @@ class AppAuthTest extends TestCase
             ->assertJsonValidationErrors('email')
             ->assertJsonPath('errors.email.0', 'This email is already registered as a client.');
     }
+
+    public function test_deleted_client_can_register_again_with_same_email_and_phone(): void
+    {
+        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
+        $client = User::query()->where('email', 'client@lens.app')->firstOrFail();
+        $email = $client->email;
+        $phone = $client->phone;
+
+        $client->delete();
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->assertDatabaseMissing('register_email_otps', ['email' => $email]);
+
+        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+            'name' => 'Sarah Again',
+            'email' => $email,
+            'password' => 'Password1!',
+            'role' => 'client',
+            'phone' => $phone,
+            'city_id' => $cairo->id,
+        ]))->assertCreated()->assertJsonPath('role', 'client');
+    }
+
+    public function test_deleted_vendor_can_register_again_with_same_email_and_phone(): void
+    {
+        Storage::fake('public');
+        $user = User::query()->where('email', 'vendor@lens.app')->firstOrFail();
+        $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
+        $email = $user->email;
+        $phone = $user->phone;
+        $vendorId = $vendor->id;
+
+        $vendor->delete();
+
+        $this->assertDatabaseMissing('vendors', ['id' => $vendorId]);
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->assertDatabaseMissing('register_email_otps', ['email' => $email]);
+
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => $email,
+            'phone' => $phone,
+            'whatsapp' => $phone,
+        ]))->assertCreated()->assertJsonPath('role', 'vendor');
+    }
 }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
@@ -7,6 +9,8 @@ import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/vendor_photos.dart';
 import 'package:lens/features/bookings/approve_delivery_sheet.dart';
 import 'package:lens/features/bookings/request_edit_page.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 
 class DeliverablesPage extends StatefulWidget {
   const DeliverablesPage({
@@ -38,6 +42,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
   List<_Shot> _shots = [];
   int _index = 0;
   bool _loading = false;
+  bool _downloading = false;
   bool _unlocked = false;
   bool _watermarked = true;
   bool _canRequestEdit = true;
@@ -108,6 +113,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
       setState(() {
         _unlocked =
             preview['downloads_unlocked'] == true ||
+            payload['can_download'] == true ||
             payload['watermarked'] == false;
         _watermarked = payload['watermarked'] != false;
         _status = payload['status']?.toString();
@@ -384,7 +390,9 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
           shots: List<_Shot>.unmodifiable(_shots),
           initialIndex: initialIndex,
           protected: _protect,
+          canDownload: _unlocked,
           resolveUrl: _resolveUrl,
+          onDownload: _downloadCurrent,
           onPageChanged: (index) {
             if (mounted) {
               setState(() => _index = index);
@@ -554,48 +562,150 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _pill(
-                  label: 'Refuse',
-                  foreground: Colors.white,
-                  background: _danger,
-                  icon: Icons.cancel,
-                  enabled: _canRefuse,
-                  onTap: _refuse,
+          if (_unlocked && _shots.isNotEmpty) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _pill(
+                    key: const Key('download-all-files'),
+                    label: _downloading ? 'Downloading…' : 'Download all files',
+                    foreground: Colors.white,
+                    background: LensColors.primary,
+                    icon: Icons.download_rounded,
+                    enabled: !_downloading,
+                    onTap: _downloadAll,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _pill(
-                  label: 'Approve Delivery',
-                  foreground: Colors.white,
-                  background: LensColors.primary,
-                  enabled: _canApprove,
-                  onTap: _approve,
-                  leading: const _ApproveMark(),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _pill(
+                    key: const Key('download-current-file'),
+                    label: _downloading ? 'Downloading…' : 'Download this file',
+                    foreground: Colors.white,
+                    background: const Color(0xFF2A2A2A),
+                    border: const Color(0xFF5A564E),
+                    icon: Icons.file_download_outlined,
+                    enabled: !_downloading,
+                    onTap: _downloadCurrent,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _pill(
-            label: 'Request Edit',
-            foreground: LensColors.primary,
-            background: Colors.transparent,
-            border: LensColors.primary,
-            icon: Icons.ios_share_rounded,
-            enabled: _canRequestEdit,
-            onTap: _requestEdit,
-          ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (_canApprove || _canRefuse || _canRequestEdit) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _pill(
+                    label: 'Refuse',
+                    foreground: Colors.white,
+                    background: _danger,
+                    icon: Icons.cancel,
+                    enabled: _canRefuse,
+                    onTap: _refuse,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: _pill(
+                    label: 'Approve Delivery',
+                    foreground: Colors.white,
+                    background: LensColors.primary,
+                    enabled: _canApprove,
+                    onTap: _approve,
+                    leading: const _ApproveMark(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _pill(
+              label: 'Request Edit',
+              foreground: LensColors.primary,
+              background: Colors.transparent,
+              border: LensColors.primary,
+              icon: Icons.ios_share_rounded,
+              enabled: _canRequestEdit,
+              onTap: _requestEdit,
+            ),
+          ],
         ],
       ),
     );
   }
 
+  Future<void> _downloadCurrent() => _downloadPath(
+        '/app/bookings/${widget.bookingId}/deliverables/${_current.id}/download',
+        fallbackName: _current.name,
+        success: 'File downloaded.',
+      );
+
+  Future<void> _downloadAll() => _downloadPath(
+        '/app/bookings/${widget.bookingId}/deliverables/download-all',
+        fallbackName: '${_projectName ?? widget.projectName}-files.zip',
+        success: 'All files downloaded.',
+      );
+
+  Future<void> _downloadPath(
+    String path, {
+    required String fallbackName,
+    required String success,
+  }) async {
+    if (!_unlocked) {
+      _toast(
+        LensLocalizations.text(
+          'Downloads are available after you approve delivery.',
+        ),
+      );
+      return;
+    }
+    if (_shots.isEmpty) {
+      return;
+    }
+    if (!_live) {
+      _toast(LensLocalizations.text(success));
+      return;
+    }
+    if (_downloading) {
+      return;
+    }
+    setState(() => _downloading = true);
+    try {
+      final file = await ApiClient().getFile(path);
+      final name = _safeFileName(
+        file.filename == 'download' ? fallbackName : file.filename,
+      );
+      final dir = await getTemporaryDirectory();
+      final saved = File('${dir.path}/$name');
+      await saved.writeAsBytes(file.bytes, flush: true);
+      await OpenFilex.open(saved.path);
+      if (mounted) {
+        _toast(LensLocalizations.text(success));
+      }
+    } catch (error) {
+      if (mounted) {
+        _toast(
+          error is ApiException
+              ? error.message
+              : LensLocalizations.text('Could not download this file.'),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _downloading = false);
+      }
+    }
+  }
+
+  String _safeFileName(String name) {
+    final cleaned = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    return cleaned.isEmpty ? 'download' : cleaned;
+  }
+
   Widget _pill({
+    Key? key,
     required String label,
     required Color foreground,
     required Color background,
@@ -609,6 +719,7 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     final bg = enabled ? background : background.withValues(alpha: 0.45);
     final side = border ?? background;
     return ConstrainedBox(
+      key: key,
       constraints: const BoxConstraints(minHeight: 52),
       child: Material(
         color: bg,
@@ -803,14 +914,18 @@ class _DeliverablePhotoViewer extends StatefulWidget {
     required this.shots,
     required this.initialIndex,
     required this.protected,
+    required this.canDownload,
     required this.resolveUrl,
+    required this.onDownload,
     required this.onPageChanged,
   });
 
   final List<_Shot> shots;
   final int initialIndex;
   final bool protected;
+  final bool canDownload;
   final String? Function(String?) resolveUrl;
+  final Future<void> Function() onDownload;
   final ValueChanged<int> onPageChanged;
 
   @override
@@ -821,6 +936,7 @@ class _DeliverablePhotoViewer extends StatefulWidget {
 class _DeliverablePhotoViewerState extends State<_DeliverablePhotoViewer> {
   late final PageController _pages;
   late int _index;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -885,16 +1001,41 @@ class _DeliverablePhotoViewerState extends State<_DeliverablePhotoViewer> {
                         ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Text(
-                        '${_index + 1} / ${widget.shots.length}',
-                        style: const TextStyle(
-                          color: Color(0xFFB0ABA3),
-                          fontWeight: FontWeight.w600,
+                    if (widget.canDownload)
+                      IconButton(
+                        key: const Key('download-viewer-file'),
+                        tooltip: LensLocalizations.text('Download this file'),
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                setState(() => _busy = true);
+                                try {
+                                  await widget.onDownload();
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _busy = false);
+                                  }
+                                }
+                              },
+                        icon: Icon(
+                          _busy
+                              ? Icons.hourglass_top_rounded
+                              : Icons.download_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text(
+                          '${_index + 1} / ${widget.shots.length}',
+                          style: const TextStyle(
+                            color: Color(0xFFB0ABA3),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),

@@ -11,6 +11,7 @@ use App\Filament\Resources\PayoutResource\Pages\ListPayouts;
 use App\Filament\Resources\ReviewResource\Pages\ListReviews;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Resources\VendorResource\Pages\EditVendor;
 use App\Filament\Resources\VendorResource\Pages\ListVendors;
 use App\Models\Booking;
 use App\Models\Conversation;
@@ -461,5 +462,20 @@ class AdminPanelTest extends TestCase
             ->assertSee('Vendor delivery files', false)
             ->assertSee('Latest revision request', false)
             ->assertSee('Revision reference images', false);
+    }
+
+    public function test_admin_vendor_edit_fills_name_email_and_phone(): void
+    {
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $vendor = Vendor::query()->whereHas('user', fn ($query) => $query->where('email', 'vendor@lens.app'))->firstOrFail();
+
+        $this->actingAs($admin);
+
+        Livewire::test(EditVendor::class, ['record' => $vendor->getRouteKey()])
+            ->assertFormSet([
+                'user_name' => 'Fahad Photography',
+                'user_email' => 'vendor@lens.app',
+                'user_phone' => '01022223344',
+            ]);
     }
 }

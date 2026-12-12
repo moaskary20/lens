@@ -239,6 +239,44 @@ class AppBookingTest extends TestCase
             ->assertJsonPath('message', 'Approve is available after delivery.');
     }
 
+    public function test_client_cannot_download_files_until_delivery_is_approved(): void
+    {
+        Storage::fake('public');
+        $headers = ['X-Lens-Client' => 'client@lens.app'];
+        $booking = Booking::query()->where('reference', 'LN-1001')->firstOrFail();
+        Storage::disk('public')->put('deliverables/final.jpg', 'preview-bytes');
+        $file = app(\App\Services\DeliveryService::class)->upload($booking->fresh(), 'deliverables/final.jpg', 'final.jpg');
+
+        $this->withHeaders($headers)
+            ->get('/api/app/bookings/'.$booking->id.'/deliverables/'.$file->id.'/download')
+            ->assertForbidden();
+
+        $this->withHeaders($headers)
+            ->get('/api/app/bookings/'.$booking->id.'/deliverables/download-all')
+            ->assertForbidden();
+
+        $this->withHeaders($headers)
+            ->postJson('/api/app/bookings/'.$booking->id.'/approve')
+            ->assertOk()
+            ->assertJsonPath('downloads_unlocked', true);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/app/bookings/'.$booking->id.'/deliverables')
+            ->assertOk()
+            ->assertJsonPath('can_download', true);
+
+        $this->withHeaders($headers)
+            ->get('/api/app/bookings/'.$booking->id.'/deliverables/'.$file->id.'/download')
+            ->assertOk()
+            ->assertHeader('content-disposition');
+
+        $zip = $this->withHeaders($headers)
+            ->get('/api/app/bookings/'.$booking->id.'/deliverables/download-all')
+            ->assertOk();
+        $this->assertStringContainsString('zip', strtolower((string) $zip->headers->get('content-type')));
+        $this->assertStringContainsString('attachment', (string) $zip->headers->get('content-disposition'));
+    }
+
     public function test_client_cancel_uses_matching_cancellation_policy(): void
     {
         $headers = ['X-Lens-Client' => 'client@lens.app'];

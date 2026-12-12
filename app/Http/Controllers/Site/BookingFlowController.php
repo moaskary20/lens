@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\BookingController as ApiBookingController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Site\Concerns\InteractsWithSite;
 use App\Models\Booking;
+use App\Models\Deliverable;
 use App\Models\Vendor;
 use App\Support\BookProjectCatalog;
 use App\Support\VendorNamePrivacy;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class BookingFlowController extends Controller
 {
@@ -156,7 +158,22 @@ class BookingFlowController extends Controller
         return view('site.book.deliverables', [
             'booking' => $booking->load('vendor'),
             'deliverables' => $payload['deliverables'] ?? $payload,
+            'downloads_unlocked' => (bool) ($payload['can_download'] ?? $payload['preview']['downloads_unlocked'] ?? false),
         ]);
+    }
+
+    public function downloadAll(Booking $booking): Response
+    {
+        SiteAuth::applyClientHeader(request());
+
+        return $this->api->downloadAllDeliverables($booking);
+    }
+
+    public function downloadFile(Booking $booking, Deliverable $deliverable): Response
+    {
+        SiteAuth::applyClientHeader(request());
+
+        return $this->api->downloadDeliverable($booking, $deliverable);
     }
 
     public function uploadDelivery(Request $request, Booking $booking): RedirectResponse

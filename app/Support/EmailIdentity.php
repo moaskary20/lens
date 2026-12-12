@@ -20,15 +20,18 @@ class EmailIdentity
         return User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
     }
 
-    public static function takenAsVendor(string $email): bool
+    public static function takenAsVendor(string $email, ?int $ignoreUserId = null): bool
     {
         $email = self::normalize($email);
         $user = self::owner($email);
-        if ($user?->isVendor()) {
+        if ($user?->isVendor() && ($ignoreUserId === null || (int) $user->id !== $ignoreUserId)) {
             return true;
         }
 
-        return Vendor::query()->whereRaw('LOWER(contact_email) = ?', [$email])->exists();
+        return Vendor::query()
+            ->whereRaw('LOWER(contact_email) = ?', [$email])
+            ->when($ignoreUserId !== null, fn ($query) => $query->where('user_id', '!=', $ignoreUserId))
+            ->exists();
     }
 
     public static function assertAvailable(string $email, ?string $forRole = null, ?int $ignoreUserId = null): void
@@ -38,16 +41,7 @@ class EmailIdentity
         if ($user && $ignoreUserId !== null && (int) $user->id === $ignoreUserId) {
             $user = null;
         }
-        $asVendor = self::takenAsVendor($email);
-        if ($ignoreUserId !== null && $asVendor) {
-            $owner = self::owner($email);
-            if ($owner && (int) $owner->id === $ignoreUserId) {
-                $asVendor = Vendor::query()
-                    ->whereRaw('LOWER(contact_email) = ?', [$email])
-                    ->where('user_id', '!=', $ignoreUserId)
-                    ->exists();
-            }
-        }
+        $asVendor = self::takenAsVendor($email, $ignoreUserId);
 
         if ($user === null && ! $asVendor) {
             return;

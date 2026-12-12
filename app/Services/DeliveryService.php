@@ -7,12 +7,17 @@ use App\Models\Conversation;
 use App\Models\Deliverable;
 use App\Models\Dispute;
 use App\Models\Message;
+use App\Models\User;
 use App\Support\DeliveryProtection;
 use App\Support\Feature;
 use App\Support\LensNotifier;
 use App\Support\StorageQuota;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use ZipArchive;
 
 class DeliveryService
 {
@@ -167,5 +172,66 @@ class DeliveryService
         }
 
         return Str::limit($name, 80, '');
+    }
+
+    public function canDownload(Booking $booking, ?User $user = null): bool
+    {
+        if ((bool) $this->previewState($booking)['downloads_unlocked']) {
+            return true;
+        }
+
+        return $user?->isVendor() === true && $user->vendorId() === (int) $booking->vendor_id;
+    }
+
+    public function downloadOriginal(Booking $booking, Deliverable $file, ?User $user = null): StreamedResponse|BinaryFileResponse
+    {
+        abort_unless($this->canDownload($booking, $user), 403, 'Downloads are available after you approve delivery.');
+        abort_unless((int) $file->booking_id === (int) $booking->id, 404);
+
+        $disk = Storage::disk('public');
+        abort_unless(filled($file->path) && $disk->exists($file->path), 404, 'This file is no longer available.');
+
+        $name = $file->original_name ?: basename((string) $file->path);
+
+        return $disk->download($file->path, $name);
+    }
+
+    public function downloadZip(Booking $booking, ?User $user = null): BinaryFileResponse
+    {
+        abort_unless($this->canDownload($booking, $user), 403, 'Downloads are available after you approve delivery.');
+        $booking->loadMissing('deliverables');
+        abort_if($booking->deliverables->isEmpty(), 404, 'No delivery files yet.');
+
+        $zip = new ZipArchive;
+        $zipPath = tempnam(sys_get_temp_dir(), 'lens-dl-').'.zip';
+        abort_unless($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true, 500, 'Could not prepare the download.');
+
+        $disk = Storage::disk('public');
+        $used = [];
+        foreach ($booking->deliverables as $file) {
+            if (! filled($file->path) || ! $disk->exists($file->path)) {
+                continue;
+            }
+            $folder = self::normalizeFolder($file->folder);
+            $base = str_replace(['\\', '/'], '-', $file->original_name ?: basename((string) $file->path));
+            $relative = ($folder ? $folder.'/' : '').$base;
+            $unique = $relative;
+            $index = 1;
+            while (isset($used[$unique])) {
+                $ext = pathinfo($base, PATHINFO_EXTENSION);
+                $stem = pathinfo($base, PATHINFO_FILENAME);
+                $unique = ($folder ? $folder.'/' : '').$stem.'-'.$index.($ext !== '' ? '.'.$ext : '');
+                $index++;
+            }
+            $used[$unique] = true;
+            $zip->addFromString($unique, $disk->get($file->path));
+        }
+        $zip->close();
+
+        abort_if($used === [] || ! is_file($zipPath), 404, 'No delivery files yet.');
+
+        $downloadName = Str::slug(($booking->reference ?: 'project').'-files').'.zip';
+
+        return response()->download($zipPath, $downloadName)->deleteFileAfterSend(true);
     }
 }

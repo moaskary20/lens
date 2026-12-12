@@ -12,6 +12,26 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
 
+  Future<({List<int> bytes, String filename})> getFile(String path) async {
+    final email = SessionStore.instance.email?.trim();
+    final response = await _client
+        .get(
+          Uri.parse('$_baseUrl$path'),
+          headers: {
+            'Accept': '*/*',
+            if (email != null && email.isNotEmpty) 'X-Lens-Client': email,
+          },
+        )
+        .timeout(const Duration(minutes: 10));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException(_errorMessage(response, path));
+    }
+    return (
+      bytes: response.bodyBytes,
+      filename: _filenameFrom(response.headers['content-disposition'], path),
+    );
+  }
+
   Future<Map<String, dynamic>> getJson(String path) async {
     final response = await _client
         .get(Uri.parse('$_baseUrl$path'), headers: _headers)
@@ -114,26 +134,53 @@ class ApiClient {
     };
   }
 
+  String _errorMessage(http.Response response, String path) {
+    var message = 'Request failed (${response.statusCode}) for $path';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        final errors = decoded['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          final first = errors.values.first;
+          if (first is List && first.isNotEmpty) {
+            return first.first.toString();
+          }
+          if (first != null) {
+            return first.toString();
+          }
+        } else if (decoded['message'] != null) {
+          return decoded['message'].toString();
+        }
+      }
+    } catch (_) {}
+    return message;
+  }
+
+  String _filenameFrom(String? disposition, String path) {
+    if (disposition != null && disposition.isNotEmpty) {
+      final starred = RegExp(
+        r"filename\*=(?:UTF-8''|utf-8'')([^;]+)",
+        caseSensitive: false,
+      ).firstMatch(disposition);
+      if (starred != null) {
+        return Uri.decodeFull(starred.group(1)!.trim());
+      }
+      final named = RegExp(
+        r'filename="?([^";]+)"?',
+        caseSensitive: false,
+      ).firstMatch(disposition);
+      if (named != null) {
+        return named.group(1)!.trim();
+      }
+    }
+    final parts = path.split('/').where((part) => part.isNotEmpty);
+    final tail = parts.isEmpty ? 'download' : parts.last;
+    return (tail == 'download' || tail == 'download-all') ? 'download' : tail;
+  }
+
   Map<String, dynamic> _decode(http.Response response, String path) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      var message = 'Request failed (${response.statusCode}) for $path';
-      try {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map) {
-          final errors = decoded['errors'];
-          if (errors is Map && errors.isNotEmpty) {
-            final first = errors.values.first;
-            if (first is List && first.isNotEmpty) {
-              message = first.first.toString();
-            } else if (first != null) {
-              message = first.toString();
-            }
-          } else if (decoded['message'] != null) {
-            message = decoded['message'].toString();
-          }
-        }
-      } catch (_) {}
-      throw ApiException(message);
+      throw ApiException(_errorMessage(response, path));
     }
 
     if (response.body.isEmpty) {

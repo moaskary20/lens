@@ -470,6 +470,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep Reviewing'));
     await tester.pumpAndSettle();
+    expect(find.text('Download all files'), findsNothing);
+    expect(find.text('Download this file'), findsNothing);
     await tester.tap(find.text('Refuse'));
     await tester.pumpAndSettle();
     expect(
@@ -486,6 +488,15 @@ void main() {
     expect(find.text('Send Revision Request'), findsOneWidget);
     await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Approve Delivery'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Approve & Release Funds'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Approve & Release Funds'));
+    await tester.pumpAndSettle();
+    expect(find.text('Download all files'), findsOneWidget);
+    expect(find.text('Download this file'), findsOneWidget);
+    expect(find.text('Approve Delivery'), findsNothing);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Booking actions').first);

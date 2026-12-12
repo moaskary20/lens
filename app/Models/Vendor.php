@@ -72,10 +72,7 @@ class Vendor extends Model
         });
 
         static::deleted(function (Vendor $vendor): void {
-            // Delete associated user when vendor is deleted
-            if ($vendor->user) {
-                $vendor->user->delete();
-            }
+            \App\Support\AccountPurge::afterVendorDelete($vendor);
         });
 
         static::updated(function (Vendor $vendor): void {
