@@ -20,6 +20,7 @@ use App\Support\ClientPayment;
 use App\Support\ClientPreferences;
 use App\Support\Egypt;
 use App\Support\Feature;
+use App\Support\Gender;
 use App\Support\Finance;
 use App\Support\Roles;
 use App\Support\VendorAppProfile;
@@ -266,6 +267,7 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')->ignore($user->id)],
+            'gender' => Gender::rule(required: false),
             'locale' => ['required', Rule::in(['en', 'ar'])],
             'city_id' => ['required', 'integer', 'exists:cities,id'],
             'password' => AppPassword::rule(required: false),
@@ -280,6 +282,8 @@ class AccountController extends Controller
             'whatsapp.regex' => Egypt::mobileMessage(),
             'wallet_phone.regex' => Egypt::mobileMessage(),
             'city_id.required' => 'Choose your governorate.',
+            'gender.required' => 'Choose man or woman.',
+            'gender.in' => 'Choose man or woman.',
             'date_of_birth.required' => 'Enter your date of birth.',
         ]));
 
@@ -301,6 +305,7 @@ class AccountController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'],
+            'gender' => $data['gender'] ?? $user->gender,
             'locale' => $data['locale'] ?? $user->locale,
             'city_id' => $data['city_id'],
         ];
@@ -518,6 +523,7 @@ class AccountController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
+            'gender' => $user->gender,
             'role' => $user->isVendor() ? 'vendor' : 'client',
             'role_label' => $user->isVendor() ? 'Vendor' : 'Client',
             'avatar' => $user->avatarUrl(),

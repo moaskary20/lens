@@ -44,6 +44,7 @@ class AppAuthTest extends TestCase
             'email_token' => $token,
             'password' => 'Password1!',
             'role' => 'vendor',
+            'gender' => 'male',
             'phone' => '01112345678',
             'city_id' => $cairo->id,
             'vendor_type' => 'videographer',
@@ -73,6 +74,34 @@ class AppAuthTest extends TestCase
             'national_id_image' => UploadedFile::fake()->image('nid.jpg'),
             'cover_image' => UploadedFile::fake()->image('cover.jpg'),
         ], $overrides);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    protected function clientRegisterPayload(array $overrides = []): array
+    {
+        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
+        $email = $overrides['email'] ?? 'nour@lens.app';
+        $issueToken = ! array_key_exists('email_token', $overrides);
+
+        $payload = array_merge([
+            'name' => 'Nour Adel',
+            'email' => $email,
+            'password' => 'Password1!',
+            'role' => 'client',
+            'gender' => 'female',
+            'phone' => '01012345678',
+            'city_id' => $cairo->id,
+            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
+        ], $overrides);
+
+        if ($issueToken) {
+            $payload['email_token'] = $this->issueRegisterEmailToken((string) $payload['email']);
+        }
+
+        return $payload;
     }
 
     protected function issueRegisterEmailToken(string $email): string
@@ -165,18 +194,20 @@ class AppAuthTest extends TestCase
     public function test_guest_can_register_as_client_or_vendor(): void
     {
         Storage::fake('public');
-        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
 
-        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+        $this->post('/api/app/auth/register', $this->clientRegisterPayload([
             'name' => 'Nour Adel',
             'email' => 'nour@lens.app',
-            'password' => 'Password1!',
-            'role' => 'client',
             'phone' => '01012345678',
-            'city_id' => $cairo->id,
-        ]))->assertCreated()->assertJsonPath('role', 'client');
+        ]))->assertCreated()
+            ->assertJsonPath('role', 'client')
+            ->assertJsonPath('gender', 'female');
 
-        $this->assertDatabaseHas('users', ['email' => 'nour@lens.app', 'role' => 'client']);
+        $user = User::query()->where('email', 'nour@lens.app')->firstOrFail();
+        $this->assertSame('client', $user->role);
+        $this->assertSame('female', $user->gender);
+        $this->assertNotEmpty($user->avatar);
+        Storage::disk('public')->assertExists($user->avatar);
 
         $vendorPayload = $this->vendorRegisterPayload();
         unset($vendorPayload['latitude'], $vendorPayload['longitude']);
@@ -205,11 +236,9 @@ class AppAuthTest extends TestCase
         Storage::fake('public');
         $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
 
-        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+        $this->post('/api/app/auth/register', $this->clientRegisterPayload([
             'name' => 'Mona Client',
             'email' => 'mona.client@lens.app',
-            'password' => 'Password1!',
-            'role' => 'client',
             'phone' => '01599998877',
             'locale' => 'ar',
             'city_id' => $cairo->id,
@@ -339,6 +368,7 @@ class AppAuthTest extends TestCase
             'email' => 'bad.phone@lens.app',
             'password' => 'Password1!',
             'role' => 'client',
+            'gender' => 'female',
             'phone' => '01912345678',
             'city_id' => $cairo->id,
         ]))->assertStatus(422)->assertJsonValidationErrors('phone');
@@ -358,13 +388,10 @@ class AppAuthTest extends TestCase
     {
         $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
 
-        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+        $this->post('/api/app/auth/register', $this->clientRegisterPayload([
             'name' => 'First Phone',
             'email' => 'first.phone@lens.app',
-            'password' => 'Password1!',
-            'role' => 'client',
             'phone' => '01077776655',
-            'city_id' => $cairo->id,
         ]))->assertCreated();
 
         $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
@@ -372,6 +399,7 @@ class AppAuthTest extends TestCase
             'email' => 'second.phone@lens.app',
             'password' => 'Password1!',
             'role' => 'client',
+            'gender' => 'female',
             'phone' => '01077776655',
             'city_id' => $cairo->id,
         ]))->assertStatus(422)
@@ -431,6 +459,37 @@ class AppAuthTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists('register-tmp/'.$token.'/meta.json'));
     }
 
+    public function test_register_requires_a_client_personal_photo(): void
+    {
+        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
+
+        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+            'name' => 'No Photo',
+            'email' => 'nophoto@lens.app',
+            'password' => 'Password1!',
+            'role' => 'client',
+            'gender' => 'female',
+            'phone' => '01033334444',
+            'city_id' => $cairo->id,
+        ]))->assertStatus(422)
+            ->assertJsonValidationErrors('avatar')
+            ->assertJsonPath('errors.avatar.0', 'Add a personal photo.');
+    }
+
+    public function test_register_requires_gender(): void
+    {
+        $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
+
+        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+            'name' => 'No Gender',
+            'email' => 'nogender@lens.app',
+            'password' => 'Password1!',
+            'role' => 'client',
+            'phone' => '01044445555',
+            'city_id' => $cairo->id,
+        ]))->assertStatus(422)->assertJsonValidationErrors('gender');
+    }
+
     public function test_register_requires_a_verified_email_otp(): void
     {
         Notification::fake();
@@ -446,6 +505,7 @@ class AppAuthTest extends TestCase
             'email' => 'otp.client@lens.app',
             'password' => 'Password1!',
             'role' => 'client',
+            'gender' => 'female',
             'phone' => '01022223333',
             'city_id' => $cairo->id,
         ])->assertStatus(422)->assertJsonValidationErrors('email_token');
@@ -460,19 +520,22 @@ class AppAuthTest extends TestCase
         $this->postJson('/api/app/auth/register-email', [
             'email' => 'vendor@lens.app',
             'role' => 'client',
+            'gender' => 'female',
         ])->assertStatus(422)
             ->assertJsonValidationErrors('email')
             ->assertJsonPath('errors.email.0', 'This email is already registered as a vendor.');
 
         $cairo = City::query()->where('name_en', 'Cairo')->firstOrFail();
-        $this->postJson('/api/app/auth/register', [
+        $this->withHeaders(['Accept' => 'application/json'])->post('/api/app/auth/register', [
             'name' => 'Dup Client',
             'email' => 'vendor@lens.app',
             'email_token' => 'x',
             'password' => 'Password1!',
             'role' => 'client',
+            'gender' => 'female',
             'phone' => '01099998877',
             'city_id' => $cairo->id,
+            'avatar' => UploadedFile::fake()->image('avatar.jpg'),
         ])->assertStatus(422)
             ->assertJsonValidationErrors('email')
             ->assertJsonPath('errors.email.0', 'This email is already registered as a vendor.');
@@ -500,11 +563,9 @@ class AppAuthTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => $email]);
         $this->assertDatabaseMissing('register_email_otps', ['email' => $email]);
 
-        $this->postJson('/api/app/auth/register', $this->withVerifiedEmail([
+        $this->post('/api/app/auth/register', $this->clientRegisterPayload([
             'name' => 'Sarah Again',
             'email' => $email,
-            'password' => 'Password1!',
-            'role' => 'client',
             'phone' => $phone,
             'city_id' => $cairo->id,
         ]))->assertCreated()->assertJsonPath('role', 'client');

@@ -16,6 +16,7 @@ use App\Support\AppPassword;
 use App\Support\EmailIdentity;
 use App\Support\Egypt;
 use App\Support\Feature;
+use App\Support\Gender;
 use App\Support\LensNotifier;
 use App\Support\Roles;
 use App\Support\RegisterEmailOtp;
@@ -532,12 +533,15 @@ class AuthController extends Controller
             'password' => AppPassword::rule(),
             'role' => ['required', Rule::in(['client', 'vendor'])],
             'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')],
+            'gender' => Gender::rule(),
             'locale' => ['nullable', Rule::in(['en', 'ar'])],
             'city_id' => ['required', 'integer', 'exists:cities,id'],
         ];
         if ($isVendor) {
             $rules = array_merge($rules, VendorAppProfile::rules(true));
             $rules['wallet_phone'] = ['nullable', 'required_if:payout_method,wallet', Egypt::mobileRule()];
+        } else {
+            $rules['avatar'] = ['required', 'image', 'max:8192'];
         }
 
         $data = $request->validate($rules, array_merge(AppPassword::messages(), [
@@ -550,9 +554,13 @@ class AuthController extends Controller
             'wallet_phone.regex' => Egypt::mobileMessage(),
             'wallet_phone.required_if' => Egypt::mobileMessage(),
             'city_id.required' => 'Choose your governorate.',
+            'gender.required' => 'Choose man or woman.',
+            'gender.in' => 'Choose man or woman.',
             'email_token.required' => 'Verify your email before creating the account.',
             'date_of_birth.required' => 'Enter your date of birth.',
             'profile_photo.required' => 'Add a personal photo.',
+            'avatar.required' => 'Add a personal photo.',
+            'avatar.image' => 'Add a personal photo.',
         ]));
 
         if ($isVendor) {
@@ -567,6 +575,7 @@ class AuthController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
+            'gender' => $data['gender'],
             'password' => $data['password'],
             'role' => $data['role'],
             'city_id' => $data['city_id'] ?? null,
@@ -574,6 +583,12 @@ class AuthController extends Controller
             'locale' => $data['locale'] ?? 'en',
             'email_verified_at' => now(),
         ]);
+
+        if ($request->hasFile('avatar')) {
+            $user->forceFill([
+                'avatar' => $request->file('avatar')->store('avatars', 'public'),
+            ])->save();
+        }
 
         if ($data['role'] === 'vendor') {
             $type = VendorType::query()->where('slug', $data['vendor_type'] ?? 'photographer')->first()
@@ -739,6 +754,7 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
+            'gender' => $user->gender,
             'role' => $role,
             'avatar' => $user->avatarUrl(),
             'locale' => $user->locale ?: 'en',

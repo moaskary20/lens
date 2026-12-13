@@ -13,6 +13,7 @@ import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 import 'package:lens/core/vendor_photos.dart';
 
 class VendorChatPage extends StatefulWidget {
@@ -60,15 +61,12 @@ class _VendorChatPageState extends State<VendorChatPage> {
   String? _remoteWhere;
   String? _remoteStatus;
   bool _busy = false;
+  bool _opening = true;
+  double? _uploadProgress;
   String? _playingKey;
   List<_ChatItem> _items = [];
 
   VendorCard get vendor => widget.vendor;
-
-  String get _firstName {
-    final parts = vendor.displayName.trim().split(RegExp(r'\s+'));
-    return parts.isEmpty ? vendor.displayName : parts.first;
-  }
 
   String get _sessionType {
     final type = switch (vendor.vendorType) {
@@ -124,8 +122,6 @@ class _VendorChatPageState extends State<VendorChatPage> {
 
   bool get _live => LensConfig.useNetwork && !SessionStore.instance.isGuest;
 
-  List<String> get _shots => VendorPhotos.shots(vendor.vendorType, vendor.id);
-
   String get _phone {
     final phone = widget.phone?.trim();
     return phone?.isNotEmpty == true
@@ -151,52 +147,13 @@ class _VendorChatPageState extends State<VendorChatPage> {
     super.dispose();
   }
 
-  void _seedLocal() {
-    final photos = _shots.take(3).toList();
-    _items = [
-      _ChatItem.day(LensLocalizations.text('Today')),
-      _ChatItem.text(
-        mine: false,
-        text: LensLocalizations.text(
-          "Hi! I'm looking forward to the session this Saturday. Do you have any specific shots in mind?",
-        ),
-        time: '10:12 AM',
-      ),
-      _ChatItem.text(
-        mine: true,
-        text: LensLocalizations.text(
-          "Hi $_firstName! Yes, I've attached a few reference images. I'd like a mix of close-ups and some lifestyle shots similar to these.",
-        ),
-        time: '10:15 AM',
-      ),
-      _ChatItem.images(mine: true, urls: photos, extra: 2, time: '10:15 AM'),
-      _ChatItem.text(
-        mine: false,
-        text: LensLocalizations.text(
-          "Perfect! These references look great. I'll prepare a shot list and share it with you before the session.",
-        ),
-        time: '10:18 AM',
-      ),
-      _ChatItem.file(
-        mine: false,
-        name: 'Shot List – $_sessionTitle.pdf',
-        size: '2.4 MB',
-        time: '10:18 AM',
-      ),
-      const _ChatItem.audio(mine: true, duration: '0:28', time: '10:21 AM'),
-      _ChatItem.text(
-        mine: false,
-        text: LensLocalizations.text('Got it! See you on Saturday.'),
-        time: '10:22 AM',
-      ),
-    ];
-  }
-
   Future<void> _connect() async {
     if (!_live) {
-      _seedLocal();
+      _items = [];
+      _opening = false;
       return;
     }
+    setState(() => _opening = true);
     try {
       final payload = await _api.postJson('/app/conversations', {
         if (widget.clientId != null) 'client_id': widget.clientId,
@@ -207,17 +164,18 @@ class _VendorChatPageState extends State<VendorChatPage> {
         return;
       }
       _applyPayload(payload);
-      if (_items.isEmpty) {
-        _seedLocal();
-      }
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 6), (_) => _refresh());
     } catch (_) {
       if (!mounted) {
         return;
       }
-      _seedLocal();
+      setState(() => _items = []);
       _toast('Could not open this booking chat. Please try again.');
+    } finally {
+      if (mounted) {
+        setState(() => _opening = false);
+      }
     }
   }
 
@@ -249,9 +207,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
       _remoteWhen = session['when']?.toString();
       _remoteWhere = session['where']?.toString();
       _remoteStatus = session['status']?.toString();
-      if (messages.isNotEmpty) {
-        _items = _withDays(messages);
-      }
+      _items = messages.isEmpty ? const [] : _withDays(messages);
     });
   }
 
@@ -311,7 +267,10 @@ class _VendorChatPageState extends State<VendorChatPage> {
     if (_conversationId == null) {
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _uploadProgress = files.isEmpty ? null : 0;
+    });
     try {
       final payload = files.isEmpty
           ? await _api
@@ -329,6 +288,11 @@ class _VendorChatPageState extends State<VendorChatPage> {
               '/app/conversations/$_conversationId/messages',
               {'type': type, 'body': ?body, 'duration': ?duration},
               files: files,
+              onProgress: throttleUploadProgress((value) {
+                if (mounted) {
+                  setState(() => _uploadProgress = value);
+                }
+              }),
             );
       if (mounted) {
         _applyPayload(payload);
@@ -339,7 +303,10 @@ class _VendorChatPageState extends State<VendorChatPage> {
       }
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _uploadProgress = null;
+        });
       }
     }
   }
@@ -594,18 +561,60 @@ class _VendorChatPageState extends State<VendorChatPage> {
           children: [
             _header(),
             _sessionCard(),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-                itemCount: _items.length,
-                itemBuilder: (context, index) => _bubble(_items[index]),
-              ),
-            ),
+            Expanded(child: _thread()),
             _quickActions(),
             _composer(),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _thread() {
+    if (_opening) {
+      return const Center(
+        child: CircularProgressIndicator(color: LensColors.primary),
+      );
+    }
+    if (_items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.chat_bubble_outline_rounded,
+                color: Color(0xFF8E8B84),
+                size: 36,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                LensLocalizations.text('No messages yet.'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                LensLocalizations.text(
+                  'Send a message to start this conversation.',
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF8E8B84), height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+      itemCount: _items.length,
+      itemBuilder: (context, index) => _bubble(_items[index]),
     );
   }
 
@@ -1105,7 +1114,11 @@ class _VendorChatPageState extends State<VendorChatPage> {
   Widget _composer() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: Row(
+      child: Column(
+        children: [
+          if (_uploadProgress != null)
+            UploadProgressMeter(progress: _uploadProgress!),
+          Row(
         children: [
           _round(Icons.add, _attachMenu),
           const SizedBox(width: 8),
@@ -1182,6 +1195,8 @@ class _VendorChatPageState extends State<VendorChatPage> {
             ),
           ),
         ],
+          ),
+        ],
       ),
     );
   }
@@ -1202,11 +1217,37 @@ class _VendorChatPageState extends State<VendorChatPage> {
     );
   }
 
+  bool get _clientWithoutPhoto {
+    final photo = vendor.profilePhotoUrl?.trim() ?? '';
+    return widget.clientId != null && photo.isEmpty;
+  }
+
   Widget _avatar(double size) {
+    if (_clientWithoutPhoto) {
+      return _blackPersonIcon(size);
+    }
     final photo =
         vendor.profilePhotoUrl ??
         VendorPhotos.portrait(vendor.vendorType, vendor.id);
     return _photo(photo, size, radius: size / 2);
+  }
+
+  Widget _blackPersonIcon(double size) {
+    return Container(
+      key: const Key('client-default-avatar'),
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        color: Color(0xFFE8E4DC),
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.person_rounded,
+        color: Colors.black,
+        size: size * 0.72,
+      ),
+    );
   }
 
   Widget _photo(String url, double size, {double radius = 10}) {
@@ -1237,6 +1278,14 @@ class _VendorChatPageState extends State<VendorChatPage> {
   }
 
   Widget _fallback() {
+    if (widget.clientId != null) {
+      return const ColoredBox(
+        color: Color(0xFFE8E4DC),
+        child: Center(
+          child: Icon(Icons.person_rounded, color: Colors.black),
+        ),
+      );
+    }
     return Center(
       child: Text(
         vendor.initials,

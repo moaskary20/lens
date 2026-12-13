@@ -1192,7 +1192,7 @@ class VendorAppProfile
                 if ($kind === 'audio') {
                     $groups[$key]['audio_count']++;
                 }
-                if ($item->is_cover && $url) {
+                if ($item->is_cover && $url && $kind === 'image') {
                     $groups[$key]['cover_url'] = $url;
                     $groups[$key]['cover_id'] = $item->id;
                 }
@@ -1204,8 +1204,7 @@ class VendorAppProfile
 
         foreach ($groups as &$group) {
             if (! $group['cover_url']) {
-                $cover = collect($group['files'])->firstWhere('kind', 'image')
-                    ?? collect($group['files'])->firstWhere('kind', 'video');
+                $cover = collect($group['files'])->firstWhere('kind', 'image');
                 if ($cover) {
                     $group['cover_url'] = $cover['url'] ?? null;
                     $group['cover_id'] = $cover['id'] ?? null;
@@ -1250,8 +1249,17 @@ class VendorAppProfile
 
             $cover = self::normalizeUploadPath($group['cover'] ?? null);
             $images = self::normalizeUploadList($group['images'] ?? []);
-            $videos = self::normalizeUploadList($group['videos'] ?? []);
+            $videos = array_values(array_unique(array_merge(
+                self::normalizeUploadList($group['saved_videos'] ?? []),
+                self::normalizeUploadList($group['videos'] ?? []),
+            )));
             $audios = self::normalizeUploadList($group['audios'] ?? []);
+            if ($cover && \App\Models\Deliverable::kindFromPath($cover) !== 'image') {
+                if (\App\Models\Deliverable::kindFromPath($cover) === 'video') {
+                    array_unshift($videos, $cover);
+                }
+                $cover = null;
+            }
             $order = 0;
 
             if ($cover) {
@@ -1289,7 +1297,7 @@ class VendorAppProfile
                 $keep[] = self::upsertPortfolioMedia($vendor, $meta, [
                     'type' => 'video',
                     'path' => $path,
-                    'is_cover' => $cover === null && $images === [] && $order === 0,
+                    'is_cover' => false,
                     'sort_order' => ($index * 100) + $order++,
                 ])->id;
             }
@@ -1324,7 +1332,7 @@ class VendorAppProfile
         return array_map(function (array $project): array {
             $files = collect($project['files'] ?? []);
             $cover = $files->first(
-                fn (array $file): bool => ($file['is_cover'] ?? false) && ($file['kind'] ?? '') !== 'audio'
+                fn (array $file): bool => ($file['is_cover'] ?? false) && ($file['kind'] ?? '') === 'image'
             ) ?? $files->firstWhere('kind', 'image');
 
             return [
@@ -1334,14 +1342,26 @@ class VendorAppProfile
                 'description' => $project['description'],
                 'external_url' => $project['external_url'],
                 'is_featured' => $project['is_featured'],
-                'cover' => $cover['path'] ?? null,
+                'cover' => is_array($cover) ? ($cover['path'] ?? null) : null,
+                'cover_url' => is_array($cover)
+                    ? ($cover['url'] ?? self::publicUrl(is_string($cover['path'] ?? null) ? $cover['path'] : null))
+                    : null,
                 'images' => $files->where('kind', 'image')
                     ->when($cover, fn ($collection) => $collection->reject(fn ($file) => ($file['path'] ?? null) === ($cover['path'] ?? null)))
                     ->pluck('path')
                     ->filter()
                     ->values()
                     ->all(),
-                'videos' => $files->where('kind', 'video')->pluck('path')->filter()->values()->all(),
+                'saved_videos' => $files->where('kind', 'video')->pluck('path')->filter()->values()->all(),
+                'saved_video_options' => $files->where('kind', 'video')
+                    ->filter(fn (array $file): bool => filled($file['path'] ?? null))
+                    ->mapWithKeys(function (array $file): array {
+                        $path = (string) $file['path'];
+
+                        return [$path => (string) ($file['name'] ?? basename($path))];
+                    })
+                    ->all(),
+                'videos' => [],
                 'audios' => $files->where('kind', 'audio')->pluck('path')->filter()->values()->all(),
             ];
         }, self::presentProjects($vendor));

@@ -40,7 +40,7 @@
                 </div>
             </header>
 
-            <form method="post" action="{{ route('site.register.submit') }}" class="acc-sub-form">
+            <form method="post" action="{{ route('site.register.submit') }}" class="acc-sub-form" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="role" value="client">
 
@@ -65,6 +65,18 @@
                             Password
                         </span>
                         <input type="password" name="password" required autocomplete="new-password">
+                    </label>
+                    <label>
+                        <span class="acc-sub-label">Personal photo</span>
+                        <input type="file" name="avatar" accept="image/*" required>
+                    </label>
+                    <label>
+                        <span class="acc-sub-label">Gender</span>
+                        <select name="gender" required>
+                            <option value="">Choose…</option>
+                            <option value="male" @selected(old('gender') === 'male')>Man</option>
+                            <option value="female" @selected(old('gender') === 'female')>Woman</option>
+                        </select>
                     </label>
                     <label>
                         <span class="acc-sub-label">

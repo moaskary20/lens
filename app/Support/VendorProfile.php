@@ -31,6 +31,34 @@ use Illuminate\Support\Str;
 
 class VendorProfile
 {
+    public static function firstMediaPath(mixed $state): ?string
+    {
+        if (is_string($state)) {
+            $path = trim($state);
+
+            return $path !== '' ? $path : null;
+        }
+        if (is_array($state)) {
+            foreach (['path', 'url', 0] as $key) {
+                if (! array_key_exists($key, $state)) {
+                    continue;
+                }
+                $nested = self::firstMediaPath($state[$key]);
+                if ($nested) {
+                    return $nested;
+                }
+            }
+            foreach ($state as $value) {
+                $nested = self::firstMediaPath($value);
+                if ($nested) {
+                    return $nested;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /**
      * App / API vendor media lives on the public disk. Keep http(s) seed URLs previewable in Filament too.
      */
@@ -65,24 +93,36 @@ class VendorProfile
             ->getDownloadableFileUrlUsing(fn (string $file): ?string => $resolveUrl($file))
             ->getUploadedFileUsing(function (BaseFileUpload $component, string $file, string|array|null $storedFileNames) use ($resolveUrl): ?array {
                 $url = $resolveUrl($file);
-                if (! $url) {
-                    return null;
-                }
-
-                $pathName = parse_url($url, PHP_URL_PATH) ?: $file;
+                $pathName = parse_url((string) ($url ?: $file), PHP_URL_PATH) ?: $file;
                 $relative = ltrim(str_replace('\\', '/', $file), '/');
                 if (str_starts_with($relative, 'storage/')) {
                     $relative = substr($relative, strlen('storage/'));
                 }
+                $extension = strtolower(pathinfo($relative !== '' ? $relative : (string) $pathName, PATHINFO_EXTENSION));
+                $isHeavy = in_array($extension, ['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'], true);
+                $name = (is_array($storedFileNames) ? ($storedFileNames[$file] ?? null) : $storedFileNames)
+                    ?? basename((string) $pathName)
+                    ?: 'file';
+
+                if ($isHeavy) {
+                    return [
+                        'name' => $name,
+                        'size' => 0,
+                        'type' => 'application/octet-stream',
+                        'url' => $url,
+                    ];
+                }
+                if (! $url) {
+                    return null;
+                }
+
                 $disk = Storage::disk($component->getDiskName());
                 $existsLocally = $relative !== '' && $disk->exists($relative);
 
                 return [
-                    'name' => (is_array($storedFileNames) ? ($storedFileNames[$file] ?? null) : $storedFileNames)
-                        ?? basename((string) $pathName)
-                        ?: 'image.jpg',
+                    'name' => $name,
                     'size' => $existsLocally ? $disk->size($relative) : 0,
-                    'type' => $existsLocally ? $disk->mimeType($relative) : 'image/jpeg',
+                    'type' => $existsLocally ? ($disk->mimeType($relative) ?: 'image/jpeg') : 'image/jpeg',
                     'url' => $url,
                 ];
             });
@@ -862,12 +902,16 @@ class VendorProfile
             ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
             ->itemLabel(function (array $state): HtmlString {
                 $title = trim((string) ($state['title'] ?? '')) ?: 'New project';
-                $cover = $state['cover'] ?? collect($state['images'] ?? [])->first();
-                $coverUrl = is_string($cover) ? VendorAppProfile::publicUrl($cover) : null;
+                $coverUrl = is_string($state['cover_url'] ?? null) ? trim((string) $state['cover_url']) : '';
+                if ($coverUrl === '') {
+                    $cover = self::firstMediaPath($state['cover'] ?? null)
+                        ?? self::firstMediaPath($state['images'] ?? null);
+                    $coverUrl = $cover ? (string) VendorAppProfile::publicUrl($cover) : '';
+                }
 
-                $thumbnail = $coverUrl
-                    ? '<img src="'.e($coverUrl).'" alt="" style="width:112px;height:84px;object-fit:cover;border-radius:10px">'
-                    : '<span aria-hidden="true" style="display:block;width:112px;height:84px;border-radius:10px;background:#2a2d34"></span>';
+                $thumbnail = $coverUrl !== ''
+                    ? '<img src="'.e($coverUrl).'" alt="" width="112" height="84" style="width:112px;height:84px;object-fit:cover;border-radius:10px;background:#1a1c20;flex-shrink:0;display:block">'
+                    : '<span aria-hidden="true" style="display:block;width:112px;height:84px;border-radius:10px;background:#2a2d34;flex-shrink:0"></span>';
 
                 return new HtmlString(
                     '<span style="display:inline-flex;align-items:center;gap:12px">'.$thumbnail.'<span>'.e($title).'</span></span>',
@@ -885,14 +929,17 @@ class VendorProfile
                     ->searchable()
                     ->native(false)
                     ->visible(self::visibleFor('studio')),
-                TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
+                Hidden::make('completed_on'),
+                Hidden::make('cover_url'),
                 self::publicMediaUpload('cover')
                     ->label('Photo cover')
                     ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic'])
                     ->live()
                     ->directory('portfolios')
                     ->imageEditor()
-                    ->helperText('Shown as the project cover on the vendor profile portfolio grid.'),
+                    ->imagePreviewHeight('160')
+                    ->helperText('Image only (JPG, PNG, or WebP). This is the thumbnail shown on the project list and the vendor profile.'),
                 self::publicMediaUpload('images')
                     ->label('Project photos')
                     ->image()
@@ -904,13 +951,25 @@ class VendorProfile
                     ->imagePreviewHeight('140')
                     ->maxSize($maxKb)
                     ->helperText(fn ($record = null): string => 'Add multiple photos inside this project. Quota up to '.$quotaMb($record).' MB.'),
-                self::publicMediaUpload('videos')
+                Hidden::make('saved_video_options'),
+                CheckboxList::make('saved_videos')
                     ->label('Project videos')
+                    ->options(function (Get $get): array {
+                        $options = $get('saved_video_options');
+
+                        return is_array($options) ? $options : [];
+                    })
+                    ->columns(1)
+                    ->helperText('Listed by filename so admin does not load the clip. Uncheck a video to remove it.'),
+                self::publicMediaUpload('videos')
+                    ->label('Add project videos')
                     ->directory('portfolios')
                     ->multiple()
                     ->reorderable()
+                    ->previewable(false)
                     ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm'])
-                    ->maxSize($maxKb),
+                    ->maxSize($maxKb)
+                    ->helperText('New clips only. Saved videos appear in the list above instantly.'),
                 self::publicMediaUpload('audios')
                     ->label('Project voice samples')
                     ->directory('portfolios')

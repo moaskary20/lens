@@ -125,18 +125,25 @@ class VendorPortfolioProjectsTest extends TestCase
 
         $project = VendorAppProfile::presentProjectsForAdmin($vendor->fresh())[0];
         $this->assertSame($coverPath, $project['cover']);
+        $this->assertSame(asset('storage/'.$coverPath), $project['cover_url']);
         $this->assertContains($photoPath, $project['images']);
         $this->assertContains($audioPath, $project['audios']);
+        $this->assertNotEmpty($project['saved_videos']);
+        $this->assertSame([], $project['videos']);
+        $this->assertNotEmpty($project['saved_video_options']);
+        $this->assertContains(strtolower((string) pathinfo((string) $project['cover'], PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif']);
 
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $this->actingAs($admin)
             ->get('/admin/vendors/'.$vendor->id.'/edit')
             ->assertOk()
             ->assertSee('Cover image')
+            ->assertSee('Photo cover')
             ->assertSee('Project photos')
             ->assertSee('Brand lookbook')
             ->assertSee('Project videos')
             ->assertSee('Project voice samples')
+            ->assertDontSee('Completed on')
             ->assertSee('src="'.asset('storage/'.$coverPath).'"', false);
     }
 }

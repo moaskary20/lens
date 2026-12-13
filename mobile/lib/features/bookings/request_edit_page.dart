@@ -11,6 +11,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 
 class RequestEditPage extends StatefulWidget {
   const RequestEditPage({
@@ -55,6 +56,7 @@ class _RequestEditPageState extends State<RequestEditPage> {
   final _selected = <String>{};
   final _refs = <XFile>[];
   bool _sending = false;
+  double _uploadProgress = 0;
 
   bool get _live => LensConfig.useNetwork && SessionStore.instance.isClient;
   bool get _canSend =>
@@ -528,6 +530,8 @@ class _RequestEditPageState extends State<RequestEditPage> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
       child: Column(
         children: [
+          if (_sending && _refs.isNotEmpty)
+            UploadProgressMeter(progress: _uploadProgress),
           SizedBox(
             width: double.infinity,
             height: 54,
@@ -542,14 +546,22 @@ class _RequestEditPageState extends State<RequestEditPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 18),
               ),
               child: _sending
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
+                  ? (_refs.isNotEmpty
+                        ? Text(
+                            uploadPercentLabel(_uploadProgress),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          )
+                        : const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ))
                   : Row(
                       children: [
                         Expanded(
@@ -651,7 +663,10 @@ class _RequestEditPageState extends State<RequestEditPage> {
       return;
     }
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _uploadProgress = 0;
+    });
     var message = LensLocalizations.text(
       'Edit requested. The creator will upload a new version.',
     );
@@ -674,6 +689,11 @@ class _RequestEditPageState extends State<RequestEditPage> {
                 '/app/bookings/${widget.bookingId}/request-edit',
                 body,
                 files: files,
+                onProgress: throttleUploadProgress((value) {
+                  if (mounted) {
+                    setState(() => _uploadProgress = value);
+                  }
+                }),
               );
         message = LensLocalizations.text(
           payload['message']?.toString() ?? message,

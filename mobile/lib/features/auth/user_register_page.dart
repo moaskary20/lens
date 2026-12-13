@@ -1,8 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:lens/core/app_password.dart';
+import 'package:lens/core/config.dart';
 import 'package:lens/core/egypt_phone.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
+import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
 
@@ -30,8 +37,11 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   String? _emailToken;
   String? _error;
   String? _cityId;
+  String? _gender;
   String _locale = 'en';
   String _verifiedEmail = '';
+  XFile? _avatar;
+  double _submitProgress = 0;
 
   @override
   void initState() {
@@ -82,6 +92,10 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
         setState(() => _error = 'Verify your email before continuing.');
         return;
       }
+      if (_gender != 'male' && _gender != 'female') {
+        setState(() => _error = 'Choose man or woman.');
+        return;
+      }
       setState(() => _step = 1);
       return;
     }
@@ -97,8 +111,25 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
       setState(() => _error = 'Choose a language.');
       return;
     }
-    setState(() => _busy = true);
+    if (_avatar == null) {
+      setState(() => _error = 'Add a personal photo.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _submitProgress = 0;
+    });
     try {
+      final files = <http.MultipartFile>[];
+      if (LensConfig.useNetwork) {
+        files.add(
+          await http.MultipartFile.fromPath(
+            'avatar',
+            _avatar!.path,
+            filename: _avatar!.name,
+          ),
+        );
+      }
       await SessionStore.instance.register(
         name: _name.text,
         email: _email.text,
@@ -106,11 +137,20 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
         role: 'client',
         extra: {
           'phone': EgyptPhone.digits(_phone.text),
+          'gender': _gender,
           'locale': _locale,
           'email_token': _emailToken,
           if (_cityId != null && int.tryParse(_cityId!) != null)
             'city_id': int.parse(_cityId!),
         },
+        files: files,
+        onProgress: files.isEmpty
+            ? null
+            : throttleUploadProgress((value) {
+                if (mounted) {
+                  setState(() => _submitProgress = value);
+                }
+              }),
       );
       if (widget.onSuccess != null) {
         widget.onSuccess!();
@@ -131,16 +171,43 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
     }
   }
 
+  Future<void> _pickAvatar() async {
+    if (!LensConfig.useNetwork) {
+      setState(() => _avatar = XFile('avatar.jpg'));
+      return;
+    }
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 75,
+        maxWidth: 1600,
+      );
+      if (picked == null || !mounted) {
+        return;
+      }
+      setState(() => _avatar = picked);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = LensLocalizations.text(
+            'Could not open the photo library.',
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return RegisterScaffold(
       title: _step == 0 ? 'Create your account' : 'Your profile',
       subtitle: _step == 0
           ? 'The same client fields used in the Lens admin panel.'
-          : 'Phone, governorate, and language appear on your user record.',
+          : 'Phone, photo, governorate, and language appear on your user record.',
       step: _step,
       total: 2,
       busy: _busy,
+      uploadProgress: _busy ? _submitProgress : null,
       error: _error,
       onBack: () {
         if (_step == 0) {
@@ -161,6 +228,11 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
           controller: _name,
           hint: 'Full name *',
           icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 12),
+        RegisterGenderPicker(
+          value: _gender,
+          onChanged: (value) => setState(() => _gender = value),
         ),
         const SizedBox(height: 12),
         RegisterField(
@@ -210,9 +282,49 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   }
 
   Widget _profile() {
+    final path = _avatar?.path ?? '';
+    final hasFile = path.isNotEmpty && File(path).existsSync();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          LensLocalizations.text('Personal photo *'),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Center(
+          child: GestureDetector(
+            key: const Key('client-register-avatar'),
+            onTap: _pickAvatar,
+            child: CircleAvatar(
+              radius: 48,
+              backgroundColor: const Color(0xFF24140E),
+              backgroundImage: hasFile ? FileImage(File(path)) : null,
+              child: hasFile
+                  ? null
+                  : Icon(
+                      _avatar != null
+                          ? Icons.check_rounded
+                          : Icons.camera_alt_outlined,
+                      color: LensColors.primary,
+                      size: 28,
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            LensLocalizations.text(
+              _avatar == null ? 'Tap to add your photo' : 'Personal photo',
+            ),
+            style: const TextStyle(color: Color(0xFF8E8B84)),
+          ),
+        ),
+        const SizedBox(height: 16),
         RegisterField(
           controller: _phone,
           hint: 'Phone 010 / 011 / 012 / 015 *',

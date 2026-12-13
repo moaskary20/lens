@@ -455,6 +455,21 @@ void main() {
     expect(find.text('Request Edit'), findsOneWidget);
     expect(find.text('1 / 24'), findsOneWidget);
     expect(find.byKey(const Key('deliverables-slider')), findsOneWidget);
+    await tester.fling(
+      find.byKey(const Key('deliverables-slider')),
+      const Offset(-420, 0),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('deliverable-play-1')), findsOneWidget);
+    expect(find.text('Highlight_Reel.mp4'), findsOneWidget);
+    await tester.fling(
+      find.byKey(const Key('deliverables-slider')),
+      const Offset(420, 0),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pasta_Shot_01.jpg'), findsOneWidget);
     await tester.tap(find.byKey(const Key('deliverable-thumbnail-0')));
     await tester.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
@@ -1217,6 +1232,9 @@ void main() {
       find.widgetWithText(TextField, 'Full name *'),
       'Yasmin Lens',
     );
+    expect(find.text('Gender *'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('register-gender-female')));
+    await tester.pump();
     await tester.enterText(
       find.widgetWithText(TextField, 'Email *'),
       'yasmin@lens.app',
@@ -1353,6 +1371,9 @@ void main() {
       find.widgetWithText(TextField, 'Full name *'),
       'Mona Client',
     );
+    expect(find.text('Gender *'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('register-gender-female')));
+    await tester.pump();
     await tester.enterText(
       find.widgetWithText(TextField, 'Email *'),
       'mona@lens.app',
@@ -1382,6 +1403,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cairo').last);
     await tester.pumpAndSettle();
+    expect(find.text('Personal photo *'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('client-register-avatar')));
+    await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(SessionStore.instance.isClient, isTrue);
@@ -1401,6 +1425,8 @@ void main() {
       find.widgetWithText(TextField, 'Full name *'),
       'Mona Client',
     );
+    await tester.tap(find.byKey(const Key('register-gender-female')));
+    await tester.pump();
     await tester.enterText(
       find.widgetWithText(TextField, 'Email *'),
       'mona2@lens.app',

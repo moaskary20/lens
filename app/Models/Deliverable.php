@@ -34,16 +34,30 @@ class Deliverable extends Model
 
     public function isImage(): bool
     {
-        $extension = strtolower(pathinfo((string) $this->path, PATHINFO_EXTENSION));
-
-        return in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'bmp'], true);
+        return self::kindFromPath($this->path, $this->original_name) === 'image';
     }
 
     public function isVideo(): bool
     {
-        $extension = strtolower(pathinfo((string) $this->path, PATHINFO_EXTENSION));
+        return self::kindFromPath($this->path, $this->original_name) === 'video';
+    }
 
-        return in_array($extension, ['mp4', 'mov', 'm4v', 'webm', 'avi'], true);
+    public function mediaKind(): string
+    {
+        return self::kindFromPath($this->path, $this->original_name);
+    }
+
+    public static function kindFromPath(?string $path, ?string $name = null): string
+    {
+        $extension = strtolower(pathinfo((string) ($name ?: $path), PATHINFO_EXTENSION));
+        if (in_array($extension, ['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv'], true)) {
+            return 'video';
+        }
+        if (in_array($extension, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'bmp'], true)) {
+            return 'image';
+        }
+
+        return 'file';
     }
 
     /**

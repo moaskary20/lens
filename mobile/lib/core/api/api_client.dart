@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -54,8 +55,13 @@ class ApiClient {
     String path,
     Map<String, dynamic> body, {
     List<http.MultipartFile> files = const [],
+    void Function(int sent, int total)? onProgress,
   }) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'));
+    final request = _ProgressMultipartRequest(
+      'POST',
+      Uri.parse('$_baseUrl$path'),
+      onProgress: onProgress,
+    );
     request.headers.addAll({
       'Accept': 'application/json',
       if (SessionStore.instance.email != null) 'X-Lens-Client': SessionStore.instance.email!,
@@ -72,8 +78,13 @@ class ApiClient {
     required String filename,
     String field = 'file',
     Map<String, String> fields = const {},
+    void Function(int sent, int total)? onProgress,
   }) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'));
+    final request = _ProgressMultipartRequest(
+      'POST',
+      Uri.parse('$_baseUrl$path'),
+      onProgress: onProgress,
+    );
     request.headers.addAll({
       'Accept': 'application/json',
       if (SessionStore.instance.email != null)
@@ -193,6 +204,33 @@ class ApiClient {
     }
 
     return Map<String, dynamic>.from(decoded);
+  }
+}
+
+class _ProgressMultipartRequest extends http.MultipartRequest {
+  _ProgressMultipartRequest(super.method, super.url, {this.onProgress});
+
+  final void Function(int sent, int total)? onProgress;
+
+  @override
+  http.ByteStream finalize() {
+    final stream = super.finalize();
+    if (onProgress == null) {
+      return stream;
+    }
+    final total = contentLength;
+    var sent = 0;
+    return http.ByteStream(
+      stream.transform(
+        StreamTransformer<List<int>, List<int>>.fromHandlers(
+          handleData: (chunk, sink) {
+            sent += chunk.length;
+            onProgress!(sent, total);
+            sink.add(chunk);
+          },
+        ),
+      ),
+    );
   }
 }
 

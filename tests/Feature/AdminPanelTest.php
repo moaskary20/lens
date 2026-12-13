@@ -21,7 +21,9 @@ use App\Models\User;
 use App\Models\Vendor;
 use Database\Seeders\LensSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -417,14 +419,18 @@ class AdminPanelTest extends TestCase
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
         $this->actingAs($admin);
 
+        Storage::fake('public');
+
         Livewire::test(CreateClient::class)
             ->fillForm([
                 'name' => 'New Client',
                 'email' => 'new-client@lens.app',
                 'phone' => fake()->unique()->numerify('010########'),
+                'gender' => 'female',
                 'password' => 'password',
                 'locale' => 'en',
                 'is_active' => true,
+                'avatar' => UploadedFile::fake()->image('avatar.jpg'),
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -433,6 +439,7 @@ class AdminPanelTest extends TestCase
             'name' => 'New Client',
             'email' => 'new-client@lens.app',
             'role' => 'client',
+            'gender' => 'female',
             'is_active' => true,
         ]);
     }

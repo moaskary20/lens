@@ -5,6 +5,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 
 class RegisterScaffold extends StatelessWidget {
@@ -20,6 +21,7 @@ class RegisterScaffold extends StatelessWidget {
     this.error,
     this.onBack,
     this.continueLabel,
+    this.uploadProgress,
   });
 
   final String title;
@@ -32,6 +34,7 @@ class RegisterScaffold extends StatelessWidget {
   final String? error;
   final VoidCallback? onBack;
   final String? continueLabel;
+  final double? uploadProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -104,7 +107,11 @@ class RegisterScaffold extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
+              child: Column(
+                children: [
+                  if (busy && uploadProgress != null)
+                    UploadProgressMeter(progress: uploadProgress!),
+                  SizedBox(
                 height: 54,
                 width: double.infinity,
                 child: FilledButton(
@@ -119,14 +126,22 @@ class RegisterScaffold extends StatelessWidget {
                     shape: const StadiumBorder(),
                   ),
                   child: busy
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? (uploadProgress != null
+                            ? Text(
+                                uploadPercentLabel(uploadProgress!),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              )
+                            : const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              ))
                       : Stack(
                           alignment: Alignment.center,
                           children: [
@@ -147,6 +162,8 @@ class RegisterScaffold extends StatelessWidget {
                           ],
                         ),
                 ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -644,6 +661,69 @@ class _RegisterTagFieldState extends State<RegisterTagField> {
           ),
         ],
       ],
+    );
+  }
+}
+
+class RegisterGenderPicker extends StatelessWidget {
+  const RegisterGenderPicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String? value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          LensLocalizations.text('Gender *'),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: _option('male', 'Man')),
+            const SizedBox(width: 8),
+            Expanded(child: _option('female', 'Woman')),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _option(String id, String label) {
+    final selected = value == id;
+    return Material(
+      color: selected ? LensColors.primary : const Color(0xFF1A1A1A),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? LensColors.primary : const Color(0xFF3A3A3E),
+        ),
+      ),
+      child: InkWell(
+        key: Key('register-gender-$id'),
+        customBorder: const StadiumBorder(),
+        onTap: () => onChanged(id),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text(
+            LensLocalizations.text(label),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? Colors.white : const Color(0xFFB0ABA3),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

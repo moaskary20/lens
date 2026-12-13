@@ -12,6 +12,7 @@ import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/photo_viewer.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
@@ -61,6 +62,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   int _favorites = 0;
   bool _hidePassword = true;
   bool _saving = false;
+  double _uploadProgress = 0;
   bool _loading = false;
   String? _error;
 
@@ -192,7 +194,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _uploadProgress = 0;
+    });
     final city = _catalog.cityChoices
         .where((item) => item.id == _cityId)
         .firstOrNull;
@@ -233,6 +238,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 files: [
                   await http.MultipartFile.fromPath('avatar', _picked!.path),
                 ],
+                onProgress: throttleUploadProgress((value) {
+                  if (mounted) {
+                    setState(() => _uploadProgress = value);
+                  }
+                }),
               );
         final avatar = payload['avatar']?.toString();
         SessionStore.instance.applyAccount(
@@ -610,6 +620,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ),
             ],
             const SizedBox(height: 18),
+            if (_saving && _picked != null)
+              UploadProgressMeter(progress: _uploadProgress),
             SizedBox(
               height: 54,
               child: FilledButton(
@@ -624,14 +636,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   shape: const StadiumBorder(),
                 ),
                 child: _saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
+                    ? (_picked != null
+                          ? Text(
+                              uploadPercentLabel(_uploadProgress),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            )
+                          : const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ))
                     : const Text(
                         'Save changes',
                         style: TextStyle(

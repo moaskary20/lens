@@ -11,6 +11,7 @@ import 'package:lens/features/bookings/approve_delivery_sheet.dart';
 import 'package:lens/features/bookings/request_edit_page.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:video_player/video_player.dart';
 
 class DeliverablesPage extends StatefulWidget {
   const DeliverablesPage({
@@ -163,11 +164,13 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
     ];
     return List<_Shot>.generate(24, (index) {
       final n = (index + 1).toString().padLeft(2, '0');
+      final video = index == 1;
       return _Shot(
         id: index + 1,
-        name: 'Pasta_Shot_$n.jpg',
+        name: video ? 'Highlight_Reel.mp4' : 'Pasta_Shot_$n.jpg',
         version: 1,
         url: pool[index % pool.length],
+        kind: video ? 'video' : 'image',
         unlocked: false,
         watermarked: true,
       );
@@ -374,8 +377,21 @@ class _DeliverablesPageState extends State<DeliverablesPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _photo(shot.url),
-            if (_protect) const _LensProtectedWatermark(),
+            shot.isVideo
+                ? _DeliverableVideoStage(
+                    url: _resolveUrl(shot.url),
+                    fit: BoxFit.cover,
+                    playable: false,
+                    protected: _protect,
+                    playKey: Key('deliverable-play-$index'),
+                  )
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _photo(shot.url),
+                      if (_protect) const _LensProtectedWatermark(),
+                    ],
+                  ),
           ],
         ),
       ),
@@ -966,13 +982,31 @@ class _DeliverablePhotoViewerState extends State<_DeliverablePhotoViewer> {
               setState(() => _index = index);
               widget.onPageChanged(index);
             },
-            itemBuilder: (context, index) => InteractiveViewer(
-              minScale: 1,
-              maxScale: 5,
-              child: Center(child: _photo(widget.shots[index].url)),
-            ),
+            itemBuilder: (context, index) {
+              final shot = widget.shots[index];
+              if (shot.isVideo) {
+                return _DeliverableVideoStage(
+                  url: widget.resolveUrl(shot.url),
+                  fit: BoxFit.contain,
+                  playable: true,
+                  autoplay: true,
+                  protected: widget.protected,
+                  playKey: const Key('deliverable-video-play'),
+                );
+              }
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 5,
+                    child: Center(child: _photo(shot.url)),
+                  ),
+                  if (widget.protected) const _LensProtectedWatermark(),
+                ],
+              );
+            },
           ),
-          if (widget.protected) const _LensProtectedWatermark(),
           SafeArea(
             child: Align(
               alignment: Alignment.topCenter,
@@ -1375,6 +1409,7 @@ class _Shot {
     required this.version,
     this.url,
     this.folder,
+    this.kind,
     this.unlocked = false,
     this.watermarked = true,
   });
@@ -1390,6 +1425,7 @@ class _Shot {
           : int.tryParse('${json['version']}') ?? 1,
       url: json['url']?.toString(),
       folder: json['folder']?.toString(),
+      kind: json['kind']?.toString(),
       unlocked: json['unlocked'] == true,
       watermarked: json['watermarked'] != false,
     );
@@ -1400,6 +1436,209 @@ class _Shot {
   final int version;
   final String? url;
   final String? folder;
+  final String? kind;
   final bool unlocked;
   final bool watermarked;
+
+  bool get isVideo {
+    if (kind == 'video') {
+      return true;
+    }
+    final haystack = '${name.toLowerCase()} ${(url ?? '').toLowerCase()}';
+    return [
+      '.mp4',
+      '.mov',
+      '.m4v',
+      '.webm',
+      '.avi',
+      '.mkv',
+    ].any(haystack.contains);
+  }
+}
+
+class _PlayBadge extends StatelessWidget {
+  const _PlayBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          color: const Color(0xCC000000),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white70, width: 1.4),
+        ),
+        child: const Icon(
+          Icons.play_arrow_rounded,
+          color: Colors.white,
+          size: 40,
+        ),
+      ),
+    );
+  }
+}
+
+class _DeliverableVideoStage extends StatefulWidget {
+  const _DeliverableVideoStage({
+    required this.url,
+    required this.fit,
+    required this.playable,
+    this.protected = false,
+    this.autoplay = false,
+    this.playKey,
+  });
+
+  final String? url;
+  final BoxFit fit;
+  final bool playable;
+  final bool protected;
+  final bool autoplay;
+  final Key? playKey;
+
+  @override
+  State<_DeliverableVideoStage> createState() => _DeliverableVideoStageState();
+}
+
+class _DeliverableVideoStageState extends State<_DeliverableVideoStage> {
+  VideoPlayerController? _controller;
+  bool _ready = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeliverableVideoStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _controller?.removeListener(_tick);
+      _controller?.dispose();
+      _controller = null;
+      _ready = false;
+      _failed = false;
+      _init();
+    }
+  }
+
+  Future<void> _init() async {
+    final url = widget.url;
+    if (!LensConfig.useNetwork || url == null || url.isEmpty) {
+      return;
+    }
+    try {
+      final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+      _controller = controller;
+      controller.addListener(_tick);
+      await controller.initialize();
+      await controller.setVolume(widget.playable ? 1 : 0);
+      if (widget.autoplay && widget.playable) {
+        await controller.play();
+      }
+      if (!mounted) {
+        return;
+      }
+      setState(() => _ready = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _failed = true);
+      }
+    }
+  }
+
+  void _tick() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.removeListener(_tick);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    final controller = _controller;
+    if (!widget.playable || controller == null || !_ready) {
+      return;
+    }
+    if (controller.value.isPlaying) {
+      await controller.pause();
+    } else {
+      await controller.play();
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    Widget frame;
+    if (_failed) {
+      frame = const ColoredBox(
+        color: Color(0xFF141210),
+        child: Center(
+          child: Icon(Icons.videocam_off_outlined, color: Color(0xFF8E8B84), size: 40),
+        ),
+      );
+    } else if (_ready && controller != null) {
+      frame = SizedBox.expand(
+        child: FittedBox(
+          fit: widget.fit,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(
+            width: controller.value.size.width == 0
+                ? 16
+                : controller.value.size.width,
+            height: controller.value.size.height == 0
+                ? 9
+                : controller.value.size.height,
+            child: VideoPlayer(controller),
+          ),
+        ),
+      );
+    } else {
+      frame = ColoredBox(
+        color: const Color(0xFF141210),
+        child: Center(
+          child: LensConfig.useNetwork && widget.url != null
+              ? const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: CircularProgressIndicator(
+                    color: LensColors.primary,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(
+                  Icons.videocam_rounded,
+                  color: Color(0xFF8E8B84),
+                  size: 40,
+                ),
+        ),
+      );
+    }
+
+    final playing = controller?.value.isPlaying == true;
+    return GestureDetector(
+      onTap: widget.playable ? _toggle : null,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          frame,
+          if (widget.protected) const _LensProtectedWatermark(),
+          if (!playing)
+            IgnorePointer(child: _PlayBadge(key: widget.playKey)),
+        ],
+      ),
+    );
+  }
 }

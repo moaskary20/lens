@@ -96,6 +96,9 @@ class LensLocalizations {
     'Refuse': 'رفض',
     'In-app chat': 'محادثة داخل التطبيق',
     'Chat': 'محادثة',
+    'No messages yet.': 'لا توجد رسائل بعد.',
+    'Send a message to start this conversation.':
+        'أرسل رسالة لبدء هذه المحادثة.',
     'Booking chat is unavailable right now.': 'محادثة الحجز غير متاحة حاليًا.',
     'In-app chat is unavailable right now.':
         'محادثة داخل التطبيق غير متاحة حاليًا.',
@@ -801,6 +804,10 @@ class LensLocalizations {
     'WhatsApp 010 / 011 / 012 / 015 *': 'واتساب 010 / 011 / 012 / 015 *',
     'Governorate': 'المحافظة',
     'Language *': 'اللغة *',
+    'Gender *': 'النوع *',
+    'Man': 'راجل',
+    'Woman': 'ست',
+    'Choose man or woman.': 'اختار راجل أو ست.',
     'Date of birth': 'تاريخ الميلاد',
     'Date of Birth': 'تاريخ الميلاد',
     'Gender': 'النوع',
@@ -864,6 +871,8 @@ class LensLocalizations {
     'Other transfer details': 'تفاصيل تحويل أخرى',
     'Personal photo': 'الصورة الشخصية',
     'Personal photo *': 'الصورة الشخصية *',
+    'Add a personal photo.': 'أضف صورة شخصية.',
+    'Tap to add your photo': 'اضغط لإضافة صورتك',
     'National ID card': 'بطاقة الرقم القومي',
     'National ID card *': 'بطاقة الرقم القومي *',
     'Instagram': 'Instagram',
@@ -1040,8 +1049,13 @@ class LensLocalizations {
         'ارفع صورة أو معرض صور أو فيديو أو عدة فيديوهات. الفيديوهات تُرفع هنا — الخطوة الأخيرة تنشئ الحساب فقط.',
     'Wait for videos to finish uploading on this screen.':
         'انتظر حتى ينتهي رفع الفيديوهات في هذه الشاشة.',
+    'Wait for files to finish uploading on this screen.':
+        'انتظر حتى ينتهي رفع الملفات في هذه الشاشة.',
     'A video failed to upload. Tap it to retry, or remove it.':
         'فشل رفع فيديو. اضغط عليه لإعادة المحاولة أو احذفه.',
+    'A file failed to upload. Tap it to retry, or remove it.':
+        'فشل رفع ملف. اضغط عليه لإعادة المحاولة أو احذفه.',
+    'Uploading {percent}%': 'جارٍ الرفع {percent}%',
     'Admin-defined price fields for the selected vendor type.':
         'حقول الأسعار المحددة من الإدارة لنوع مقدم الخدمة المحدد.',
     'Weekly working hours — open each day and set the available time window.':

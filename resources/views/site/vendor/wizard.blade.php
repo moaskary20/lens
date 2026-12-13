@@ -118,6 +118,13 @@
                 </header>
                 <div class="acc-sub-grid">
                     <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.8-3.4 4-5 6.5-5s4.7 1.6 6.5 5"/></svg> Full name *</span><input name="name" value="{{ old('name', $p['name'] ?? '') }}" @required(!$editing)></label>
+                    <label><span class="acc-sub-label">Gender *</span>
+                        <select name="gender" required>
+                            <option value="">Choose…</option>
+                            <option value="male" @selected(old('gender', $p['gender'] ?? '') === 'male')>Man</option>
+                            <option value="female" @selected(old('gender', $p['gender'] ?? '') === 'female')>Woman</option>
+                        </select>
+                    </label>
                     <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg> Email *</span><input type="email" name="email" value="{{ old('email', $p['email'] ?? '') }}" @required(!$editing) @disabled($editing)></label>
                     @unless($editing)
                         <label><span class="acc-sub-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg> Password *</span><input type="password" name="password" required minlength="8"></label>

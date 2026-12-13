@@ -14,6 +14,7 @@ import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/auth/register_catalog.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
 import 'package:lens/features/home/book_draft.dart';
 import 'package:lens/features/home/book_map_picker_page.dart';
@@ -111,12 +112,14 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   final _api = ApiClient();
   int _step = 0;
   bool _busy = false;
+  double _submitProgress = 0;
   bool _loading = false;
   bool _hidePassword = true;
   bool _emailVerified = false;
   String? _emailToken;
   String _verifiedEmail = '';
   String? _error;
+  String? _gender;
   String? _vendorType;
   String? _cityId;
   DateTime? _dob;
@@ -365,6 +368,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   void _applyProfile(Map<String, dynamic> payload) {
     _name.text = payload['name']?.toString() ?? _name.text;
     _email.text = payload['email']?.toString() ?? _email.text;
+    final loadedGender = payload['gender']?.toString();
+    if (loadedGender == 'male' || loadedGender == 'female') {
+      _gender = loadedGender;
+    }
     _phone.text = payload['phone']?.toString() ?? _phone.text;
     _cityId = payload['city_id']?.toString() ?? _cityId;
     final vendor = Map<String, dynamic>.from(
@@ -503,6 +510,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_name.text.trim().isEmpty || _email.text.trim().isEmpty) {
       return 'Enter your full name and email.';
     }
+    if (_gender != 'male' && _gender != 'female') {
+      return 'Choose man or woman.';
+    }
     if (requirePassword) {
       final passwordError = AppPassword.validate(_password.text);
       if (passwordError != null) {
@@ -618,10 +628,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     for (final project in filled) {
       if (project.files.any((file) => file.uploading)) {
-        return 'Wait for videos to finish uploading on this screen.';
+        return 'Wait for files to finish uploading on this screen.';
       }
       if (project.files.any((file) => file.error != null)) {
-        return 'A video failed to upload. Tap it to retry, or remove it.';
+        return 'A file failed to upload. Tap it to retry, or remove it.';
       }
       if (project.files.isEmpty &&
           project.ids.isEmpty &&
@@ -903,15 +913,26 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       setState(() => _error = payoutError);
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _submitProgress = 0;
+    });
     try {
+      final files = [...await _identityFiles(), ...await _projectFiles()];
       await SessionStore.instance.register(
         name: _name.text,
         email: _email.text,
         password: _password.text,
         role: 'vendor',
         extra: _payload(),
-        files: [...await _identityFiles(), ...await _projectFiles()],
+        files: files,
+        onProgress: files.isEmpty
+            ? null
+            : throttleUploadProgress((value) {
+                if (mounted) {
+                  setState(() => _submitProgress = value);
+                }
+              }),
       );
       if (!mounted) {
         return;
@@ -989,7 +1010,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       return;
     }
 
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _submitProgress = 0;
+    });
     final next =
         (SessionStore.instance.account ??
                 SessionAccount(
@@ -1018,7 +1042,16 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         final files = [...await _identityFiles(), ...await _projectFiles()];
         final payload = files.isEmpty
             ? await _api.postJson('/app/account/profile', body)
-            : await _api.postForm('/app/account/profile', body, files: files);
+            : await _api.postForm(
+                '/app/account/profile',
+                body,
+                files: files,
+                onProgress: throttleUploadProgress((value) {
+                  if (mounted) {
+                    setState(() => _submitProgress = value);
+                  }
+                }),
+              );
         final vendor = payload['vendor'] is Map
             ? Map<String, dynamic>.from(payload['vendor'] as Map)
             : null;
@@ -1109,6 +1142,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         'pricing_model_id': int.parse(_selectedPricing!.id),
       if (_emailToken != null) 'email_token': _emailToken,
       'phone': EgyptPhone.digits(_phone.text),
+      if (_gender != null) 'gender': _gender,
       'vendor_type': _vendorType,
       'display_name': _displayName.text.trim(),
       'date_of_birth': _dob?.toIso8601String().split('T').first,
@@ -1400,7 +1434,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                child: SizedBox(
+                child: Column(
+                  children: [
+                    if (_busy)
+                      UploadProgressMeter(progress: _submitProgress),
+                    SizedBox(
                   height: 54,
                   width: double.infinity,
                   child: FilledButton(
@@ -1415,12 +1453,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                       shape: const StadiumBorder(),
                     ),
                     child: _busy
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
+                        ? Text(
+                            uploadPercentLabel(_submitProgress),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
                             ),
                           )
                         : Text(
@@ -1431,6 +1468,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                             ),
                           ),
                   ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1452,6 +1491,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         step: _wizardStep,
         total: _wizardTotal,
         busy: _busy,
+        uploadProgress: _busy ? _submitProgress : null,
         error: _error,
         onBack: _goBack,
         onContinue: _continue,
@@ -1528,6 +1568,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           controller: _name,
           hint: 'Full name *',
           icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 12),
+        RegisterGenderPicker(
+          value: _gender,
+          onChanged: (value) => setState(() => _gender = value),
         ),
         const SizedBox(height: 12),
         RegisterField(
@@ -1925,6 +1970,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             icon: Icons.attach_file_rounded,
             onTap: () => _pickProjectFiles(project),
           ),
+          if (project.files.any((file) => file.uploading)) ...[
+            const SizedBox(height: 10),
+            _projectUploadMeter(project),
+          ],
           const SizedBox(height: 12),
           RegisterField(
             controller: project.url,
@@ -2197,10 +2246,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (staged.uploading)
-              const SizedBox(
-                width: 16,
-                height: 16,
+              SizedBox(
+                width: 18,
+                height: 18,
                 child: CircularProgressIndicator(
+                  value: staged.progress > 0 ? staged.progress.clamp(0, 1) : null,
                   strokeWidth: 2,
                   color: LensColors.primary,
                 ),
@@ -2224,7 +2274,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               constraints: const BoxConstraints(maxWidth: 160),
               child: Text(
                 staged.uploading
-                    ? 'Uploading ${staged.name}'
+                    ? LensLocalizations.text(
+                        'Uploading {percent}%',
+                      ).replaceAll(
+                        '{percent}',
+                        '${(staged.progress * 100).clamp(0, 100).floor()}',
+                      )
                     : (staged.error != null
                           ? 'Tap to retry ${staged.name}'
                           : staged.name),
@@ -2325,9 +2380,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         }
         _syncProjectType(project);
       });
-      if (_isVideoFile(file) || _isAudioFile(file)) {
-        await _uploadStaged(project, staged);
-      }
+      await _uploadStaged(project, staged);
     }
   }
 
@@ -2425,18 +2478,70 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     project.coverFileIndex = imageIndex >= 0 ? imageIndex : null;
   }
 
+  Widget _projectUploadMeter(_ProjectDraft project) {
+    final uploading = project.files.where((file) => file.uploading).toList();
+    final progress = uploading.isEmpty
+        ? 0.0
+        : uploading
+                .map((file) => file.progress.clamp(0.0, 1.0))
+                .reduce((a, b) => a + b) /
+            uploading.length;
+    final percent = (progress * 100).clamp(0, 100).floor();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(
+            key: const Key('project-upload-progress'),
+            value: progress > 0 ? progress : null,
+            minHeight: 8,
+            color: LensColors.primary,
+            backgroundColor: const Color(0xFF2A2A2E),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          LensLocalizations.text(
+            'Uploading {percent}%',
+          ).replaceAll('{percent}', '$percent'),
+          style: const TextStyle(
+            color: Color(0xFFB0ABA3),
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _uploadStaged(_ProjectDraft project, _StagedMedia staged) async {
     if (!LensConfig.useNetwork) {
       setState(() {
+        staged.uploading = true;
+        staged.progress = 0;
+        staged.error = null;
+      });
+      for (var step = 1; step <= 10; step++) {
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        if (!mounted) {
+          return;
+        }
+        setState(() => staged.progress = step / 10);
+      }
+      setState(() {
         staged.uploading = false;
+        staged.progress = 1;
         staged.error = null;
       });
       return;
     }
     setState(() {
       staged.uploading = true;
+      staged.progress = 0;
       staged.error = null;
     });
+    var lastPercent = -1;
     try {
       var path = staged.file.path;
       if (path.isEmpty || !File(path).existsSync()) {
@@ -2449,6 +2554,17 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         filePath: path,
         filename: staged.name,
         fields: {'kind': _detectedProjectType(project)},
+        onProgress: (sent, total) {
+          if (!mounted || total <= 0) {
+            return;
+          }
+          final percent = ((sent / total) * 100).floor();
+          if (percent == lastPercent) {
+            return;
+          }
+          lastPercent = percent;
+          setState(() => staged.progress = (sent / total).clamp(0, 1));
+        },
       );
       if (!mounted) {
         return;
@@ -2456,6 +2572,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       setState(() {
         staged.token = result['token']?.toString();
         staged.uploading = false;
+        staged.progress = 1;
         staged.error = staged.token == null || staged.token!.isEmpty
             ? 'Upload failed'
             : null;
@@ -3458,6 +3575,7 @@ class _StagedMedia {
   final XFile file;
   String? token;
   bool uploading = false;
+  double progress = 0;
   String? error;
 
   String get name => file.name;

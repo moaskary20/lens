@@ -192,6 +192,7 @@ class AppBookingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('project_name', 'Yasmin Hall wedding')
             ->assertJsonPath('deliverables.0.name', 'final.jpg')
+            ->assertJsonPath('deliverables.0.kind', 'image')
             ->assertJsonPath('total', 1980)
             ->assertJsonPath('watermarked', true)
             ->assertJsonPath('preview.watermark_text', 'Lens Protected')
@@ -202,6 +203,17 @@ class AppBookingTest extends TestCase
         $fileUrl = (string) $deliverables->json('deliverables.0.url');
         $this->assertNotEmpty($fileUrl);
         $this->assertTrue(str_starts_with($fileUrl, 'http://') || str_starts_with($fileUrl, 'https://'));
+
+        app(\App\Services\DeliveryService::class)->upload(
+            $booking->fresh(),
+            'deliverables/reel.mp4',
+            'Highlight.mp4',
+        );
+        $this->withHeaders($headers)
+            ->getJson('/api/app/bookings/'.$booking->id.'/deliverables')
+            ->assertOk()
+            ->assertJsonPath('deliverables.1.name', 'Highlight.mp4')
+            ->assertJsonPath('deliverables.1.kind', 'video');
         $vendorPhoto = (string) $deliverables->json('vendor_photo');
         $this->assertNotEmpty($vendorPhoto);
         $this->assertTrue(str_starts_with($vendorPhoto, 'http://') || str_starts_with($vendorPhoto, 'https://'));

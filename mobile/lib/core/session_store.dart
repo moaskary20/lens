@@ -320,6 +320,7 @@ class SessionStore extends ChangeNotifier {
     required String role,
     Map<String, dynamic> extra = const {},
     List<http.MultipartFile> files = const [],
+    void Function(int sent, int total)? onProgress,
   }) async {
     if (!LensConfig.useNetwork) {
       _account = SessionAccount(name: name.trim(), email: email.trim(), role: role, locale: _locale);
@@ -338,7 +339,12 @@ class SessionStore extends ChangeNotifier {
       };
       final payload = files.isEmpty
           ? await _api.postJson('/app/auth/register', body)
-          : await _api.postForm('/app/auth/register', body, files: files);
+          : await _api.postForm(
+              '/app/auth/register',
+              body,
+              files: files,
+              onProgress: onProgress,
+            );
       _account = SessionAccount.fromJson(payload);
       _onboardingDone = true;
       await _persist();

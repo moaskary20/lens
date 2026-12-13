@@ -2530,14 +2530,19 @@ class _BookingItem {
     final clientJson = json['client'] is Map
         ? Map<String, dynamic>.from(json['client'] as Map)
         : null;
-    for (final raw in [
+    final sources = <dynamic>[
       json['photo'],
       clientJson?['avatar'],
       clientJson?['avatar_url'],
       clientJson?['profile_photo_url'],
-      vendorJson?['profile_photo_url'],
-      vendorJson?['cover_url'],
-    ]) {
+    ];
+    if (clientJson == null) {
+      sources.addAll([
+        vendorJson?['profile_photo_url'],
+        vendorJson?['cover_url'],
+      ]);
+    }
+    for (final raw in sources) {
       final value = raw?.toString().trim() ?? '';
       if (value.isNotEmpty && value.toLowerCase() != 'null') {
         return value;

@@ -259,6 +259,7 @@ class BookingController extends Controller
             'name' => $file->original_name ?: basename((string) $file->path),
             'folder' => $file->folder,
             'version' => $file->version,
+            'kind' => $file->mediaKind(),
             'watermarked' => $watermarked || (bool) $file->is_watermarked,
             'unlocked' => (bool) $file->is_unlocked || $unlocked,
             'url' => $this->publicFile($file->path),
@@ -273,6 +274,9 @@ class BookingController extends Controller
                     'name' => $this->previewFileName($item->title ?: $booking->project_name, $index),
                     'folder' => null,
                     'version' => 1,
+                    'kind' => in_array((string) $item->type, ['video', 'image', 'audio'], true)
+                        ? (string) $item->type
+                        : Deliverable::kindFromPath($item->path, $item->title),
                     'watermarked' => $watermarked,
                     'unlocked' => $unlocked,
                     'url' => $this->publicFile($item->path),

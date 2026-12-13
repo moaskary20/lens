@@ -7,6 +7,7 @@ use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\User;
 use App\Support\ClientPreferences;
 use App\Support\Egypt;
+use App\Support\Gender;
 use App\Support\Roles;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
@@ -62,6 +64,11 @@ class ClientResource extends Resource
                     ->rule(Egypt::mobileRule())
                     ->validationMessages(['regex' => Egypt::mobileMessage()])
                     ->helperText('Egyptian mobile: 11 digits starting with 010, 011, 012, or 015.'),
+                ToggleButtons::make('gender')
+                    ->label('Gender')
+                    ->options(Gender::options())
+                    ->inline()
+                    ->required(),
                 TextInput::make('password')->label('Password')->password()->revealable()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (?string $state): bool => filled($state)),
@@ -70,8 +77,10 @@ class ClientResource extends Resource
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('app_settings.language', $state)),
                 Toggle::make('is_active')->label('Active account')->default(true),
                 // App uploads save to the public disk; the default disk is `local` on the server, which hid the photo.
-                FileUpload::make('avatar')->label('Avatar')->image()->directory('avatars')->avatar()
-                    ->disk('public')->visibility('public'),
+                FileUpload::make('avatar')->label('Personal photo')->image()->directory('avatars')->avatar()
+                    ->disk('public')->visibility('public')
+                    ->required(fn (string $operation): bool => $operation === 'create')
+                    ->helperText('Required when creating a client account.'),
             ])->columns(2),
             Section::make('App settings')
                 ->description('Client preferences applied in the mobile app after the next refresh.')
@@ -106,6 +115,7 @@ class ClientResource extends Resource
                 TextColumn::make('name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('email')->label('Email')->searchable(),
                 TextColumn::make('phone')->label('Phone')->searchable(),
+                TextColumn::make('gender')->label('Gender')->formatStateUsing(fn (?string $state): string => Gender::options()[$state] ?? '—'),
                 TextColumn::make('city.name_en')->label('Governorate'),
                 IconColumn::make('is_active')->label('Active')->boolean(),
                 TextColumn::make('created_at')->label('Joined')->dateTime('Y-m-d')->sortable(),

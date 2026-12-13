@@ -41,26 +41,20 @@ void main() {
     expect(find.text('Food Photography Session'), findsWidgets);
     expect(find.text('Confirmed'), findsOneWidget);
     expect(find.text('Zamalek, Cairo'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('No messages yet.'), findsOneWidget);
+    expect(
+      find.text('Send a message to start this conversation.'),
+      findsOneWidget,
+    );
     expect(find.text('Share Reference'), findsOneWidget);
     expect(find.text('Send Location'), findsOneWidget);
     expect(find.text('Project Details'), findsOneWidget);
     expect(find.text('Type a message...'), findsOneWidget);
     expect(
       find.textContaining('looking forward to the session'),
-      findsOneWidget,
+      findsNothing,
     );
-    await tester.scrollUntilVisible(
-      find.textContaining('Shot List'),
-      240,
-      scrollable: find
-          .descendant(
-            of: find.byType(VendorChatPage),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.textContaining('Shot List'), findsOneWidget);
+    expect(find.textContaining('Shot List'), findsNothing);
     await tester.enterText(find.byType(TextField), 'See you then');
     await tester.tap(find.byIcon(Icons.send_rounded));
     await tester.pump();
@@ -86,6 +80,46 @@ void main() {
     expect(find.text('WhatsApp vendor'), findsOneWidget);
   });
 
+  testWidgets('chat uses a black person icon when the client has no photo', (
+    tester,
+  ) async {
+    const client = VendorCard(
+      id: 41,
+      displayName: 'Mona Client',
+      vendorTypeName: 'Client',
+      vendorType: 'photographer',
+      city: 'Cairo',
+      location: 'Cairo',
+      ratingAvg: 0,
+      ratingCount: 0,
+      badges: [],
+      coverUrl: null,
+      profilePhotoUrl: null,
+      initials: 'MC',
+      tags: [],
+      startingFrom: null,
+      verified: false,
+      latitude: null,
+      longitude: null,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: VendorChatPage(
+          vendor: client,
+          clientId: 41,
+          bookingId: 12,
+          projectName: 'Yasmin Hall wedding',
+        ),
+      ),
+    );
+
+    expect(find.byKey(const Key('client-default-avatar')), findsWidgets);
+    expect(find.byIcon(Icons.person_rounded), findsWidgets);
+    expect(find.text('MC'), findsNothing);
+  });
+
   testWidgets('in-app chat localizes its interface in Arabic', (tester) async {
     final home = HomeData.fromJson(DemoBootstrap.payload());
     final vendor = home.popular.first.vendors.first;
@@ -99,7 +133,7 @@ void main() {
       ),
     );
 
-    expect(find.text('اليوم'), findsOneWidget);
+    expect(find.text('لا توجد رسائل بعد.'), findsOneWidget);
     expect(find.text('اكتب رسالة...'), findsOneWidget);
     expect(find.text('مشاركة صورة مرجعية'), findsOneWidget);
     expect(find.text('إرسال الموقع'), findsOneWidget);

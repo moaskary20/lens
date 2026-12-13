@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
+import 'package:lens/core/widgets/upload_progress_meter.dart';
 
 class VendorDeliveryPage extends StatefulWidget {
   const VendorDeliveryPage({
@@ -23,6 +24,7 @@ class VendorDeliveryPage extends StatefulWidget {
 class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
   final List<_DeliveryFolder> _folders = [_DeliveryFolder()];
   bool _busy = false;
+  double _uploadProgress = 0;
 
   int get _fileCount =>
       _folders.fold(0, (count, folder) => count + folder.files.length);
@@ -125,8 +127,13 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
     if (_fileCount == 0 || _busy) {
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _uploadProgress = 0;
+    });
     try {
+      final totalFiles = _fileCount;
+      var completed = 0;
       for (final folder in _folders) {
         if (folder.files.isEmpty) {
           continue;
@@ -160,11 +167,32 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
           if (folder.name.trim().isNotEmpty) {
             body['folder'] = folder.name.trim();
           }
+          var lastPercent = -1;
           await ApiClient().postForm(
             '/app/bookings/${widget.bookingId}/deliverables',
             body,
             files: parts,
+            onProgress: (sent, total) {
+              if (!mounted || total <= 0 || totalFiles == 0) {
+                return;
+              }
+              final chunkShare = chunk.length / totalFiles;
+              final value =
+                  (completed / totalFiles) + (sent / total) * chunkShare;
+              final percent = (value * 100).floor();
+              if (percent == lastPercent) {
+                return;
+              }
+              lastPercent = percent;
+              setState(() => _uploadProgress = value.clamp(0, 1));
+            },
           );
+          completed += chunk.length;
+          if (mounted) {
+            setState(
+              () => _uploadProgress = (completed / totalFiles).clamp(0, 1),
+            );
+          }
         }
       }
       if (!mounted) {
@@ -252,6 +280,11 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  if (_busy)
+                    UploadProgressMeter(
+                      key: const Key('delivery-upload-progress'),
+                      progress: _uploadProgress,
+                    ),
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -268,7 +301,14 @@ class _VendorDeliveryPageState extends State<VendorDeliveryPage> {
                             )
                           : const Icon(Icons.cloud_upload_outlined),
                       label: Text(
-                        LensLocalizations.text(_busy ? 'Uploading' : 'Deliver'),
+                        _busy
+                            ? LensLocalizations.text(
+                                'Uploading {percent}%',
+                              ).replaceAll(
+                                '{percent}',
+                                '${(_uploadProgress * 100).clamp(0, 100).floor()}',
+                              )
+                            : LensLocalizations.text('Deliver'),
                       ),
                     ),
                   ),

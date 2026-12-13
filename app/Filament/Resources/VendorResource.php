@@ -9,6 +9,7 @@ use App\Models\Vendor;
 use App\Models\VendorType;
 use App\Services\ReputationService;
 use App\Support\Finance;
+use App\Support\Gender;
 use App\Support\Roles;
 use App\Support\VendorAppProfile;
 use App\Support\VendorProfile;
@@ -124,6 +125,12 @@ class VendorResource extends Resource
                             ? 'Minimum 8 characters'
                             : 'Leave blank to keep the current password.'),
                     TextInput::make('user_phone')->label('Phone')->tel()->required()->columnSpan(1)->helperText('Egyptian mobile: 010/011/012/015 + 8 digits'),
+                    ToggleButtons::make('user_gender')
+                        ->label('Gender')
+                        ->options(Gender::options())
+                        ->inline()
+                        ->required()
+                        ->columnSpan(1),
                     Select::make('vendor_type_id')->label('Vendor type')
                         ->relationship(
                             'vendorType',
