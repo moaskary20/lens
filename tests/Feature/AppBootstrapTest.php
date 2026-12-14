@@ -161,6 +161,10 @@ class AppBootstrapTest extends TestCase
         $modelSize = collect($register['model']['fields'])->firstWhere('key', 'extras.model_size');
         $this->assertSame('select', $modelSize['type'] ?? null);
         $this->assertContains('Large', collect($modelSize['options'] ?? [])->pluck('label')->all());
+        $ugcLabels = collect($register['ugc']['fields'])->pluck('label')->all();
+        $this->assertContains('Category / Niche', $ugcLabels);
+        $this->assertNotContains('Experience', $ugcLabels, implode(', ', $ugcLabels));
+        $this->assertNotContains('About', $ugcLabels, implode(', ', $ugcLabels));
 
         $popular = collect($payload->json('popular'))->keyBy('slug');
         $this->assertTrue($popular->has('studio'));

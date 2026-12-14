@@ -67,7 +67,7 @@ class VendorOnboardingTest extends TestCase
             'videographer' => ['Camera type', 'Lights', 'Lenses', 'Other equipments', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'reels' => ['Mobile type', 'Light type', 'Other equipments', 'Instagram / Reels sample link', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
             'model' => ['Gender', 'Category', 'Height (cm)', 'Shoes (EU)', 'Size', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
-            'ugc' => ['Category / Niche', 'Gender', 'Age Range', 'Language', 'Experience', 'About', 'Price per video'],
+            'ugc' => ['Category / Niche', 'Gender', 'Age Range', 'Language', 'Price per video'],
             'food_stylist' => ['Expertise & styling', 'Add-on notes', 'Half-day price (6 hours)', 'Full-day price (12 hours)'],
         ];
 

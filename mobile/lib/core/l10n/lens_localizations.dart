@@ -1022,8 +1022,8 @@ class LensLocalizations {
         'اختر نوع الاستوديو والمواقع، ثم اكتب المميزات والمعدات بحرية.',
     'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.':
         'اختر المقاس واكتب الخبرة بحرية. الجنس والفئة والعمـر والطول ومقاس الحذاء تظل كعلامات بحث.',
-    'Choose gender, age range, and language, then write experience and about.':
-        'اختر الجنس والنطاق العمري واللغة، ثم اكتب الخبرة ونبذة عنك.',
+    'Choose category, gender, age range, and language. Years of experience and About stay on Identity.':
+        'اختر التصنيف والجنس والنطاق العمري واللغة. سنوات الخبرة والنبذة تبقى في الهوية.',
     'Write expertise, content type, and add-ons freely. Cuisine and city stay as search tags.':
         'اكتب الخبرة ونوع المحتوى والإضافات بحرية. المطبخ والمدينة تظل كعلامات بحث.',
     'Write your camera, lenses, lighting, and equipment extras freely — shown on your public vendor profile.':

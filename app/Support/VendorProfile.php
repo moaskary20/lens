@@ -170,8 +170,6 @@ class VendorProfile
             'model_experience_notes' => 'Work experience',
         ],
         'ugc' => [
-            'ugc_experience' => 'Experience',
-            'ugc_about' => 'About',
         ],
         'food_stylist' => [
             'food_expertise_notes' => 'Expertise & styling',
@@ -198,8 +196,6 @@ class VendorProfile
         'other_equipments' => 'Other equipments',
         'studio_features' => 'Features & equipment',
         'model_experience_notes' => 'Work experience',
-        'ugc_experience' => 'Experience',
-        'ugc_about' => 'About',
         'food_expertise_notes' => 'Expertise & styling',
         'food_content_notes' => 'Content type',
         'addon_notes' => 'Add-on notes',
@@ -823,10 +819,9 @@ class VendorProfile
                 ]),
 
             Section::make('UGC extras')
-                ->description('Write experience and about freely.')
+                ->description('Years of experience and About are on Identity. Add UGC samples under Previous projects.')
                 ->visible(self::visibleFor('ugc'))
                 ->schema([
-                    ...self::freeTextGearFields('ugc'),
                     Placeholder::make('ugc_projects_hint')
                         ->hiddenLabel()
                         ->content('Add short-form UGC video samples under Previous projects (vertical video files or social links).')

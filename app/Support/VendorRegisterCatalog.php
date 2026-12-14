@@ -94,8 +94,6 @@ class VendorRegisterCatalog
         if ($language) {
             $fields[] = self::multi('filter.ugc_language', $language->name, self::optionsForGroup($language));
         }
-        $fields[] = self::textarea('extras.ugc_experience', 'Experience');
-        $fields[] = self::textarea('extras.ugc_about', 'About');
 
         return $fields;
     }
@@ -266,7 +264,7 @@ class VendorRegisterCatalog
             'reels' => 'Choose primary specialties, write mobile type, light type, and other equipments freely, and add samples under Previous projects.',
             'studio' => 'Choose studio type and locations, then write features & equipment freely.',
             'model' => 'Choose size and write experience freely. Gender, category, age, height, and shoe size stay as search tags.',
-            'ugc' => 'Choose gender, age range, and language, then write experience and about.',
+            'ugc' => 'Choose category, gender, age range, and language. Years of experience and About stay on Identity.',
             'food_stylist' => 'Write expertise, content type, and add-ons freely. Cuisine and city stay as search tags.',
             'bloggers', 'blogger', 'instructor', 'instructors', 'influencer', 'influencers' => 'Enter Instagram, TikTok, and Facebook links with follower counts on Identity. No gear fields for this type.',
             default => 'Write your gear and capabilities freely — shown on your public vendor profile.',

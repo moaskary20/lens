@@ -485,7 +485,7 @@ class RegisterCatalog {
         label: 'UGC Creator',
         profileTitle: 'UGC Creator profile',
         profileDescription:
-            'Choose gender, age range, and language, then write experience and about.',
+            'Choose category, gender, age range, and language. Years of experience and About stay on Identity.',
         fields: [
           RegisterFieldSpec(
             key: 'filter.ugc_niche',
@@ -510,18 +510,6 @@ class RegisterCatalog {
             type: 'multi',
             label: 'Language',
             options: _ugcLanguages,
-          ),
-          RegisterFieldSpec(
-            key: 'extras.ugc_experience',
-            type: 'textarea',
-            label: 'Experience',
-            placeholder: 'Write freely about your experience',
-          ),
-          RegisterFieldSpec(
-            key: 'extras.ugc_about',
-            type: 'textarea',
-            label: 'About',
-            placeholder: 'Write freely about yourself',
           ),
         ],
         pricing: [
