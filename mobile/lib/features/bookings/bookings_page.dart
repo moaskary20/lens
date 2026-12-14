@@ -2130,6 +2130,17 @@ class _VendorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 380;
+    final acceptAction = item.canAccept
+        ? _BookingAction(
+            key: const Key('incoming-accept'),
+            icon: Icons.check_rounded,
+            label: 'Accept',
+            filled: true,
+            prominent: true,
+            color: LensColors.success,
+            onTap: () => _accept(context),
+          )
+        : null;
     final decisionActions = <Widget>[
       if (item.hasRequestDetails)
         _BookingAction(
@@ -2137,13 +2148,6 @@ class _VendorCard extends StatelessWidget {
           label: 'View request',
           highlighted: true,
           onTap: () => _openRequestDetails(context),
-        ),
-      if (item.canAccept)
-        _BookingAction(
-          icon: Icons.thumb_up_alt_outlined,
-          label: 'Accept',
-          highlighted: !item.hasRequestDetails,
-          onTap: () => _accept(context),
         ),
       if (item.canReject)
         _BookingAction(
@@ -2323,9 +2327,14 @@ class _VendorCard extends StatelessWidget {
               ),
             ],
           ),
-          if (decisionActions.isNotEmpty) ...[
+          if (acceptAction != null || decisionActions.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: decisionActions),
+            if (acceptAction != null)
+              SizedBox(width: double.infinity, child: acceptAction),
+            if (acceptAction != null && decisionActions.isNotEmpty)
+              const SizedBox(height: 8),
+            if (decisionActions.isNotEmpty)
+              Wrap(spacing: 8, runSpacing: 8, children: decisionActions),
           ],
           if (moreActions.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -2449,19 +2458,51 @@ class _VendorContactChip extends StatelessWidget {
 
 class _BookingAction extends StatelessWidget {
   const _BookingAction({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
     this.highlighted = false,
+    this.filled = false,
+    this.prominent = false,
+    this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool highlighted;
+  final bool filled;
+  final bool prominent;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final fill = color ?? (highlighted ? LensColors.primary : LensColors.cream);
+    if (filled) {
+      return FilledButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: prominent ? 22 : 16),
+        label: Text(LensLocalizations.text(label)),
+        style: FilledButton.styleFrom(
+          backgroundColor: fill,
+          foregroundColor: Colors.white,
+          minimumSize: prominent ? const Size.fromHeight(52) : const Size(0, 40),
+          padding: EdgeInsets.symmetric(
+            horizontal: prominent ? 18 : 12,
+            vertical: prominent ? 14 : 8,
+          ),
+          textStyle: TextStyle(
+            fontSize: prominent ? 16 : 12,
+            fontWeight: FontWeight.w800,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(prominent ? 14 : 20),
+          ),
+        ),
+      );
+    }
+
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 15),

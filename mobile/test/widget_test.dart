@@ -1145,6 +1145,11 @@ void main() {
   testWidgets('bookings tab shows incoming list after vendor sign in', (
     WidgetTester tester,
   ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         theme: LensTheme.dark(),
@@ -1168,6 +1173,13 @@ void main() {
     expect(find.text('Incoming bookings'), findsOneWidget);
     expect(find.text('Sarah Bennett'), findsWidgets);
     expect(find.text('LN-1003'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('incoming-accept')));
+    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
+    expect(find.text('Accept'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('incoming-accept'))).dy,
+      lessThan(tester.getTopLeft(find.text('Decline')).dy),
+    );
   });
 
   testWidgets('onboarding continue opens registration for the chosen role', (
