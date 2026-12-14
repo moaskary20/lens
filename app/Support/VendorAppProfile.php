@@ -1361,6 +1361,14 @@ class VendorAppProfile
                         return [$path => (string) ($file['name'] ?? basename($path))];
                     })
                     ->all(),
+                'saved_video_urls' => $files->where('kind', 'video')
+                    ->filter(fn (array $file): bool => filled($file['path'] ?? null))
+                    ->mapWithKeys(function (array $file): array {
+                        $path = (string) $file['path'];
+
+                        return [$path => (string) ($file['url'] ?? self::publicUrl($path) ?? '')];
+                    })
+                    ->all(),
                 'videos' => [],
                 'audios' => $files->where('kind', 'audio')->pluck('path')->filter()->values()->all(),
             ];

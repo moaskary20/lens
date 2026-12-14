@@ -267,13 +267,14 @@ class AccountController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')->ignore($user->id)],
-            'gender' => Gender::rule(required: false),
             'locale' => ['required', Rule::in(['en', 'ar'])],
             'city_id' => ['required', 'integer', 'exists:cities,id'],
             'password' => AppPassword::rule(required: false),
             'current_password' => ['nullable', 'string'],
             'avatar' => ['nullable', 'image', 'max:4096'],
-        ], $user->isVendor() ? VendorAppProfile::rules(true) : []), array_merge(AppPassword::messages(), [
+        ], $user->isVendor() ? VendorAppProfile::rules(true) : [
+            'gender' => Gender::rule(required: false),
+        ]), array_merge(AppPassword::messages(), [
             'phone.required' => Egypt::mobileMessage(),
             'phone.regex' => Egypt::mobileMessage(),
             'phone.unique' => Egypt::mobileUniqueMessage(),
@@ -305,7 +306,7 @@ class AccountController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'],
-            'gender' => $data['gender'] ?? $user->gender,
+            'gender' => $user->isVendor() ? $user->gender : ($data['gender'] ?? $user->gender),
             'locale' => $data['locale'] ?? $user->locale,
             'city_id' => $data['city_id'],
         ];

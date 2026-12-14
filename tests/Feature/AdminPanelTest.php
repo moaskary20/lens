@@ -385,6 +385,20 @@ class AdminPanelTest extends TestCase
             ->assertDontSee('★', false);
     }
 
+    public function test_bookings_table_shows_the_client_phone(): void
+    {
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $booking = Booking::query()->with('client')->firstOrFail();
+        $phone = (string) $booking->client->phone;
+        $this->assertNotSame('', $phone);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListBookings::class)
+            ->assertCanSeeTableRecords([$booking])
+            ->assertSee($phone, false);
+    }
+
     public function test_payouts_conversations_and_reviews_show_the_full_vendor_account_name(): void
     {
         $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();

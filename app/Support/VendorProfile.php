@@ -952,15 +952,52 @@ class VendorProfile
                     ->maxSize($maxKb)
                     ->helperText(fn ($record = null): string => 'Add multiple photos inside this project. Quota up to '.$quotaMb($record).' MB.'),
                 Hidden::make('saved_video_options'),
-                CheckboxList::make('saved_videos')
+                Hidden::make('saved_video_urls'),
+                Placeholder::make('saved_video_players')
                     ->label('Project videos')
+                    ->content(function (Get $get): HtmlString {
+                        $paths = $get('saved_videos');
+                        $urls = $get('saved_video_urls');
+                        $names = $get('saved_video_options');
+                        $paths = is_array($paths) ? array_values(array_filter($paths, fn ($path): bool => is_string($path) && $path !== '')) : [];
+                        $urls = is_array($urls) ? $urls : [];
+                        $names = is_array($names) ? $names : [];
+                        if ($paths === []) {
+                            return new HtmlString('<p class="text-sm text-gray-500 dark:text-gray-400">No project videos yet.</p>');
+                        }
+
+                        $cards = '';
+                        foreach ($paths as $path) {
+                            $url = is_string($urls[$path] ?? null) && $urls[$path] !== ''
+                                ? (string) $urls[$path]
+                                : (string) (VendorAppProfile::publicUrl($path) ?? '');
+                            $name = e((string) ($names[$path] ?? basename($path)));
+                            if ($url === '') {
+                                $cards .= '<div style="background:#111;border-radius:12px;padding:16px;color:#bbb">'.$name.'</div>';
+                                continue;
+                            }
+                            $src = e($url).'#t=0.1';
+                            $cards .= '<figure style="margin:0">'.
+                                '<video src="'.$src.'" controls preload="metadata" playsinline '.
+                                'style="display:block;width:100%;max-height:240px;background:#000;border-radius:12px"></video>'.
+                                '<figcaption class="text-sm text-gray-500 dark:text-gray-400" style="margin-top:6px">'.$name.'</figcaption>'.
+                                '</figure>';
+                        }
+
+                        return new HtmlString(
+                            '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">'.$cards.'</div>'
+                        );
+                    })
+                    ->columnSpanFull(),
+                CheckboxList::make('saved_videos')
+                    ->label('Keep these videos')
                     ->options(function (Get $get): array {
                         $options = $get('saved_video_options');
 
                         return is_array($options) ? $options : [];
                     })
                     ->columns(1)
-                    ->helperText('Listed by filename so admin does not load the clip. Uncheck a video to remove it.'),
+                    ->helperText('Uncheck a video to remove it when you save.'),
                 self::publicMediaUpload('videos')
                     ->label('Add project videos')
                     ->directory('portfolios')
@@ -969,7 +1006,7 @@ class VendorProfile
                     ->previewable(false)
                     ->acceptedFileTypes(['video/mp4', 'video/quicktime', 'video/webm'])
                     ->maxSize($maxKb)
-                    ->helperText('New clips only. Saved videos appear in the list above instantly.'),
+                    ->helperText('Upload additional clips. Existing videos play in the gallery above.'),
                 self::publicMediaUpload('audios')
                     ->label('Project voice samples')
                     ->directory('portfolios')

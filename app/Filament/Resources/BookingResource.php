@@ -77,6 +77,13 @@ class BookingResource extends Resource
                 Select::make('client_id')->label('Client')->relationship('client', 'name')->searchable()->preload()->required()
                     ->live()
                     ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateTravel($get, $set)),
+                Placeholder::make('client_phone')
+                    ->label('Client phone')
+                    ->content(function (Get $get, ?Booking $record): string {
+                        $client = User::query()->find($get('client_id')) ?? $record?->client;
+
+                        return filled($client?->phone) ? (string) $client->phone : 'No phone on this client.';
+                    }),
                 Select::make('vendor_id')->label('Vendor')->relationship('vendor', 'display_name', modifyQueryUsing: fn ($query) => $query->with('user'))
                     ->getOptionLabelFromRecordUsing(fn (Vendor $record): string => $record->user?->name ?? $record->display_name)
                     ->searchable()->preload()->required()
@@ -235,7 +242,7 @@ class BookingResource extends Resource
             ->columns([
                 TextColumn::make('reference')->label('Reference')->searchable()->copyable(),
                 TextColumn::make('client.name')->label('Client')->searchable(),
-                TextColumn::make('client.phone')->label('Client phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('client.phone')->label('Client phone')->searchable()->copyable(),
                 TextColumn::make('vendor.user.name')->label('Vendor')->searchable()->wrap(),
                 TextColumn::make('vendor.user.phone')->label('Vendor phone')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('vendor.vendorType.name_en')->label('Type'),

@@ -90,7 +90,6 @@ class EditVendor extends EditRecord
         $data['user_name'] = $user?->name ?: ($this->record->display_name ?: '');
         $data['user_email'] = $user?->email ?: ($this->record->contact_email ?: '');
         $data['user_phone'] = $user?->phone ?: ($this->record->contact_phone ?: '');
-        $data['user_gender'] = $user?->gender;
         $data = array_merge($data, VendorAppProfile::identityMediaForAdminForm($this->record));
         $data['profile_filters'] = VendorProfile::hydrateProfileFilters($this->record);
         $data['project_groups'] = VendorAppProfile::presentProjectsForAdmin($this->record);
@@ -112,7 +111,6 @@ class EditVendor extends EditRecord
             'user_name' => $data['user_name'] ?? null,
             'user_email' => $data['user_email'] ?? null,
             'user_phone' => $data['user_phone'] ?? null,
-            'user_gender' => $data['user_gender'] ?? null,
             'user_password' => $data['user_password'] ?? null,
         ];
         unset(
@@ -123,7 +121,6 @@ class EditVendor extends EditRecord
             $data['user_email'],
             $data['user_password'],
             $data['user_phone'],
-            $data['user_gender'],
         );
 
         return VendorAppProfile::scrubIdentityMedia($data, $this->record);
@@ -164,7 +161,6 @@ class EditVendor extends EditRecord
         $name = trim((string) ($this->accountFields['user_name'] ?? ''));
         $email = EmailIdentity::normalize((string) ($this->accountFields['user_email'] ?? ''));
         $phone = trim((string) ($this->accountFields['user_phone'] ?? ''));
-        $gender = trim((string) ($this->accountFields['user_gender'] ?? ''));
         $password = (string) ($this->accountFields['user_password'] ?? '');
 
         if ($email !== '') {
@@ -180,9 +176,6 @@ class EditVendor extends EditRecord
         }
         if ($phone !== '') {
             $updates['phone'] = $phone;
-        }
-        if ($gender !== '') {
-            $updates['gender'] = $gender;
         }
         if ($password !== '') {
             $updates['password'] = $password;

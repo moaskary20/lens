@@ -44,7 +44,6 @@ class AppAuthTest extends TestCase
             'email_token' => $token,
             'password' => 'Password1!',
             'role' => 'vendor',
-            'gender' => 'male',
             'phone' => '01112345678',
             'city_id' => $cairo->id,
             'vendor_type' => 'videographer',
@@ -217,6 +216,7 @@ class AppAuthTest extends TestCase
             ->assertJsonPath('role', 'vendor');
 
         $user = User::query()->where('email', 'cairo.motion@lens.app')->firstOrFail();
+        $this->assertNull($user->gender);
         $vendor = Vendor::query()->where('user_id', $user->id)->firstOrFail();
         $this->assertNull($vendor->latitude);
         $this->assertNull($vendor->longitude);
@@ -488,6 +488,22 @@ class AppAuthTest extends TestCase
             'phone' => '01044445555',
             'city_id' => $cairo->id,
         ]))->assertStatus(422)->assertJsonValidationErrors('gender');
+    }
+
+    public function test_vendor_register_does_not_require_gender(): void
+    {
+        Storage::fake('public');
+
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => 'nogender.vendor@lens.app',
+            'phone' => '01066667777',
+            'whatsapp' => '01066667777',
+            'wallet_phone' => '01066667777',
+        ]))->assertCreated()
+            ->assertJsonPath('role', 'vendor')
+            ->assertJsonPath('gender', null);
+
+        $this->assertNull(User::query()->where('email', 'nogender.vendor@lens.app')->value('gender'));
     }
 
     public function test_register_requires_a_verified_email_otp(): void

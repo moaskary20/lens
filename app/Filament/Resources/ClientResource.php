@@ -114,7 +114,7 @@ class ClientResource extends Resource
                 ImageColumn::make('avatar')->label('')->circular()->disk('public'),
                 TextColumn::make('name')->label('Name')->searchable()->sortable(),
                 TextColumn::make('email')->label('Email')->searchable(),
-                TextColumn::make('phone')->label('Phone')->searchable(),
+                TextColumn::make('phone')->label('Phone')->searchable()->copyable(),
                 TextColumn::make('gender')->label('Gender')->formatStateUsing(fn (?string $state): string => Gender::options()[$state] ?? '—'),
                 TextColumn::make('city.name_en')->label('Governorate'),
                 IconColumn::make('is_active')->label('Active')->boolean(),

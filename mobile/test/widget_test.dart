@@ -1232,9 +1232,7 @@ void main() {
       find.widgetWithText(TextField, 'Full name *'),
       'Yasmin Lens',
     );
-    expect(find.text('Gender *'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('register-gender-female')));
-    await tester.pump();
+    expect(find.text('Gender *'), findsNothing);
     await tester.enterText(
       find.widgetWithText(TextField, 'Email *'),
       'yasmin@lens.app',

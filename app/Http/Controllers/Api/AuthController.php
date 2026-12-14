@@ -533,7 +533,6 @@ class AuthController extends Controller
             'password' => AppPassword::rule(),
             'role' => ['required', Rule::in(['client', 'vendor'])],
             'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')],
-            'gender' => Gender::rule(),
             'locale' => ['nullable', Rule::in(['en', 'ar'])],
             'city_id' => ['required', 'integer', 'exists:cities,id'],
         ];
@@ -541,6 +540,7 @@ class AuthController extends Controller
             $rules = array_merge($rules, VendorAppProfile::rules(true));
             $rules['wallet_phone'] = ['nullable', 'required_if:payout_method,wallet', Egypt::mobileRule()];
         } else {
+            $rules['gender'] = Gender::rule();
             $rules['avatar'] = ['required', 'image', 'max:8192'];
         }
 
@@ -575,7 +575,7 @@ class AuthController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'gender' => $data['gender'],
+            'gender' => $isVendor ? null : ($data['gender'] ?? null),
             'password' => $data['password'],
             'role' => $data['role'],
             'city_id' => $data['city_id'] ?? null,

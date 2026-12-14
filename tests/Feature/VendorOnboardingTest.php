@@ -36,7 +36,9 @@ class VendorOnboardingTest extends TestCase
             ->assertSee('Primary specialties')
             ->assertSee('Previous projects')
             ->assertSee('Half-day price (6 hours)')
-            ->assertSee('Full-day price (12 hours)');
+            ->assertSee('Full-day price (12 hours)')
+            ->assertDontSee('>Man<', false)
+            ->assertDontSee('>Woman<', false);
     }
 
     public function test_studio_edit_shows_rooms_props_and_hourly_calendar(): void

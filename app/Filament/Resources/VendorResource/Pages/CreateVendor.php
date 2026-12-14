@@ -49,7 +49,6 @@ class CreateVendor extends CreateRecord
                 'email' => $data['user_email'],
                 'password' => Hash::make($data['user_password']),
                 'phone' => $data['user_phone'],
-                'gender' => $data['user_gender'] ?? null,
                 'role' => 'vendor',
                 'email_verified_at' => now(),
             ]);
@@ -60,7 +59,7 @@ class CreateVendor extends CreateRecord
         $this->projectGroups = is_array($data['project_groups'] ?? null) ? $data['project_groups'] : [];
         $this->weekDays = is_array($data['weekDays'] ?? null) ? $data['weekDays'] : [];
         unset($data['profile_filters'], $data['project_groups'], $data['weekDays'],
-            $data['user_name'], $data['user_email'], $data['user_password'], $data['user_phone'], $data['user_gender']);
+            $data['user_name'], $data['user_email'], $data['user_password'], $data['user_phone']);
 
         return VendorAppProfile::scrubIdentityMedia($data);
     }

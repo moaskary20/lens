@@ -119,7 +119,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   String? _emailToken;
   String _verifiedEmail = '';
   String? _error;
-  String? _gender;
   String? _vendorType;
   String? _cityId;
   DateTime? _dob;
@@ -368,10 +367,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   void _applyProfile(Map<String, dynamic> payload) {
     _name.text = payload['name']?.toString() ?? _name.text;
     _email.text = payload['email']?.toString() ?? _email.text;
-    final loadedGender = payload['gender']?.toString();
-    if (loadedGender == 'male' || loadedGender == 'female') {
-      _gender = loadedGender;
-    }
     _phone.text = payload['phone']?.toString() ?? _phone.text;
     _cityId = payload['city_id']?.toString() ?? _cityId;
     final vendor = Map<String, dynamic>.from(
@@ -509,9 +504,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   String? _identityError({required bool requirePassword}) {
     if (_name.text.trim().isEmpty || _email.text.trim().isEmpty) {
       return 'Enter your full name and email.';
-    }
-    if (_gender != 'male' && _gender != 'female') {
-      return 'Choose man or woman.';
     }
     if (requirePassword) {
       final passwordError = AppPassword.validate(_password.text);
@@ -1142,7 +1134,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         'pricing_model_id': int.parse(_selectedPricing!.id),
       if (_emailToken != null) 'email_token': _emailToken,
       'phone': EgyptPhone.digits(_phone.text),
-      if (_gender != null) 'gender': _gender,
       'vendor_type': _vendorType,
       'display_name': _displayName.text.trim(),
       'date_of_birth': _dob?.toIso8601String().split('T').first,
@@ -1568,11 +1559,6 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           controller: _name,
           hint: 'Full name *',
           icon: Icons.person_outline_rounded,
-        ),
-        const SizedBox(height: 12),
-        RegisterGenderPicker(
-          value: _gender,
-          onChanged: (value) => setState(() => _gender = value),
         ),
         const SizedBox(height: 12),
         RegisterField(

@@ -144,6 +144,7 @@ class VendorPortfolioProjectsTest extends TestCase
             ->assertSee('Project videos')
             ->assertSee('Project voice samples')
             ->assertDontSee('Completed on')
-            ->assertSee('src="'.asset('storage/'.$coverPath).'"', false);
+            ->assertSee('src="'.asset('storage/'.$coverPath).'"', false)
+            ->assertSee('<video', false);
     }
 }
