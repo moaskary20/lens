@@ -32,6 +32,28 @@ class Deliverable extends Model
         return VendorAppProfile::publicUrl($this->path);
     }
 
+    public function previewUrl(): ?string
+    {
+        $url = $this->publicUrl();
+        if ($url) {
+            return $url;
+        }
+
+        $path = trim(str_replace('\\', '/', (string) $this->path));
+        if ($path === '' || $path === '0') {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+        $relative = ltrim($path, '/');
+        if (str_starts_with($relative, 'storage/')) {
+            $relative = substr($relative, strlen('storage/'));
+        }
+
+        return $relative === '' ? null : asset('storage/'.$relative);
+    }
+
     public function isImage(): bool
     {
         return self::kindFromPath($this->path, $this->original_name) === 'image';

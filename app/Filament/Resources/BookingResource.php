@@ -217,7 +217,7 @@ class BookingResource extends Resource
                         ->columnSpanFull(),
                 ]),
             Section::make('Current files')
-                ->description('Vendor delivery folders. Photos open as a slider inside each folder.')
+                ->description('Every vendor delivery file. Photos open in the same popup slider as Project photos.')
                 ->schema([
                     Placeholder::make('delivery_folders')
                         ->hiddenLabel()

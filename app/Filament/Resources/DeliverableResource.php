@@ -76,7 +76,7 @@ class DeliverableResource extends Resource
                             && ! in_array($record?->booking?->status, ['approved', 'completed'], true)),
                 ])->columns(2),
             Section::make('Current files')
-                ->description('Folders from this booking. Swipe or use arrows to review photos inside each folder.')
+                ->description('Every file in this booking. Photos open in the same popup slider as Project photos.')
                 ->schema([
                     Placeholder::make('current_file')
                         ->hiddenLabel()

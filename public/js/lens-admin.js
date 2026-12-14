@@ -212,6 +212,19 @@
             return;
         }
 
+        const galleryThumb = event.target.closest('[data-lens-gallery-image]');
+        if (galleryThumb) {
+            const root = galleryThumb.closest('.lens-file-gallery') ?? galleryThumb.parentElement;
+            const gallery = Array.from(root?.querySelectorAll('[data-lens-gallery-image]') ?? [])
+                .map((item) => item.getAttribute('data-lens-gallery-image'))
+                .filter((value) => typeof value === 'string' && value !== '');
+            const start = gallery.indexOf(galleryThumb.getAttribute('data-lens-gallery-image') ?? '');
+            event.preventDefault();
+            event.stopPropagation();
+            openImagePreview(gallery.length ? gallery : [galleryThumb.getAttribute('data-lens-gallery-image')], start >= 0 ? start : 0);
+            return;
+        }
+
         const clickedPreview = event.target.closest(
             '.filepond--image-preview-wrapper, .filepond--image-preview',
         );

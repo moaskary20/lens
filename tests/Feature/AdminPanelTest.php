@@ -11,9 +11,11 @@ use App\Filament\Resources\PayoutResource\Pages\ListPayouts;
 use App\Filament\Resources\ReviewResource\Pages\ListReviews;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Resources\DeliverableResource\Pages\EditDeliverable;
 use App\Filament\Resources\VendorResource\Pages\EditVendor;
 use App\Filament\Resources\VendorResource\Pages\ListVendors;
 use App\Models\Booking;
+use App\Models\Deliverable;
 use App\Models\Conversation;
 use App\Models\Payout;
 use App\Models\Review;
@@ -498,5 +500,51 @@ class AdminPanelTest extends TestCase
                 'user_email' => 'vendor@lens.app',
                 'user_phone' => '01022223344',
             ]);
+    }
+
+    public function test_edit_deliverable_shows_every_current_file_and_photo_gallery(): void
+    {
+        Storage::fake('public');
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+        $booking = Booking::query()->where('reference', 'LN-1001')->firstOrFail();
+        Storage::disk('public')->put('deliverables/hero-one.jpg', 'img-one');
+        Storage::disk('public')->put('deliverables/hero-two.jpg', 'img-two');
+        Storage::disk('public')->put('deliverables/cut.mp4', 'video');
+
+        $first = Deliverable::query()->create([
+            'booking_id' => $booking->id,
+            'path' => 'deliverables/hero-one.jpg',
+            'original_name' => 'hero-one.jpg',
+            'folder' => 'Edited photos',
+            'version' => 1,
+            'is_watermarked' => true,
+            'is_unlocked' => false,
+        ]);
+        Deliverable::query()->create([
+            'booking_id' => $booking->id,
+            'path' => 'deliverables/hero-two.jpg',
+            'original_name' => 'hero-two.jpg',
+            'folder' => 'Edited photos',
+            'version' => 1,
+            'is_watermarked' => true,
+            'is_unlocked' => false,
+        ]);
+        Deliverable::query()->create([
+            'booking_id' => $booking->id,
+            'path' => 'deliverables/cut.mp4',
+            'original_name' => 'cut.mp4',
+            'folder' => 'Edited photos',
+            'version' => 1,
+            'is_watermarked' => true,
+            'is_unlocked' => false,
+        ]);
+
+        $this->actingAs($admin);
+        Livewire::test(EditDeliverable::class, ['record' => $first->getRouteKey()])
+            ->assertSee('hero-one.jpg')
+            ->assertSee('hero-two.jpg')
+            ->assertSee('cut.mp4')
+            ->assertSee('data-lens-gallery-image', false)
+            ->assertSee('Edited photos');
     }
 }
