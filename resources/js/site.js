@@ -1669,12 +1669,17 @@ document.addEventListener('alpine:init', () => {
             return Boolean(slots.budget_band || slots.min_price || slots.max_price);
         },
         initials(name) {
-            return String(name || 'L')
+            const parts = String(name || '')
                 .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase() || '')
-                .join('') || 'L';
+                .map((part) => part.replace(/[^A-Za-z\u0600-\u06FF]/g, ''))
+                .filter(Boolean);
+            if (!parts.length) {
+                return 'L';
+            }
+            if (parts.length === 1) {
+                return parts[0][0].toUpperCase();
+            }
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
         },
         reset() {
             this.conversationId = null;

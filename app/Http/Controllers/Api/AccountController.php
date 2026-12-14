@@ -24,6 +24,7 @@ use App\Support\Gender;
 use App\Support\Finance;
 use App\Support\Roles;
 use App\Support\VendorAppProfile;
+use App\Support\VendorNamePrivacy;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -621,7 +622,7 @@ class AccountController extends Controller
                 'badges' => [],
                 'cover_url' => $client?->avatarUrl(),
                 'profile_photo_url' => $client?->avatarUrl(),
-                'initials' => mb_strtoupper(mb_substr((string) ($client?->name ?: 'C'), 0, 1)),
+                'initials' => VendorNamePrivacy::initials((string) ($client?->name ?: 'C')),
                 'tags' => [],
                 'verified' => false,
                 'latitude' => $booking->location_lat,
@@ -641,7 +642,7 @@ class AccountController extends Controller
                     ?: VendorPhotos::cover($vendor?->vendorType?->slug ?? 'photographer', (int) ($vendor?->id ?? 1)),
                 'profile_photo_url' => VendorAppProfile::publicUrl($vendor?->profile_photo)
                     ?: VendorPhotos::portrait($vendor?->vendorType?->slug ?? 'photographer', (int) ($vendor?->id ?? 1)),
-                'initials' => mb_strtoupper(mb_substr((string) $vendor?->display_name, 0, 1)),
+                'initials' => VendorNamePrivacy::initials((string) ($vendor?->display_name ?: 'C')),
                 'tags' => [],
                 'verified' => $vendor?->isPubliclyVerified() ?? false,
                 'latitude' => $vendor?->latitude,

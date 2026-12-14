@@ -22,6 +22,7 @@ use App\Support\Roles;
 use App\Support\RegisterEmailOtp;
 use App\Support\RegisterMedia;
 use App\Support\VendorAppProfile;
+use App\Support\VendorNamePrivacy;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -880,7 +881,7 @@ class AuthController extends Controller
                 'badges' => $vendor?->badges?->pluck('slug')->values()->all() ?? [],
                 'cover_url' => $coverUrl,
                 'profile_photo_url' => $profileUrl,
-                'initials' => mb_strtoupper(mb_substr((string) ($vendor?->display_name ?: 'C'), 0, 1)),
+                'initials' => VendorNamePrivacy::initials((string) ($vendor?->display_name ?: 'C')),
                 'tags' => [],
                 'verified' => $vendor?->isPubliclyVerified() ?? false,
                 'latitude' => $vendor?->latitude,

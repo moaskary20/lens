@@ -332,7 +332,11 @@ class VendorCard {
       badges: (json['badges'] as List<dynamic>? ?? const []).map((item) => '$item').toList(),
       coverUrl: _mediaField(json['cover_url']),
       profilePhotoUrl: _mediaField(json['profile_photo_url']),
-      initials: json['initials']?.toString() ?? 'L',
+      initials: () {
+        final fromApi = json['initials']?.toString().trim() ?? '';
+        final fromName = vendorInitials(json['display_name']?.toString() ?? '');
+        return fromName != 'L' ? fromName : (fromApi.isEmpty ? 'L' : fromApi);
+      }(),
       tags: (json['tags'] as List<dynamic>? ?? const []).map((item) => '$item').where((item) => item.isNotEmpty).toList(),
       startingFrom: json['starting_from'] == null ? null : _asDouble(json['starting_from']),
       verified: json['verified'] == true || (json['badges'] as List<dynamic>? ?? const []).map((item) => '$item').contains('verified'),
@@ -444,20 +448,44 @@ class VendorCard {
     );
   }
 
-  /// First and last letter of the vendor name (browse privacy).
-  String get maskedName {
-    final letters = displayName
+  /// First letter of the first name and last name (browse privacy).
+  String get maskedName => maskVendorName(displayName);
+
+  static List<String> vendorNameWords(String name) {
+    return name
         .trim()
-        .replaceAll(RegExp(r'[^A-Za-z\u0600-\u06FF]'), '');
-    if (letters.isEmpty) {
+        .split(RegExp(r'\s+'))
+        .map((part) => part.replaceAll(RegExp(r'[^A-Za-z\u0600-\u06FF]'), ''))
+        .where((part) => part.isNotEmpty)
+        .toList();
+  }
+
+  static String maskVendorWord(String word) {
+    final first = word[0].toUpperCase();
+    return word.length == 1 ? '$first.' : '$first••••';
+  }
+
+  static String maskVendorName(String name) {
+    final words = vendorNameWords(name);
+    if (words.isEmpty) {
       return 'C.';
     }
-    final first = letters[0].toUpperCase();
-    if (letters.length == 1) {
-      return '$first.';
+    if (words.length == 1) {
+      return maskVendorWord(words.first);
     }
-    final last = letters[letters.length - 1].toUpperCase();
-    return '$first••••$last';
+    return '${maskVendorWord(words.first)} ${maskVendorWord(words.last)}';
+  }
+
+  static String vendorInitials(String name) {
+    final words = vendorNameWords(name);
+    if (words.isEmpty) {
+      return 'L';
+    }
+    final first = words.first[0].toUpperCase();
+    if (words.length == 1) {
+      return first;
+    }
+    return '$first${words.last[0].toUpperCase()}';
   }
 
   /// Browse / discovery name — full only after this client booked the vendor.

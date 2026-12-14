@@ -175,14 +175,7 @@ class ChatThread
 
     protected static function initials(?string $name): string
     {
-        $parts = preg_split('/\s+/', trim((string) $name)) ?: [];
-        $letters = collect($parts)
-            ->filter()
-            ->take(2)
-            ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
-            ->implode('');
-
-        return $letters !== '' ? $letters : 'L';
+        return VendorNamePrivacy::initials((string) $name);
     }
 
     protected static function dayLabel(Message $message): string

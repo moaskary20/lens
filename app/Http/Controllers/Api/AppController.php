@@ -24,6 +24,7 @@ use App\Support\VendorAppProfile;
 use App\Support\VendorProfile;
 use App\Support\VendorRegisterCatalog;
 use App\Support\SearchQuery;
+use App\Support\VendorNamePrivacy;
 use App\Support\VendorPhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -693,10 +694,7 @@ class AppController extends Controller
 
     protected function initials(string $name): string
     {
-        $parts = preg_split('/\s+/', trim($name)) ?: [];
-        $letters = collect($parts)->filter()->take(2)->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)));
-
-        return $letters->implode('') ?: 'L';
+        return VendorNamePrivacy::initials($name);
     }
 
     protected function tagLabel(string $slug, string $fallback): string

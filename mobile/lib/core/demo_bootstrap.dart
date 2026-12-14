@@ -123,7 +123,7 @@ class DemoBootstrap {
           'slug': 'photographer',
           'title': 'Popular Photographer',
           'vendors': [
-            _vendor(1, 'Fahad Studio Light', 'photographer', 'Photographer', 'FS', 4.9, 37, ['F&B', 'Events', 'Product']),
+            _vendor(1, 'Fahad Studio Light', 'photographer', 'Photographer', 'FL', 4.9, 37, ['F&B', 'Events', 'Product']),
             _vendor(2, 'Cairo Frame Co.', 'photographer', 'Photographer', 'CF', 4.8, 24, ['Portrait', 'Fashion']),
             _vendor(11, 'Ahmed Khaled', 'photographer', 'Photographer', 'AK', 4.9, 128, ['Portrait', 'Lifestyle'], price: 2500),
           ],
@@ -167,7 +167,7 @@ class DemoBootstrap {
               'Nile Loft Studio',
               'studio',
               'Studio',
-              'NL',
+              'NS',
               4.8,
               215,
               ['Lifestyle', 'Photo', 'Video'],

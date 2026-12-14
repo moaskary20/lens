@@ -411,7 +411,7 @@ void main() {
     await tester.tap(find.byKey(const Key('view-all-photographer')));
     await tester.pumpAndSettle();
     expect(find.text('Photographers'), findsWidgets);
-    expect(find.text('F••••T'), findsWidgets);
+    expect(find.text('F•••• L••••'), findsWidgets);
     expect(find.text('Fahad Studio Light'), findsNothing);
     expect(find.text('Sort'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
@@ -422,7 +422,7 @@ void main() {
     await tester.tap(find.byKey(const Key('view-all-studio')));
     await tester.pumpAndSettle();
     expect(find.text('Studios'), findsWidgets);
-    expect(find.text('N••••O'), findsWidgets);
+    expect(find.text('N•••• S••••'), findsWidgets);
     expect(find.text('Nile Loft Studio'), findsNothing);
     expect(find.text('Sort'), findsOneWidget);
   });
@@ -547,7 +547,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(CategoryListPage),
-        matching: find.text('F••••T'),
+        matching: find.text('F•••• L••••'),
       ),
     );
     await tester.pumpAndSettle();
@@ -563,7 +563,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(VendorProfilePage),
-        matching: find.text('F••••T'),
+        matching: find.text('F•••• L••••'),
       ),
       findsOneWidget,
     );
@@ -690,7 +690,7 @@ void main() {
     expect(find.byKey(const Key('home-category-food_stylist')), findsOneWidget);
     expect(find.byKey(const Key('home-category-ai_video')), findsNothing);
     expect(find.byKey(const Key('home-category-voiceover')), findsNothing);
-    expect(find.text('F••••T', skipOffstage: false), findsOneWidget);
+    expect(find.text('F•••• L••••', skipOffstage: false), findsOneWidget);
     expect(find.text('Fahad Studio Light', skipOffstage: false), findsNothing);
     expect(find.text('Featured Studios', skipOffstage: false), findsOneWidget);
     expect(find.byIcon(Icons.favorite_border_rounded), findsWidgets);
@@ -812,9 +812,9 @@ void main() {
     expect(find.text('Filter'), findsOneWidget);
     expect(find.text('Map'), findsOneWidget);
     expect(find.text('Recommended'), findsOneWidget);
-    expect(find.text('F••••T'), findsOneWidget);
+    expect(find.text('F•••• L••••'), findsOneWidget);
     expect(find.text('Fahad Studio Light'), findsNothing);
-    await tester.tap(find.text('F••••T'));
+    await tester.tap(find.text('F•••• L••••'));
     await tester.pumpAndSettle();
     expect(find.text('Book Now'), findsOneWidget);
     await tester.ensureVisible(find.text('Book Now'));
@@ -1783,7 +1783,7 @@ Map<String, dynamic> _bootstrap() {
             'rating_avg': '4.90',
             'rating_count': '37',
             'badges': ['top-rated', 'verified'],
-            'initials': 'FS',
+            'initials': 'FL',
             'tags': ['F&B', 'Events', 'Product'],
             'starting_from': 2500,
             'hourly_price': 900,
@@ -1807,7 +1807,7 @@ Map<String, dynamic> _bootstrap() {
             'rating_avg': 4.7,
             'rating_count': 28,
             'badges': [],
-            'initials': 'NL',
+            'initials': 'NS',
           },
         ],
       },

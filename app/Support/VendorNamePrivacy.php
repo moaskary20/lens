@@ -12,23 +12,62 @@ class VendorNamePrivacy
     protected static array $bookedIdsByUser = [];
 
     /**
-     * Browse privacy: first + last letter only (matches the mobile app).
+     * Browse privacy: first letter of the first name and last name (matches the mobile app).
      */
     public static function mask(string $name): string
     {
-        $letters = preg_replace('/[^A-Za-z\x{0600}-\x{06FF}]/u', '', trim($name)) ?? '';
-        if ($letters === '') {
+        $parts = self::nameWords($name);
+        if ($parts === []) {
             return 'C.';
         }
 
-        $first = mb_strtoupper(mb_substr($letters, 0, 1));
-        if (mb_strlen($letters) === 1) {
+        if (count($parts) === 1) {
+            return self::maskWord($parts[0]);
+        }
+
+        return self::maskWord($parts[0]).' '.self::maskWord($parts[array_key_last($parts)]);
+    }
+
+    public static function initials(string $name): string
+    {
+        $parts = self::nameWords($name);
+        if ($parts === []) {
+            return 'L';
+        }
+
+        $first = mb_strtoupper(mb_substr($parts[0], 0, 1));
+        if (count($parts) === 1) {
+            return $first;
+        }
+
+        return $first.mb_strtoupper(mb_substr($parts[array_key_last($parts)], 0, 1));
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function nameWords(string $name): array
+    {
+        $parts = preg_split('/\s+/u', trim($name)) ?: [];
+        $words = [];
+        foreach ($parts as $part) {
+            $letters = preg_replace('/[^A-Za-z\x{0600}-\x{06FF}]/u', '', $part) ?? '';
+            if ($letters !== '') {
+                $words[] = $letters;
+            }
+        }
+
+        return $words;
+    }
+
+    protected static function maskWord(string $word): string
+    {
+        $first = mb_strtoupper(mb_substr($word, 0, 1));
+        if (mb_strlen($word) === 1) {
             return $first.'.';
         }
 
-        $last = mb_strtoupper(mb_substr($letters, -1));
-
-        return $first.'••••'.$last;
+        return $first.'••••';
     }
 
     /**
@@ -82,8 +121,8 @@ class VendorNamePrivacy
             $vendor['bio'] = str_replace($full, $visible, (string) $vendor['bio']);
         }
 
-        if (isset($vendor['initials']) && $visible !== '') {
-            $vendor['initials'] = mb_strtoupper(mb_substr($visible, 0, 1));
+        if (isset($vendor['initials'])) {
+            $vendor['initials'] = self::initials($full !== '' ? $full : $visible);
         }
 
         return $vendor;
