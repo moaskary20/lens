@@ -12,10 +12,72 @@ import 'package:lens/core/session_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 @pragma('vm:entry-point')
-Future<void> lensFirebaseMessagingBackgroundHandler(RemoteMessage message) async {
+Future<void> lensFirebaseMessagingBackgroundHandler(
+  RemoteMessage message,
+) async {
+  if (!Platform.isAndroid) {
+    return;
+  }
   try {
-    await Firebase.initializeApp();
-  } catch (_) {}
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
+  } catch (error, stack) {
+    debugPrint('Firebase background init failed: $error\n$stack');
+    return;
+  }
+  if (message.notification != null) {
+    return;
+  }
+
+  final title = message.data['title']?.toString() ?? 'Lens';
+  final body = message.data['body']?.toString() ?? '';
+  if (title.isEmpty && body.isEmpty) {
+    return;
+  }
+
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(
+    settings: const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    ),
+  );
+  final androidPlugin = plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+  await androidPlugin?.createNotificationChannel(
+    const AndroidNotificationChannel(
+      PushAlerts._channelId,
+      PushAlerts._channelName,
+      description: 'Bookings, messages, and account alerts from Lens',
+      importance: Importance.high,
+      playSound: true,
+      enableVibration: true,
+      showBadge: true,
+    ),
+  );
+
+  final id = (message.messageId ?? '$title$body').hashCode & 0x7fffffff;
+  await plugin.show(
+    id: id == 0 ? 1 : id,
+    title: title,
+    body: body,
+    notificationDetails: const NotificationDetails(
+      android: AndroidNotificationDetails(
+        PushAlerts._channelId,
+        PushAlerts._channelName,
+        channelDescription: 'Bookings, messages, and account alerts from Lens',
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.message,
+        visibility: NotificationVisibility.public,
+      ),
+    ),
+    payload: 'inbox',
+  );
 }
 
 /// Shows Lens inbox alerts in the Android / iOS system tray (FCM + local poll).
@@ -141,6 +203,11 @@ class PushAlerts {
         onDidReceiveNotificationResponse: _onTap,
       );
       _ready = true;
+      final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp == true &&
+          launchDetails?.notificationResponse?.payload == 'inbox') {
+        _openInboxPending = true;
+      }
     }
 
     if (Platform.isAndroid) {
@@ -230,7 +297,9 @@ class PushAlerts {
         'token': token,
         'platform': Platform.isIOS ? 'ios' : 'android',
       });
-    } catch (_) {}
+    } catch (error, stack) {
+      debugPrint('FCM device token registration failed: $error\n$stack');
+    }
   }
 
   Future<void> clearDeviceToken() async {
@@ -419,11 +488,6 @@ class PushAlerts {
   }
 
   Future<String?> _resolvePushToken() async {
-    if (_deviceToken != null &&
-        _deviceToken!.isNotEmpty &&
-        !_deviceToken!.startsWith('lens-local-')) {
-      return _deviceToken;
-    }
     if (_firebaseReady) {
       try {
         final token = await FirebaseMessaging.instance.getToken();
@@ -436,7 +500,12 @@ class PushAlerts {
         debugPrint('FCM getToken failed: $error');
       }
     }
-    return null;
+    final cached = _deviceToken;
+    return cached != null &&
+            cached.isNotEmpty &&
+            !cached.startsWith('lens-local-')
+        ? cached
+        : null;
   }
 
   Future<void> _show(

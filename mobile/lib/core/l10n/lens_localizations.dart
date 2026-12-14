@@ -827,6 +827,7 @@ class LensLocalizations {
     'Shoes (EU)': 'مقاس الحذاء (EU)',
     'Size': 'المقاس',
     'Work experience': 'الخبرة العملية',
+    'No experience listed yet.': 'لا توجد تفاصيل عن الخبرة بعد.',
     'Hair color': 'لون الشعر',
     'Eye color': 'لون العين',
     'Experience': 'الخبرة',

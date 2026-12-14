@@ -29,6 +29,7 @@ class VendorChatPage extends StatefulWidget {
     this.clientId,
     this.phone,
     this.whatsapp,
+    this.api,
   });
 
   final VendorCard vendor;
@@ -41,6 +42,7 @@ class VendorChatPage extends StatefulWidget {
   final int? clientId;
   final String? phone;
   final String? whatsapp;
+  final ApiClient? api;
 
   @override
   State<VendorChatPage> createState() => _VendorChatPageState();
@@ -53,7 +55,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
   static const _bar = LensColors.charcoal;
 
   final _input = TextEditingController();
-  final _api = ApiClient();
+  late final ApiClient _api;
   Timer? _poll;
   int? _conversationId;
   String? _remoteTitle;
@@ -137,6 +139,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
   @override
   void initState() {
     super.initState();
+    _api = widget.api ?? ApiClient();
     _connect();
   }
 
@@ -207,7 +210,7 @@ class _VendorChatPageState extends State<VendorChatPage> {
       _remoteWhen = session['when']?.toString();
       _remoteWhere = session['where']?.toString();
       _remoteStatus = session['status']?.toString();
-      _items = messages.isEmpty ? const [] : _withDays(messages);
+      _items = messages.isEmpty ? <_ChatItem>[] : _withDays(messages);
     });
   }
 
@@ -237,14 +240,19 @@ class _VendorChatPageState extends State<VendorChatPage> {
       return;
     }
     _input.clear();
-    await _postMessage(
+    final sent = await _postMessage(
       type: 'text',
       body: text,
       local: _ChatItem.text(mine: true, text: text, time: _now()),
     );
+    if (!sent && mounted) {
+      _input
+        ..text = text
+        ..selection = TextSelection.collapsed(offset: text.length);
+    }
   }
 
-  Future<void> _postMessage({
+  Future<bool> _postMessage({
     required String type,
     String? body,
     String? location,
@@ -252,20 +260,21 @@ class _VendorChatPageState extends State<VendorChatPage> {
     List<http.MultipartFile> files = const [],
     _ChatItem? local,
   }) async {
+    if (LensConfig.useNetwork && SessionStore.instance.isGuest) {
+      _toast('Sign in to send a message.');
+      return false;
+    }
     if (local != null) {
       setState(() => _items.add(local));
     }
     if (!_live) {
-      if (local == null) {
-        _toast('Sign in to send a message.');
-      }
-      return;
+      return true;
     }
     if (_conversationId == null) {
       await _connect();
     }
     if (_conversationId == null) {
-      return;
+      return false;
     }
     setState(() {
       _busy = true;
@@ -297,10 +306,15 @@ class _VendorChatPageState extends State<VendorChatPage> {
       if (mounted) {
         _applyPayload(payload);
       }
+      return true;
     } catch (error) {
       if (mounted) {
+        if (local != null) {
+          setState(() => _items.remove(local));
+        }
         _toast(error.toString());
       }
+      return false;
     } finally {
       if (mounted) {
         setState(() {

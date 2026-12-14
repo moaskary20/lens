@@ -1,5 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/demo_bootstrap.dart';
@@ -78,6 +83,98 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Call vendor'), findsOneWidget);
     expect(find.text('WhatsApp vendor'), findsOneWidget);
+  });
+
+  testWidgets('guest messages are not shown as sent and prompt sign-in', (
+    tester,
+  ) async {
+    LensConfig.useNetwork = true;
+    final home = HomeData.fromJson(DemoBootstrap.payload());
+    final vendor = home.popular.first.vendors.first;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: VendorChatPage(vendor: vendor),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Message from a guest');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+
+    expect(find.text('No messages yet.'), findsOneWidget);
+    expect(find.text('Sign in to send a message.'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'Message from a guest',
+    );
+  });
+
+  testWidgets('message is sent after opening an empty conversation', (
+    tester,
+  ) async {
+    LensConfig.useNetwork = true;
+    await SessionStore.instance.applyAccount(
+      const SessionAccount(
+        name: 'Client',
+        email: 'client@lens.app',
+        role: 'client',
+      ),
+    );
+    final home = HomeData.fromJson(DemoBootstrap.payload());
+    final vendor = home.popular.first.vendors.first;
+    final api = ApiClient(
+      baseUrl: 'https://lens.test/api',
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/app/conversations')) {
+          return http.Response(
+            jsonEncode({
+              'id': 42,
+              'session': {'title': 'Test chat', 'status': 'Confirmed'},
+              'messages': [],
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/messages')) {
+          return http.Response(
+            jsonEncode({
+              'id': 42,
+              'session': {'title': 'Test chat', 'status': 'Confirmed'},
+              'messages': [
+                {
+                  'id': 1,
+                  'mine': true,
+                  'type': 'text',
+                  'body': 'Message from a client',
+                  'time': '10:00 AM',
+                },
+              ],
+            }),
+            201,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: LensTheme.dark(),
+        home: VendorChatPage(vendor: vendor, api: api),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No messages yet.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Message from a client');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Message from a client'), findsOneWidget);
+    expect(find.text('No messages yet.'), findsNothing);
   });
 
   testWidgets('chat uses a black person icon when the client has no photo', (

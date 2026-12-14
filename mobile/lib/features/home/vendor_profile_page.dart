@@ -309,7 +309,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
             .where((item) => item.label.isNotEmpty && item.value.isNotEmpty)
             .toList();
     if (_profile.vendorType == 'model') {
-      // Models have no Equipment tab — details render under About.
+      // Model profile details are displayed in their Experience tab.
       _equipment = const [];
       if (_tab == 'Equipment') {
         _tab = 'Portfolio';
@@ -409,7 +409,9 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
 
   List<String> get _tabs {
     if (vendor.vendorType == 'model') {
-      return _allTabs.where((tab) => tab != 'Equipment').toList();
+      return _allTabs
+          .map((tab) => tab == 'Equipment' ? 'Experience' : tab)
+          .toList();
     }
     return _allTabs;
   }
@@ -1288,6 +1290,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         (_tab == 'About' ||
             _tab == 'Specialties' ||
             _tab == 'Equipment' ||
+            _tab == 'Experience' ||
             _tab == 'Reviews')) {
       return _sectionLoading();
     }
@@ -1307,11 +1310,6 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                 fontSize: 14,
               ),
             ),
-            if (vendor.vendorType == 'model' &&
-                _equipmentDetails.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              for (final item in _equipmentDetails) _detailCard(item),
-            ],
           ],
         ),
       ),
@@ -1349,6 +1347,20 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                       runSpacing: 8,
                       children: _equipment.map((item) => _chip(item)).toList(),
                     )),
+      'Experience' =>
+        _equipmentDetails.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  LensLocalizations.text('No experience listed yet.'),
+                  style: const TextStyle(color: _muted),
+                ),
+              )
+            : Column(
+                children: [
+                  for (final item in _equipmentDetails) _detailCard(item),
+                ],
+              ),
       'Packages' =>
         _packages.isEmpty
             ? (_loadingProfile
