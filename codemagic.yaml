@@ -5,8 +5,10 @@ workflows:
     max_build_duration: 120
     working_directory: mobile
     integrations:
-      # Name of the App Store Connect API key in Codemagic → Team integrations.
-      app_store_connect: codemagic
+      # Codemagic → Team settings → Integrations → App Store Connect
+      # Key ID: P5P67ZAPL9
+      # Upload AuthKey_P5P67ZAPL9.p8 and name this integration P5P67ZAPL9
+      app_store_connect: P5P67ZAPL9
     environment:
       flutter: stable
       xcode: latest
@@ -16,6 +18,7 @@ workflows:
         bundle_identifier: com.brush.lens
       vars:
         BUNDLE_ID: com.brush.lens
+        APP_STORE_CONNECT_KEY_IDENTIFIER: P5P67ZAPL9
     scripts:
       - name: Set up code signing settings on Xcode project
         script: |
