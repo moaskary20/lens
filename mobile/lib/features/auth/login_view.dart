@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
@@ -177,61 +176,6 @@ class _LoginViewState extends State<LoginView> {
       setState(() {
         _error = 'Google sign-in failed. Check Firebase SHA-1 and try again.';
       });
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _error = error
-            .toString()
-            .replaceFirst('Exception: ', '')
-            .replaceFirst('ApiException: ', '');
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  Future<void> _continueWithFacebook() async {
-    if (_busy) {
-      return;
-    }
-    if (!LensConfig.facebookLoginConfigured) {
-      setState(() {
-        _error =
-            'Facebook login is not configured yet. Add FACEBOOK_APP_ID to the app build.';
-      });
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final result = await FacebookAuth.instance.login(
-        permissions: const ['email', 'public_profile'],
-      );
-      if (result.status == LoginStatus.cancelled) {
-        return;
-      }
-      if (result.status != LoginStatus.success || result.accessToken == null) {
-        throw Exception(
-          result.message?.isNotEmpty == true
-              ? result.message!
-              : 'Facebook sign-in failed.',
-        );
-      }
-      final token = result.accessToken!.tokenString;
-      if (token.isEmpty) {
-        throw Exception('Facebook did not return an access token.');
-      }
-      await SessionStore.instance.loginWithFacebook(
-        accessToken: token,
-        role: _role,
-      );
-      widget.onSuccess?.call();
     } catch (error) {
       if (!mounted) {
         return;
@@ -474,14 +418,6 @@ class _LoginViewState extends State<LoginView> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(
-                      child: _social(
-                        icon: Icons.facebook_rounded,
-                        label: 'Facebook',
-                        onTap: _busy ? null : _continueWithFacebook,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: _social(
                         icon: Icons.apple,

@@ -260,24 +260,6 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loginWithFacebook({
-    required String accessToken,
-    String role = 'client',
-  }) async {
-    if (!LensConfig.useNetwork) {
-      throw Exception('Facebook sign-in needs network.');
-    }
-    final payload = await _api.postJson('/app/auth/facebook', {
-      'access_token': accessToken,
-      'role': role == 'vendor' ? 'vendor' : 'client',
-    });
-    _account = SessionAccount.fromJson(payload);
-    _locale = _account?.locale ?? 'en';
-    _onboardingDone = true;
-    await _persist();
-    notifyListeners();
-  }
-
   Future<Map<String, dynamic>> sendRegisterEmailCode(
     String email, {
     String role = 'client',

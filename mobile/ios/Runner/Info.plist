@@ -53,12 +53,6 @@
 	<string>Lens needs the camera to add photos or videos to previous projects.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lens needs the microphone when you record a project video.</string>
-	<key>FacebookAppID</key>
-	<string>$(FACEBOOK_APP_ID)</string>
-	<key>FacebookClientToken</key>
-	<string>$(FACEBOOK_CLIENT_TOKEN)</string>
-	<key>FacebookDisplayName</key>
-	<string>lens.app</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -69,14 +63,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>lens</string>
-			</array>
-		</dict>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>fb$(FACEBOOK_APP_ID)</string>
 			</array>
 		</dict>
 		<dict>
@@ -96,10 +82,6 @@
 		<string>https</string>
 		<string>whatsapp</string>
 		<string>lens</string>
-		<string>fbapi</string>
-		<string>fb-messenger-share-api</string>
-		<string>fbauth2</string>
-		<string>fbshareextension</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
