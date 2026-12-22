@@ -396,6 +396,22 @@ class AppAccountTest extends TestCase
         $this->assertSame(150000, (int) $vendor->instagram_followers);
     }
 
+    public function test_logged_in_client_can_delete_account(): void
+    {
+        $email = 'client@lens.app';
+        $this->assertDatabaseHas('users', ['email' => $email]);
+
+        $this->withHeaders(['X-Lens-Client' => $email])
+            ->deleteJson('/api/app/account')
+            ->assertOk()
+            ->assertJsonPath('ok', true);
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->withHeaders(['X-Lens-Client' => $email])
+            ->getJson('/api/app/account/profile')
+            ->assertUnauthorized();
+    }
+
     public function test_client_and_vendor_can_read_wallet_payload(): void
     {
         $client = $this->withHeaders(['X-Lens-Client' => 'client@lens.app'])

@@ -29,9 +29,23 @@ workflows:
           find . -name "Podfile" -execdir pod install \;
       - name: Fetch signing files from Apple
         script: |
+          set -euo pipefail
+          export APP_STORE_CONNECT_ISSUER_ID="${APP_STORE_CONNECT_ISSUER_ID:-${ISSUER_ID:-}}"
+          if [ -z "${APP_STORE_CONNECT_ISSUER_ID:-}" ]; then
+            echo "Missing APP_STORE_CONNECT_ISSUER_ID in the code-signing group."
+            echo "Copy Issuer ID from App Store Connect → Users and Access → Integrations (UUID above the keys table)."
+            exit 2
+          fi
+          if [ -z "${APP_STORE_CONNECT_PRIVATE_KEY:-}" ]; then
+            echo "Missing APP_STORE_CONNECT_PRIVATE_KEY. Paste the full AuthKey_P5P67ZAPL9.p8 file."
+            exit 2
+          fi
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
-            --create
+            --create \
+            --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+            --issuer-id "$APP_STORE_CONNECT_ISSUER_ID" \
+            --private-key "$APP_STORE_CONNECT_PRIVATE_KEY"
       - name: Add certificates to keychain
         script: |
           keychain add-certificates

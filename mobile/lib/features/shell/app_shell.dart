@@ -616,6 +616,8 @@ class AppShellState extends State<AppShell>
         AuthNav.openLogin(context, bootstrap: widget.bootstrap);
       case 'signout':
         _confirmSignOut(context);
+      case 'delete-account':
+        _confirmDeleteAccount(context);
     }
   }
 
@@ -650,6 +652,58 @@ class AppShellState extends State<AppShell>
       return;
     }
     await SessionStore.instance.signOut();
+    if (!mounted || !context.mounted) {
+      return;
+    }
+    AuthNav.openLogin(context, bootstrap: widget.bootstrap, clearStack: true);
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF191A1F),
+        title: Text(
+          LensLocalizations.text('Delete account?'),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          LensLocalizations.text(
+            'This permanently deletes your Lens account and cannot be undone.',
+          ),
+          style: const TextStyle(color: Color(0xFFC9C4BB)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(LensLocalizations.text('Cancel')),
+          ),
+          FilledButton(
+            key: const Key('delete-account-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
+            child: Text(LensLocalizations.text('Delete')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || !context.mounted || shouldDelete != true) {
+      return;
+    }
+    try {
+      await SessionStore.instance.deleteAccount();
+    } catch (_) {
+      if (!mounted || !context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(LensLocalizations.text('Try again')),
+        ),
+      );
+      return;
+    }
     if (!mounted || !context.mounted) {
       return;
     }
@@ -832,6 +886,14 @@ class _LensMenu extends StatelessWidget {
                     ),
                     fontSize: labelSize,
                   ),
+                  if (signedIn)
+                    _item(
+                      id: 'delete-account',
+                      icon: Icons.delete_outline_rounded,
+                      label: LensLocalizations.text('Delete account'),
+                      fontSize: labelSize,
+                      danger: true,
+                    ),
                 ],
               );
             },
@@ -847,8 +909,10 @@ class _LensMenu extends StatelessWidget {
     required String label,
     required double fontSize,
     int badge = 0,
+    bool danger = false,
   }) {
     final on = selected == id;
+    final accent = danger ? const Color(0xFFE53935) : LensColors.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
@@ -867,9 +931,13 @@ class _LensMenu extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1A100C),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0x66FF5A1F)),
+                    border: Border.all(
+                      color: danger
+                          ? const Color(0x66E53935)
+                          : const Color(0x66FF5A1F),
+                    ),
                   ),
-                  child: Icon(icon, color: LensColors.primary, size: 20),
+                  child: Icon(icon, color: accent, size: 20),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

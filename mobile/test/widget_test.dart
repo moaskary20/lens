@@ -795,6 +795,24 @@ void main() {
       ),
     );
     expect(find.text('App Settings'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Delete account', skipOffstage: false),
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('lens-side-menu')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Log Out'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('App Settings', skipOffstage: false),
+      -120,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('lens-side-menu')),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('App Settings'));
     await tester.pumpAndSettle();
     expect(find.text('App Settings'), findsWidgets);
@@ -1138,6 +1156,7 @@ void main() {
     expect(find.text('Messages'), findsOneWidget);
     expect(find.text('App Settings'), findsWidgets);
     expect(find.text('Log Out'), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
     expect(find.text('Log In'), findsOneWidget);
     expect(find.text('Register'), findsOneWidget);
   });

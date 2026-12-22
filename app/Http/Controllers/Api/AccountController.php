@@ -474,6 +474,20 @@ class AccountController extends Controller
         ]);
     }
 
+    public function destroy(): JsonResponse
+    {
+        $user = $this->member();
+        abort_unless(
+            $user->isClient() || $user->isVendor(),
+            403,
+            'Only client and vendor accounts can be deleted from the app.',
+        );
+
+        $user->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function destroyAvailability(VendorAvailability $availability): JsonResponse
     {
         $vendor = $this->vendorAccount();

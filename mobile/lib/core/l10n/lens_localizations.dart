@@ -645,6 +645,11 @@ class LensLocalizations {
     'Addresses': 'العناوين',
     'Log Out': 'تسجيل الخروج',
     'Log out?': 'تسجيل الخروج؟',
+    'Delete account': 'حذف الحساب',
+    'Delete account?': 'حذف الحساب؟',
+    'This permanently deletes your Lens account and cannot be undone.':
+        'سيتم حذف حسابك في Lens نهائيًا ولا يمكن التراجع عن ذلك.',
+    'Delete': 'حذف',
     'Log In': 'تسجيل الدخول',
     'Sign In': 'تسجيل الدخول',
     'Register': 'إنشاء حساب',

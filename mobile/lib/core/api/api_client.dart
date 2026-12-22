@@ -132,7 +132,7 @@ class ApiClient {
           headers: _headers,
           body: body == null ? null : jsonEncode(body),
         )
-        .timeout(const Duration(seconds: 8));
+        .timeout(Duration(seconds: path == '/app/account' ? 30 : 8));
     return _decode(response, path);
   }
 

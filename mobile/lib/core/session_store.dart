@@ -363,6 +363,13 @@ class SessionStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAccount() async {
+    if (LensConfig.useNetwork && _account != null && !isGuest) {
+      await _api.deleteJson('/app/account');
+    }
+    await signOut();
+  }
+
   Future<void> applyAccount(SessionAccount account) async {
     _account = account;
     _locale = account.locale;

@@ -37,6 +37,7 @@ Route::delete('app/account/addresses/{address}', [AccountController::class, 'des
 Route::get('app/account/settings', [AccountController::class, 'settings']);
 Route::post('app/account/settings', [AccountController::class, 'updateSettings']);
 Route::get('app/account/profile', [AccountController::class, 'profile']);
+Route::delete('app/account', [AccountController::class, 'destroy']);
 Route::get('app/account/wallet', [AccountController::class, 'wallet']);
 Route::get('app/account/wallet/withdrawals', [AccountController::class, 'withdrawals']);
 Route::post('app/account/wallet/withdraw', [AccountController::class, 'requestWithdrawal']);
