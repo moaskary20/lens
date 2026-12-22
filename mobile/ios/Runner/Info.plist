@@ -79,7 +79,17 @@
 				<string>fb$(FACEBOOK_APP_ID)</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.165894637736-dlkmv6o48to31bmhs51st4s4dtiqsg2v</string>
+			</array>
+		</dict>
 	</array>
+	<key>GIDClientID</key>
+	<string>165894637736-dlkmv6o48to31bmhs51st4s4dtiqsg2v.apps.googleusercontent.com</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>
