@@ -5,30 +5,40 @@ workflows:
     max_build_duration: 120
     working_directory: mobile
     integrations:
-      # Codemagic → Team settings → Integrations → App Store Connect
-      # Key ID: P5P67ZAPL9
-      # Upload AuthKey_P5P67ZAPL9.p8 and name this integration P5P67ZAPL9
       app_store_connect: P5P67ZAPL9
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.brush.lens
+      groups:
+        # Codemagic → Environment variables
+        # Group name: code-signing
+        # CERTIFICATE_PRIVATE_KEY = contents of ios_distribution_private_key (Secret)
+        - code-signing
       vars:
         BUNDLE_ID: com.brush.lens
         APP_STORE_CONNECT_KEY_IDENTIFIER: P5P67ZAPL9
     scripts:
-      - name: Set up code signing settings on Xcode project
+      - name: Set up keychain to be used for code signing
         script: |
-          xcode-project use-profiles
+          keychain initialize
       - name: Get Flutter packages
         script: |
           flutter pub get
       - name: Install pods
         script: |
           find . -name "Podfile" -execdir pod install \;
+      - name: Fetch signing files from Apple
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: |
+          keychain add-certificates
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
       - name: Flutter build ipa
         script: |
           flutter build ipa --release \
