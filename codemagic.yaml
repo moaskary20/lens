@@ -8,11 +8,6 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-      groups:
-        # Codemagic → Environment variables → group: code-signing (all Secret)
-        # APP_STORE_CONNECT_PRIVATE_KEY = contents of AuthKey_P5P67ZAPL9.p8
-        # CERTIFICATE_PRIVATE_KEY = contents of ios_distribution_private_key
-        - code-signing
       vars:
         BUNDLE_ID: com.brush.lens
         APP_STORE_CONNECT_KEY_IDENTIFIER: P5P67ZAPL9
@@ -30,17 +25,16 @@ workflows:
       - name: Fetch signing files from Apple
         script: |
           set -euo pipefail
-          export APP_STORE_CONNECT_ISSUER_ID="${APP_STORE_CONNECT_ISSUER_ID:-31f31d26-5de3-4f1b-a68b-8d14b4e3d5f1}"
-          if [ -z "${APP_STORE_CONNECT_PRIVATE_KEY:-}" ]; then
-            echo "Missing APP_STORE_CONNECT_PRIVATE_KEY. Paste the full AuthKey_P5P67ZAPL9.p8 file."
-            exit 2
-          fi
+          API_KEY_FILE="$CM_BUILD_DIR/ci/signing/AuthKey_P5P67ZAPL9.p8"
+          CERT_KEY_FILE="$CM_BUILD_DIR/ci/signing/ios_distribution_private_key"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$(cat "$API_KEY_FILE")"
+          export CERTIFICATE_PRIVATE_KEY="$(cat "$CERT_KEY_FILE")"
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
             --create \
             --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
             --issuer-id "$APP_STORE_CONNECT_ISSUER_ID" \
-            --private-key "$APP_STORE_CONNECT_PRIVATE_KEY"
+            --private-key @file:"$API_KEY_FILE"
       - name: Add certificates to keychain
         script: |
           keychain add-certificates
@@ -51,13 +45,15 @@ workflows:
         script: |
           flutter build ipa --release \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: Upload IPA to TestFlight
+        script: |
+          set -euo pipefail
+          IPA="$(ls build/ios/ipa/*.ipa | head -n 1)"
+          app-store-connect publish \
+            --path "$IPA" \
+            --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+            --issuer-id "$APP_STORE_CONNECT_ISSUER_ID" \
+            --private-key @file:"$CM_BUILD_DIR/ci/signing/AuthKey_P5P67ZAPL9.p8"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    publishing:
-      app_store_connect:
-        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
-        key_id: P5P67ZAPL9
-        issuer_id: 31f31d26-5de3-4f1b-a68b-8d14b4e3d5f1
-        submit_to_testflight: true
-        submit_to_app_store: false
