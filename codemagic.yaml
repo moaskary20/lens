@@ -4,16 +4,15 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 120
     working_directory: mobile
-    integrations:
-      app_store_connect: P5P67ZAPL9
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
       groups:
-        # Codemagic → Environment variables
-        # Group name: code-signing
-        # CERTIFICATE_PRIVATE_KEY = contents of ios_distribution_private_key (Secret)
+        # Codemagic → Environment variables → group: code-signing (all Secret)
+        # APP_STORE_CONNECT_PRIVATE_KEY = contents of AuthKey_P5P67ZAPL9.p8
+        # APP_STORE_CONNECT_ISSUER_ID = Issuer ID from App Store Connect
+        # CERTIFICATE_PRIVATE_KEY = contents of ios_distribution_private_key
         - code-signing
       vars:
         BUNDLE_ID: com.brush.lens
@@ -48,6 +47,8 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
-        auth: integration
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: P5P67ZAPL9
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
         submit_to_testflight: true
         submit_to_app_store: false
