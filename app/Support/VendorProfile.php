@@ -497,7 +497,7 @@ class VendorProfile
         $extras = is_array($vendor->extras) ? $vendor->extras : [];
         $slug = $vendor->vendorType?->slug;
         $map = self::freeTextGearFieldsFor($slug);
-        if ($map === []) {
+        if ($map === [] && ! array_key_exists((string) $slug, self::FREE_TEXT_GEAR_BY_TYPE)) {
             $map = self::FREE_TEXT_GEAR_FIELDS;
         }
 

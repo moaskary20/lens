@@ -148,7 +148,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     _projectsGallery = inventPlaceholders ? _projectsFor(vendor) : const [];
     _profession = vendor.vendorTypeName;
     _equipmentDetails = const [];
-    if (type == 'model' && _tab == 'Equipment') {
+    if (_usesExperienceTab && _tab == 'Equipment') {
       _tab = 'Portfolio';
     }
 
@@ -308,8 +308,8 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
             )
             .where((item) => item.label.isNotEmpty && item.value.isNotEmpty)
             .toList();
-    if (_profile.vendorType == 'model') {
-      // Model profile details are displayed in their Experience tab.
+    if (_usesExperienceTab) {
+      // Model / UGC details are displayed in Experience, not mixed into Equipment.
       _equipment = const [];
       if (_tab == 'Equipment') {
         _tab = 'Portfolio';
@@ -407,8 +407,25 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
   bool get _showsFollowers =>
       RegisterCatalog.isFollowersOnlyType(vendor.vendorType);
 
+  bool get _usesExperienceTab =>
+      vendor.vendorType == 'model' || vendor.vendorType == 'ugc';
+
+  static bool _isAboutLabel(String label) {
+    final normalized = label.trim().toLowerCase();
+    return normalized == 'about' || normalized == 'نبذة';
+  }
+
+  List<_EquipmentDetail> get _aboutDetails => _equipmentDetails
+      .where((item) => _isAboutLabel(item.label))
+      .where((item) => item.value.trim() != _visibleBio.trim())
+      .toList();
+
+  List<_EquipmentDetail> get _gearDetails => _equipmentDetails
+      .where((item) => !_isAboutLabel(item.label))
+      .toList();
+
   List<String> get _tabs {
-    if (vendor.vendorType == 'model') {
+    if (_usesExperienceTab) {
       return _allTabs
           .map((tab) => tab == 'Equipment' ? 'Experience' : tab)
           .toList();
@@ -1300,16 +1317,28 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _visibleBio.isEmpty
-                  ? LensLocalizations.text('No bio listed yet.')
-                  : _visibleBio,
-              style: TextStyle(
-                color: _visibleBio.isEmpty ? _muted : _creamText,
-                height: 1.45,
-                fontSize: 14,
+            if (_visibleBio.isEmpty && _aboutDetails.isEmpty)
+              Text(
+                LensLocalizations.text('No bio listed yet.'),
+                style: const TextStyle(
+                  color: _muted,
+                  height: 1.45,
+                  fontSize: 14,
+                ),
+              )
+            else if (_visibleBio.isNotEmpty)
+              Text(
+                _visibleBio,
+                style: const TextStyle(
+                  color: _creamText,
+                  height: 1.45,
+                  fontSize: 14,
+                ),
               ),
-            ),
+            if (_aboutDetails.isNotEmpty) ...[
+              if (_visibleBio.isNotEmpty) const SizedBox(height: 14),
+              for (final item in _aboutDetails) _detailCard(item),
+            ],
           ],
         ),
       ),
@@ -1328,10 +1357,10 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                 children: _specialties.map((item) => _chip(item)).toList(),
               ),
       'Equipment' =>
-        _equipmentDetails.isNotEmpty
+        _gearDetails.isNotEmpty
             ? Column(
                 children: [
-                  for (final item in _equipmentDetails) _detailCard(item),
+                  for (final item in _gearDetails) _detailCard(item),
                 ],
               )
             : (_equipment.isEmpty
@@ -1348,7 +1377,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                       children: _equipment.map((item) => _chip(item)).toList(),
                     )),
       'Experience' =>
-        _equipmentDetails.isEmpty
+        _gearDetails.isEmpty
             ? Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
@@ -1358,7 +1387,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
               )
             : Column(
                 children: [
-                  for (final item in _equipmentDetails) _detailCard(item),
+                  for (final item in _gearDetails) _detailCard(item),
                 ],
               ),
       'Packages' =>
