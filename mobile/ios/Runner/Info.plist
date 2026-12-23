@@ -46,7 +46,11 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Lens uses your location to show nearby vendors on the map.</string>
+	<string>Lens uses your location to show nearby vendors on the map, detect your governorate in search, and pin shoot addresses.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Lens uses your location to show nearby vendors on the map, detect your governorate in search, and pin shoot addresses. Location is used while you are using the app.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Lens uses your location to show nearby vendors on the map, detect your governorate in search, and pin shoot addresses. Location is used while you are using the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Lens needs your photos and videos to add previous projects to your vendor profile.</string>
 	<key>NSCameraUsageDescription</key>
