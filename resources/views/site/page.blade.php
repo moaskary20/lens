@@ -65,6 +65,10 @@
         @endif
 
         @if(($slug ?? '') === 'contact')
+            @php
+                $officePhone = $supportPhone ?? \App\Support\SiteContact::phone();
+                $officeAddress = $supportAddress ?? \App\Support\SiteContact::address();
+            @endphp
             <div class="cms-contact-grid">
                 <a class="cms-contact-card" href="mailto:{{ $supportEmail ?? 'support@lens.app' }}">
                     <span class="cms-contact-ico" aria-hidden="true">
@@ -72,6 +76,20 @@
                     </span>
                     <strong>Email</strong>
                     <span>{{ $supportEmail ?? 'support@lens.app' }}</span>
+                </a>
+                <a class="cms-contact-card" href="{{ \App\Support\SiteContact::phoneHref() }}">
+                    <span class="cms-contact-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M7.2 3.8h3.1l1.1 2.7-1.7 1.2a12.4 12.4 0 0 0 6.6 6.6l1.2-1.7 2.7 1.1v3.1c0 .7-.6 1.3-1.3 1.3C10.8 18.1 5.9 13.2 5.9 7.1c0-.7.6-1.3 1.3-1.3z"/></svg>
+                    </span>
+                    <strong>Phone</strong>
+                    <span>{{ $officePhone }}</span>
+                </a>
+                <a class="cms-contact-card" href="{{ \App\Support\SiteContact::mapsHref() }}" target="_blank" rel="noopener noreferrer">
+                    <span class="cms-contact-ico" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+                    </span>
+                    <strong>Address</strong>
+                    <span>{{ $officeAddress }}</span>
                 </a>
                 <a class="cms-contact-card" href="{{ route('site.help') }}#report">
                     <span class="cms-contact-ico" aria-hidden="true">

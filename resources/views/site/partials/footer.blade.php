@@ -18,6 +18,20 @@
         <div class="foot-brand">
             @include('site.partials.wordmark', ['size' => 'lg'])
             <p>The ultimate platform to connect with professional photographers, videographers, studios and creative talent. Turn your ideas into stunning visual stories.</p>
+            @php
+                $officePhone = \App\Support\SiteContact::phone();
+                $officeAddress = \App\Support\SiteContact::address();
+            @endphp
+            <div class="foot-office">
+                <a href="{{ \App\Support\SiteContact::mapsHref() }}" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+                    <span>{{ $officeAddress }}</span>
+                </a>
+                <a href="{{ \App\Support\SiteContact::phoneHref() }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8h3.1l1.1 2.7-1.7 1.2a12.4 12.4 0 0 0 6.6 6.6l1.2-1.7 2.7 1.1v3.1c0 .7-.6 1.3-1.3 1.3C10.8 18.1 5.9 13.2 5.9 7.1c0-.7.6-1.3 1.3-1.3z"/></svg>
+                    <span>{{ $officePhone }}</span>
+                </a>
+            </div>
             <div class="foot-trust">
                 <span>
                     <svg viewBox="0 0 24 24"><path d="M9 7h1.5l1-2h3l1 2H17a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2z"/><circle cx="12" cy="13" r="3"/></svg>

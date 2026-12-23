@@ -20,6 +20,8 @@ class SitePages
      *     gallery: list<string>,
      *     slug: string,
      *     supportEmail: string,
+     *     supportPhone: string,
+     *     supportAddress: string,
      *     sections: list<array{title: string, body?: string, items?: list<string>, image?: string}>
      * }
      */
@@ -31,10 +33,11 @@ class SitePages
         $finance = Finance::settings();
         $appName = (string) ($platform['app_name'] ?? 'Lens');
         $supportEmail = (string) ($platform['support_email'] ?? 'support@lens.app');
-        $supportPhone = trim((string) ($platform['support_phone'] ?? ''));
+        $supportPhone = SiteContact::phone();
+        $supportAddress = SiteContact::address();
         $about = trim((string) ($platform['about'] ?? ''));
 
-        $defaults = self::defaults($appName, $about, $supportEmail, $supportPhone, $finance);
+        $defaults = self::defaults($appName, $about, $supportEmail, $supportPhone, $supportAddress, $finance);
         abort_unless(isset($defaults[$slug]), 404);
 
         $base = $defaults[$slug];
@@ -51,6 +54,8 @@ class SitePages
             'gallery' => array_values($base['gallery'] ?? []),
             'slug' => $slug,
             'supportEmail' => $supportEmail,
+            'supportPhone' => $supportPhone,
+            'supportAddress' => $supportAddress,
             'sections' => $base['sections'],
         ];
     }
@@ -72,7 +77,7 @@ class SitePages
      * @param  array<string, mixed>  $finance
      * @return array<string, array{title: string, lede: string, html: string, hero: string, image: string, gallery: list<string>, sections: list<array{title: string, body?: string, items?: list<string>, image?: string}>}>
      */
-    protected static function defaults(string $appName, string $about, string $supportEmail, string $supportPhone, array $finance): array
+    protected static function defaults(string $appName, string $about, string $supportEmail, string $supportPhone, string $supportAddress, array $finance): array
     {
         $currency = (string) ($finance['currency'] ?? 'EGP');
         $clientFee = (float) ($finance['client_fee_percent'] ?? 10);
@@ -93,7 +98,8 @@ class SitePages
         $aboutText = $about !== ''
             ? $about
             : $appName.' is a multi-vendor marketplace connecting clients with photographers, studios, and creators through escrow-backed bookings and protected delivery.';
-        $phoneLine = $supportPhone !== '' ? '<p><strong>Phone:</strong> '.e($supportPhone).'</p>' : '';
+        $phoneLine = $supportPhone !== '' ? '<p><strong>Phone:</strong> <a href="'.e(SiteContact::phoneHref()).'">'.e($supportPhone).'</a></p>' : '';
+        $addressLine = $supportAddress !== '' ? '<p><strong>Address:</strong> <a href="'.e(SiteContact::mapsHref()).'" target="_blank" rel="noopener noreferrer">'.e($supportAddress).'</a></p>' : '';
         $platformSettings = Setting::groupValues('platform');
 
         return [
@@ -145,6 +151,7 @@ class SitePages
                         'items' => array_values(array_filter([
                             'Email: '.$supportEmail,
                             $supportPhone !== '' ? 'Phone: '.$supportPhone : null,
+                            $supportAddress !== '' ? 'Address: '.$supportAddress : null,
                             'In-app / web Help & Support for issue reports',
                         ])),
                     ],
@@ -164,6 +171,7 @@ class SitePages
                 'html' => '<p>Staff review bookings, disputes, payouts, and issue reports from the admin console.</p>'
                     .'<p><strong>Support email:</strong> <a href="mailto:'.e($supportEmail).'">'.e($supportEmail).'</a></p>'
                     .$phoneLine
+                    .$addressLine
                     .'<p>You can also open <a href="'.e(route('site.help')).'">Help &amp; Support</a> to send a topic-based report (Booking, Payment, Account, App bug, Creator, Other).</p>',
                 'sections' => [
                     [

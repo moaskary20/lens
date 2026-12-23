@@ -100,6 +100,15 @@ class SiteHomeTest extends TestCase
         $this->get('/bookings')->assertOk()->assertSee('Bookings');
         $this->get('/explore')->assertOk()->assertSee('Explore');
         $this->get('/p/about')->assertOk()->assertSee('About Us');
+        $this->get('/p/contact')
+            ->assertOk()
+            ->assertSee('Contact Us')
+            ->assertSee('01227280574')
+            ->assertSee('10 English Church Street, Stanley, Alexandria, Egypt');
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('01227280574')
+            ->assertSee('10 English Church Street, Stanley, Alexandria, Egypt');
     }
 
     public function test_search_and_vendor_profile_are_reachable_when_site_is_live(): void

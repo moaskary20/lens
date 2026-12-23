@@ -57,7 +57,8 @@ class PlatformSettings extends Page
         $this->form->fill(array_merge([
             'app_name' => 'Lens',
             'support_email' => 'support@lens.app',
-            'support_phone' => '',
+            'support_phone' => \App\Support\SiteContact::DEFAULT_PHONE,
+            'support_address' => \App\Support\SiteContact::DEFAULT_ADDRESS,
             'default_locale' => 'en',
             'maintenance_mode' => false,
             'force_update' => true,
@@ -103,6 +104,7 @@ class PlatformSettings extends Page
                     FileUpload::make('logo')->label('Logo')->image()->directory('branding'),
                     TextInput::make('support_email')->label('Support email')->email(),
                     TextInput::make('support_phone')->label('Support phone'),
+                    Textarea::make('support_address')->label('Office address')->rows(2)->columnSpanFull(),
                     Toggle::make('maintenance_mode')->label('Maintenance mode'),
                     Textarea::make('about')->label('About the platform')->columnSpanFull(),
                 ])->columns(2),

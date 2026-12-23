@@ -97,6 +97,8 @@ class LensSeeder extends Seeder
         Setting::setGroupValues('platform', [
             'app_name' => 'Lens',
             'support_email' => 'support@lens.app',
+            'support_phone' => '01227280574',
+            'support_address' => '10 English Church Street, Stanley, Alexandria, Egypt',
             'watermark_text' => 'Lens Protected',
             'ai_prompt' => 'What will you create today?',
             'allow_guest' => true,
@@ -514,7 +516,7 @@ class LensSeeder extends Seeder
             [
                 'slug' => 'contact',
                 'title' => 'Contact Us',
-                'body' => '<p>Staff review bookings, disputes, payouts, and issue reports from the admin console.</p><p><strong>Support email:</strong> support@lens.app</p><p>Use Help &amp; Support to send a topic-based report.</p>',
+                'body' => '<p>Staff review bookings, disputes, payouts, and issue reports from the admin console.</p><p><strong>Support email:</strong> support@lens.app</p><p><strong>Phone:</strong> 01227280574</p><p><strong>Address:</strong> 10 English Church Street, Stanley, Alexandria, Egypt</p><p>Use Help &amp; Support to send a topic-based report.</p>',
             ],
             [
                 'slug' => 'terms',
