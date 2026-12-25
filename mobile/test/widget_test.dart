@@ -188,6 +188,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('How will you use'), findsOneWidget);
     expect(find.text('Join as User'), findsOneWidget);
     expect(find.text('Join as Vendor'), findsOneWidget);
@@ -1211,6 +1213,8 @@ void main() {
       ),
     );
 
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next'));

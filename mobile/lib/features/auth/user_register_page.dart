@@ -14,10 +14,16 @@ import 'package:lens/features/auth/register_catalog.dart';
 import 'package:lens/features/auth/register_scaffold.dart';
 
 class UserRegisterPage extends StatefulWidget {
-  const UserRegisterPage({super.key, required this.bootstrap, this.onSuccess});
+  const UserRegisterPage({
+    super.key,
+    required this.bootstrap,
+    this.onSuccess,
+    this.initialLocale,
+  });
 
   final Map<String, dynamic> bootstrap;
   final VoidCallback? onSuccess;
+  final String? initialLocale;
 
   @override
   State<UserRegisterPage> createState() => _UserRegisterPageState();
@@ -47,6 +53,7 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   void initState() {
     super.initState();
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
+    _locale = widget.initialLocale ?? SessionStore.instance.locale;
     _email.addListener(_onEmailChanged);
   }
 

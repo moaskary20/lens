@@ -22,6 +22,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _index = 0;
   String _role = 'user';
   String _selectedLocale = 'en';
+  bool _openingAccount = false;
+  bool _advancing = false;
 
   static const _copy = [
     (
@@ -65,72 +67,76 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  void _continueAccount() {
-    final onSuccess = _openHome;
-    // Wait for locale to actually propagate to MaterialApp
-    _waitForLocale(_selectedLocale).then((_) {
-      if (!mounted) return;
-      Future.delayed(const Duration(milliseconds: 400), () {
-        if (!mounted) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => _role == 'vendor'
-                ? VendorRegisterPage(
-                    bootstrap: widget.bootstrap,
-                    onSuccess: onSuccess,
-                    initialLocale: _selectedLocale,
-                  )
-                    : UserRegisterPage(
-                        bootstrap: widget.bootstrap,
-                        onSuccess: onSuccess,
-                      ),
-              ),
-            );
-          });
-        });
-      });
-    });
-  }
-
-  Future<void> _waitForLocale(String targetLocale) async {
-    final store = SessionStore.instance;
-    if (store.locale == targetLocale) {
-      // Already applied, wait for MaterialApp rebuild
-      await Future.delayed(const Duration(milliseconds: 250));
+  Future<void> _continueAccount() async {
+    if (_openingAccount) {
       return;
     }
-    // Wait for locale to change
-    await store.localeStream.firstWhere((l) => l == targetLocale);
-    // Extra time for MaterialApp rebuild
-    await Future.delayed(const Duration(milliseconds: 250));
+    _openingAccount = true;
+    try {
+      await SessionStore.instance.setLocale(_selectedLocale);
+      if (!mounted) {
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _role == 'vendor'
+              ? VendorRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: _openHome,
+                  initialLocale: _selectedLocale,
+                )
+              : UserRegisterPage(
+                  bootstrap: widget.bootstrap,
+                  onSuccess: _openHome,
+                  initialLocale: _selectedLocale,
+                ),
+        ),
+      );
+    } finally {
+      _openingAccount = false;
+    }
   }
 
   Future<void> _saveLocaleAndContinue() async {
-    await SessionStore.instance.setLocale(_selectedLocale);
-    await _waitForLocale(_selectedLocale);
-    _pages.nextPage(
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+    if (_advancing) {
+      return;
+    }
+    _advancing = true;
+    try {
+      await SessionStore.instance.setLocale(_selectedLocale);
+      if (!mounted) {
+        return;
+      }
+      await _pages.nextPage(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _advancing = false;
+    }
   }
 
-  void _next() {
+  Future<void> _next() async {
+    if (_advancing) {
+      return;
+    }
     if (_isLanguageStep) {
-      _saveLocaleAndContinue();
+      await _saveLocaleAndContinue();
       return;
     }
     if (_isRoleStep) {
-      _finish();
+      await _finish();
       return;
     }
-    _pages.nextPage(
-      duration: const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+    _advancing = true;
+    try {
+      await _pages.nextPage(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _advancing = false;
+    }
   }
 
   @override
@@ -162,8 +168,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
               controller: _pages,
               onPageChanged: (index) => setState(() => _index = index),
               children: [
-                const _MockupScene(asset: 'lib/assits/onboard1.png'),
-                const _MockupScene(asset: 'lib/assits/onboard2.png'),
+                _MockupScene(asset: 'lib/assits/onboard1.png', onTap: _next),
+                _MockupScene(asset: 'lib/assits/onboard2.png', onTap: _next),
                 SafeArea(
                   child: _LanguageScene(
                     selectedLocale: _selectedLocale,
@@ -263,24 +269,29 @@ class _OnboardingPageState extends State<OnboardingPage> {
 }
 
 class _MockupScene extends StatelessWidget {
-  const _MockupScene({required this.asset});
+  const _MockupScene({required this.asset, this.onTap});
 
   final String asset;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    return ColoredBox(
-      color: LensColors.charcoal,
-      child: Padding(
-        padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
-        child: SizedBox.expand(
-          child: Image.asset(
-            asset,
-            fit: BoxFit.fill,
-            alignment: Alignment.topCenter,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (_, __, ___) => const SizedBox.expand(),
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: ColoredBox(
+        color: LensColors.charcoal,
+        child: Padding(
+          padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+          child: SizedBox.expand(
+            child: Image.asset(
+              asset,
+              fit: BoxFit.fill,
+              alignment: Alignment.topCenter,
+              filterQuality: FilterQuality.high,
+              errorBuilder: (_, __, ___) => const SizedBox.expand(),
+            ),
           ),
         ),
       ),
@@ -315,12 +326,12 @@ class _LanguageScene extends StatelessWidget {
                 height: 1.15,
               ),
               children: [
-                TextSpan(text: LensLocalizations.text('How will you use ')),
+                TextSpan(text: LensLocalizations.text('Choose your ')),
                 TextSpan(
-                  text: LensLocalizations.text('Lens'),
+                  text: LensLocalizations.text('language'),
                   style: const TextStyle(color: LensColors.primary),
                 ),
-                TextSpan(text: LensLocalizations.text("?"))
+                TextSpan(text: LensLocalizations.text('.')),
               ],
             ),
           ),
@@ -459,43 +470,27 @@ class _PillButton extends StatelessWidget {
     return SizedBox(
       height: 54,
       width: double.infinity,
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 320),
-          decoration: BoxDecoration(
-            color: LensColors.primary,
-            borderRadius: BorderRadius.circular(27),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.circular(27),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 24,
-                      color: Colors.white,
-                    ),
-                  ],
-                ),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: LensColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              LensLocalizations.text(label),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, size: 24),
+          ],
         ),
       ),
     );
