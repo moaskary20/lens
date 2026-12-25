@@ -78,8 +78,9 @@ class EscrowService
     }
 
     /**
-     * Studios & models: check-in releases funds immediately.
-     * Photographers & videographers: stay on hold.
+     * Marks attendance / start of shoot. Funds stay on hold.
+     * Studios & models: client Approve at attendance releases escrow.
+     * Photographers & videographers: stay on hold until deliverables + Approve.
      */
     public function checkIn(Booking $booking): Booking
     {
@@ -94,13 +95,6 @@ class EscrowService
                 'status' => 'checked_in',
                 'checked_in_at' => now(),
             ]);
-
-            if ($this->releasesOnCheckIn($booking)) {
-                $this->releaseToVendor(
-                    $booking->fresh(['vendor.vendorType']),
-                    'Released on studio/model check-in (session minus 20% commission)',
-                );
-            }
 
             return $booking->fresh(['vendor.vendorType']);
         });
@@ -135,28 +129,42 @@ class EscrowService
 
     /**
      * Photographers & videographers: release only after deliverables and explicit client approve.
+     * Studios & models: client Approve at attendance / start of shoot — no delivery files.
      */
     public function approve(Booking $booking): Booking
     {
         return DB::transaction(function () use ($booking): Booking {
             $booking->loadMissing(['vendor.vendorType', 'deliverables']);
             $settings = Finance::settings();
+            $attendanceApprove = $this->releasesOnCheckIn($booking);
+            $allowed = $attendanceApprove
+                ? ['accepted', 'checked_in', 'in_progress', 'delivered', 'in_revision']
+                : ['delivered', 'in_revision', 'checked_in'];
 
-            if (! in_array($booking->status, ['delivered', 'in_revision', 'checked_in'], true)) {
-                throw new LogicException('Booking must be delivered, in revision, or checked in before approval.');
+            if (! in_array($booking->status, $allowed, true)) {
+                throw new LogicException(
+                    $attendanceApprove
+                        ? 'Approve is available at attendance or when shooting starts.'
+                        : 'Booking must be delivered, in revision, or checked in before approval.'
+                );
             }
 
             if (
                 Feature::enabled('protected_delivery')
                 && ($settings['release_requires_deliverables'] ?? true)
-                && ! $this->releasesOnCheckIn($booking)
+                && ! $attendanceApprove
                 && $booking->deliverables->isEmpty()
             ) {
                 throw new LogicException('Deliverables must be uploaded before the client can approve and release funds.');
             }
 
             if ($booking->escrow_status === 'held') {
-                $this->releaseToVendor($booking, 'Released after deliverables and explicit client Approve (session minus 20% commission)');
+                $this->releaseToVendor(
+                    $booking,
+                    $attendanceApprove
+                        ? 'Released after client Approve at attendance / start of shoot (session minus 20% commission)'
+                        : 'Released after deliverables and explicit client Approve (session minus 20% commission)',
+                );
             }
 
             $booking->update([

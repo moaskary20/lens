@@ -145,6 +145,7 @@ class VendorRequestResource extends Resource
                     ->icon(Heroicon::OutlinedArrowUpTray)
                     ->color('warning')
                     ->visible(fn (Booking $record): bool => Feature::enabled('protected_delivery')
+                        && $record->requiresDeliverables()
                         && auth()->user()?->roleCan('deliver_assets')
                         && app(DeliveryService::class)->canUpload($record))
                     ->schema([

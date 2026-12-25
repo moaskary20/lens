@@ -100,7 +100,7 @@ class EscrowFlowTest extends TestCase
         $this->assertFalse($escrow->releasesOnCheckIn($booking));
     }
 
-    public function test_studio_check_in_releases_immediately(): void
+    public function test_studio_check_in_does_not_release_until_client_approve(): void
     {
         $booking = $this->studioBooking();
         $escrow = app(EscrowService::class);
@@ -109,10 +109,17 @@ class EscrowFlowTest extends TestCase
 
         $booking->refresh();
         $this->assertSame('checked_in', $booking->status);
+        $this->assertSame('held', $booking->escrow_status);
+        $this->assertSame(0, $booking->payouts()->count());
+        $this->assertTrue($escrow->releasesOnCheckIn($booking));
+        $this->assertFalse($booking->requiresDeliverables());
+
+        $escrow->approve($booking->fresh());
+        $booking->refresh();
+        $this->assertSame('approved', $booking->status);
         $this->assertSame('released', $booking->escrow_status);
         $this->assertSame('pending', $booking->payout_status);
         $this->assertEquals(800.0, (float) $booking->payouts()->sum('amount'));
-        $this->assertTrue($escrow->releasesOnCheckIn($booking));
     }
 
     public function test_revision_keeps_photographer_funds_on_hold(): void
@@ -210,9 +217,25 @@ class EscrowFlowTest extends TestCase
         $booking->refresh();
 
         $this->assertTrue($escrow->releasesOnCheckIn($booking));
+        $this->assertSame('held', $booking->escrow_status);
+        $this->assertSame(0, $booking->payouts()->count());
+
+        $escrow->approve($booking->fresh());
+        $booking->refresh();
+        $this->assertSame('approved', $booking->status);
         $this->assertSame('released', $booking->escrow_status);
         $this->assertEquals(200.0, (float) $booking->vendor_commission);
         $this->assertEquals(800.0, (float) $booking->payouts()->sum('amount'));
+    }
+
+    public function test_studio_cannot_upload_deliverables(): void
+    {
+        $booking = $this->studioBooking();
+        app(EscrowService::class)->checkout($booking);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Files can be uploaded only while the session is in delivery or revision.');
+        app(DeliveryService::class)->upload($booking->fresh(), 'deliverables/studio.jpg', 'studio.jpg');
     }
 
     public function test_videographer_stays_on_hold_until_deliverables_and_approve(): void

@@ -300,12 +300,13 @@ class BookingResource extends Resource
                 self::workflowAction('checkIn', 'Check in', Heroicon::OutlinedMapPin, 'info',
                     fn (Booking $record): bool => in_array($record->status, ['pending', 'accepted', 'in_progress'], true) && $record->escrow_status === 'held',
                     fn (Booking $record): Booking => app(EscrowService::class)->checkIn($record),
-                    fn (Booking $record): string => app(EscrowService::class)->releasesOnCheckIn($record)
-                        ? 'Studio/model check-in released funds to the vendor.'
-                        : 'Checked in. Funds stay in escrow until deliverables and client approval.',
+                    fn (Booking $record): string => $record->requiresDeliverables()
+                        ? 'Checked in. Funds stay in escrow until deliverables and client approval.'
+                        : 'Checked in. Client Approve at attendance / start of shoot releases funds. No delivery files.',
                 ),
                 self::workflowAction('deliver', 'Mark delivered', Heroicon::OutlinedPhoto, 'gray',
-                    fn (Booking $record): bool => in_array($record->status, ['checked_in', 'accepted', 'in_progress', 'in_revision'], true),
+                    fn (Booking $record): bool => $record->requiresDeliverables()
+                        && in_array($record->status, ['checked_in', 'accepted', 'in_progress', 'in_revision'], true),
                     fn (Booking $record): Booking => app(EscrowService::class)->markDelivered($record),
                     'Deliverables stage started. Escrow remains on hold for photographer/videographer types.',
                 ),
@@ -313,6 +314,7 @@ class BookingResource extends Resource
                     ->label('Upload files')
                     ->icon(Heroicon::OutlinedArrowUpTray)
                     ->visible(fn (Booking $record): bool => Feature::enabled('protected_delivery')
+                        && $record->requiresDeliverables()
                         && app(DeliveryService::class)->canUpload($record))
                     ->schema([
                         FileUpload::make('path')->label('Retouched / edited file')->directory('deliverables')->required()
@@ -347,7 +349,11 @@ class BookingResource extends Resource
                     ],
                 ),
                 self::workflowAction('approve', 'Approve & release', Heroicon::OutlinedCheckCircle, 'success',
-                    fn (Booking $record): bool => in_array($record->status, ['delivered', 'in_revision', 'checked_in'], true) && $record->escrow_status === 'held',
+                    fn (Booking $record): bool => $record->escrow_status === 'held' && (
+                        $record->requiresDeliverables()
+                            ? in_array($record->status, ['delivered', 'in_revision', 'checked_in'], true)
+                            : in_array($record->status, ['accepted', 'checked_in', 'in_progress'], true)
+                    ),
                     fn (Booking $record): Booking => app(DeliveryService::class)->approve($record),
                     'Approved. High-res downloads unlocked. Escrow released: session price minus 20% commission to the vendor wallet.',
                 ),

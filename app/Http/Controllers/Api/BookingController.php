@@ -265,7 +265,8 @@ class BookingController extends Controller
             'url' => $this->publicFile($file->path),
         ]);
 
-        if ($files->isEmpty()) {
+        $requiresDeliverables = $booking->requiresDeliverables();
+        if ($files->isEmpty() && $requiresDeliverables) {
             $files = collect($vendor?->portfolios ?? [])
                 ->filter(fn ($item): bool => filled($item->path) && $item->type !== 'link')
                 ->values()
@@ -285,6 +286,7 @@ class BookingController extends Controller
 
         $slug = $vendor?->vendorType?->slug ?? 'photographer';
         $vendorId = (int) ($vendor?->id ?? 1);
+        $attendanceApprove = ! $requiresDeliverables;
 
         return response()->json([
             'project_name' => $booking->project_name ?: 'Session files',
@@ -298,9 +300,12 @@ class BookingController extends Controller
             'status' => $booking->status,
             'watermark_text' => $state['watermark_text'],
             'watermarked' => $watermarked,
-            'can_request_edit' => in_array($booking->status, ['delivered', 'in_revision'], true),
-            'can_approve' => in_array($booking->status, ['delivered', 'in_revision', 'checked_in'], true),
-            'can_refuse' => in_array($booking->status, ['delivered', 'in_revision'], true),
+            'requires_deliverables' => $requiresDeliverables,
+            'can_request_edit' => $requiresDeliverables && in_array($booking->status, ['delivered', 'in_revision'], true),
+            'can_approve' => $attendanceApprove
+                ? in_array($booking->status, ['accepted', 'checked_in', 'in_progress'], true)
+                : in_array($booking->status, ['delivered', 'in_revision', 'checked_in'], true),
+            'can_refuse' => $requiresDeliverables && in_array($booking->status, ['delivered', 'in_revision'], true),
             'can_download' => $unlocked,
             'preview' => $state,
             'deliverables' => $files->values()->all(),
@@ -531,9 +536,15 @@ class BookingController extends Controller
         $booking = $this->ownedBooking($booking);
         Roles::abortUnlessCan(AppClient::requireUser(), 'approve_payouts', 'Approving delivery is disabled for this role.');
 
-        if (! in_array($booking->status, ['delivered', 'in_revision', 'checked_in'], true)) {
+        $attendanceApprove = ! $booking->requiresDeliverables();
+        $allowed = $attendanceApprove
+            ? ['accepted', 'checked_in', 'in_progress', 'delivered', 'in_revision']
+            : ['delivered', 'in_revision', 'checked_in'];
+        if (! in_array($booking->status, $allowed, true)) {
             return response()->json([
-                'message' => 'Approve is available after delivery.',
+                'message' => $attendanceApprove
+                    ? 'Approve is available at attendance or when shooting starts.'
+                    : 'Approve is available after delivery.',
             ], 422);
         }
 
@@ -551,7 +562,9 @@ class BookingController extends Controller
             'payout_status' => $updated->payout_status,
             'watermarked' => (bool) ($preview['watermarked'] ?? false),
             'downloads_unlocked' => (bool) ($preview['downloads_unlocked'] ?? true),
-            'message' => 'Delivery approved. Files are unlocked.',
+            'message' => $attendanceApprove
+                ? 'Session approved. Funds are released.'
+                : 'Delivery approved. Files are unlocked.',
         ]);
     }
 

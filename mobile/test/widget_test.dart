@@ -1339,13 +1339,15 @@ void main() {
     expect(find.textContaining('Features & equipment *'), findsOneWidget);
     expect(find.textContaining('Camera type *'), findsNothing);
 
-    await tester.tap(find.text('Previous projects'));
+    await tester.tap(find.text('Previous locations'));
     await tester.pumpAndSettle();
     expect(find.text('Add previous Location'), findsOneWidget);
     await tester.tap(find.text('Add previous Location'));
     await tester.pump();
     expect(find.text('Location 1'), findsOneWidget);
+    expect(find.text('Location name'), findsOneWidget);
     expect(find.text('Project 1'), findsNothing);
+    expect(find.text('Project title'), findsNothing);
   });
 
   testWidgets('voice over projects offer video and voice samples only', (

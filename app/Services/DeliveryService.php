@@ -28,6 +28,10 @@ class DeliveryService
 
     public function canUpload(Booking $booking): bool
     {
+        if (! $booking->requiresDeliverables()) {
+            return false;
+        }
+
         return in_array($booking->status, ['accepted', 'checked_in', 'in_progress', 'delivered', 'in_revision'], true);
     }
 

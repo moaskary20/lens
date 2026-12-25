@@ -54,7 +54,7 @@ class VendorOnboardingTest extends TestCase
             ->assertSee('Studio sets & decoration')
             ->assertSee('Calendar')
             ->assertSee('Weekly hours')
-            ->assertSee('Studio gallery')
+            ->assertSee('Previous locations')
             ->assertSee('Price per hour per location');
     }
 

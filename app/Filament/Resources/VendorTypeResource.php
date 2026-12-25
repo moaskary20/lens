@@ -54,8 +54,8 @@ class VendorTypeResource extends Resource
                     ->searchable()
                     ->preload()
                     ->helperText('Create a pricing model under Marketplace → Pricing models and choose this vendor type. Vendors then fill those amounts.'),
-                Toggle::make('escrow_on_checkin')->label('Release on check-in / arrival (studios & models)')
-                    ->helperText('On: funds release when the booking is checked in at the location (20% commission deducted then). Off: photographers and videographers — 100% stays in escrow until deliverables are uploaded and the client taps Approve. Revisions stay on hold.'),
+                Toggle::make('escrow_on_checkin')->label('No deliverables — client Approve at attendance (studios & models)')
+                    ->helperText('On: no delivery files. Client Approve at attendance / start of shoot releases funds (20% commission deducted then). Off: photographers and videographers — 100% stays in escrow until deliverables are uploaded and the client taps Approve.'),
                 Toggle::make('is_active')->label('Enabled')->default(true),
                 TextInput::make('sort_order')->label('Sort order')->numeric()->default(0),
                 Textarea::make('description')->label('Description')->columnSpanFull(),
@@ -71,7 +71,7 @@ class VendorTypeResource extends Resource
                 TextColumn::make('name_en')->label('Type')->searchable(),
                 TextColumn::make('pricingModel.name_en')->label('Pricing'),
                 TextColumn::make('escrow_on_checkin')->label('Payout')
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Check-in / arrival' : 'Deliverables + Approve')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Approve at attendance' : 'Deliverables + Approve')
                     ->badge()
                     ->color(fn (bool $state): string => $state ? 'success' : 'warning'),
                 IconColumn::make('is_active')->label('Enabled')->boolean(),

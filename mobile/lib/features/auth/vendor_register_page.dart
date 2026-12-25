@@ -156,11 +156,17 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   bool get _followersOnlyType =>
       RegisterCatalog.isFollowersOnlyType(_vendorType);
   bool get _isStudio => _vendorType == 'studio';
+  bool get _isLocationPortfolio =>
+      _vendorType == 'studio' || _vendorType == 'model';
   bool get _isVoiceOverType => _vendorType == 'voice';
   String get _projectsStepTitle =>
-      _isStudio ? 'Previous locations' : 'Previous projects';
+      _isLocationPortfolio ? 'Previous locations' : 'Previous projects';
   String get _addProjectLabel =>
-      _isStudio ? 'Add previous Location' : 'Add previous project';
+      _isLocationPortfolio ? 'Add previous Location' : 'Add previous project';
+  List<String> get _displayTitles => [
+    for (var index = 0; index < _titles.length; index++)
+      index == 2 && _isLocationPortfolio ? 'Previous locations' : _titles[index],
+  ];
   bool get _skipTypeProfileStep =>
       RegisterCatalog.skipsTypeProfileStep(_vendorType);
 
@@ -185,15 +191,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 2) {
       return LensLocalizations.text(_projectsStepTitle);
     }
-    return LensLocalizations.text(_titles[_step.clamp(0, _titles.length - 1)]);
+    return LensLocalizations.text(_displayTitles[_step.clamp(0, _displayTitles.length - 1)]);
   }
 
   String get _wizardSubtitle {
     if (_step == 1 && !_skipTypeProfileStep) {
       return LensLocalizations.text(_spec.profileDescription);
     }
-    if (_step == 2 && _isStudio) {
-      return LensLocalizations.text('Add photos of your previous studio locations.');
+    if (_step == 2 && _isLocationPortfolio) {
+      return LensLocalizations.text('Add photos of your previous locations.');
     }
     if (_step == 2) {
       return LensLocalizations.text(
@@ -1348,7 +1354,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               'Calendar',
               'Bank & payouts',
             ]
-          : _titles;
+          : _displayTitles;
       final editViews = _followersOnlyType
           ? [
               _scroll(_identity()),
@@ -1386,7 +1392,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                 child: Text(
                   _followersOnlyType
                       ? 'Same Identity, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page. Social links live on Identity.'
-                      : 'Same Identity, Type profile, Previous projects, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page.',
+                      : 'Same Identity, Type profile, $_projectsStepTitle, Pricing, Calendar, and Bank & payouts tabs as the admin vendor page.',
                   style: const TextStyle(
                     color: Color(0xFF8E8B84),
                     fontSize: 12.5,
@@ -1870,8 +1876,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          _isStudio
-              ? 'Add photos of your previous studio locations.'
+          _isLocationPortfolio
+              ? 'Add photos of your previous locations.'
               : (_isVoiceOverType
                     ? 'Add files from your previous work. You can select several files at once. Photos, videos, and voice samples are detected automatically.'
                     : 'Add files from your previous work. You can select several files at once. Photos and videos are detected automatically.'),
@@ -1916,7 +1922,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           Row(
             children: [
               Text(
-                '${_isStudio ? 'Location' : 'Project'} ${index + 1}',
+                '${_isLocationPortfolio ? 'Location' : 'Project'} ${index + 1}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
@@ -1935,7 +1941,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               ),
             ],
           ),
-          RegisterField(controller: project.title, hint: 'Project title'),
+          RegisterField(
+            controller: project.title,
+            hint: _isLocationPortfolio ? 'Location name' : 'Project title',
+          ),
           if (_vendorType == 'studio') ...[
             const SizedBox(height: 12),
             RegisterDropdown(

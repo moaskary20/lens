@@ -21,6 +21,7 @@ use App\Models\Payout;
 use App\Models\Review;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorType;
 use Database\Seeders\LensSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -482,9 +483,39 @@ class AdminPanelTest extends TestCase
             ->assertSee('Project name', false)
             ->assertSee('Map location', false)
             ->assertSee('Payment method', false)
-            ->assertSee('Vendor delivery files', false)
+            ->assertSee('Current files', false)
             ->assertSee('Latest revision request', false)
             ->assertSee('Revision reference images', false);
+    }
+
+    public function test_studio_and_model_admin_profile_uses_location_name(): void
+    {
+        $admin = User::query()->where('email', 'admin@lens.app')->firstOrFail();
+
+        foreach (['studio', 'model'] as $slug) {
+            $type = VendorType::query()->where('slug', $slug)->firstOrFail();
+            $user = User::query()->create([
+                'name' => $slug.' admin vendor',
+                'email' => $slug.'-admin@lens.app',
+                'password' => Hash::make('password'),
+                'role' => 'vendor',
+                'is_active' => true,
+            ]);
+            $vendor = Vendor::query()->create([
+                'user_id' => $user->id,
+                'vendor_type_id' => $type->id,
+                'display_name' => $type->name_en.' admin vendor',
+                'verification_status' => 'verified',
+                'is_active' => true,
+            ]);
+
+            $this->actingAs($admin)->get('/admin/vendors/'.$vendor->id.'/edit')
+                ->assertOk()
+                ->assertSee('Previous locations', false);
+
+            Livewire::test(EditVendor::class, ['record' => $vendor->getRouteKey()])
+                ->assertSee('Previous locations');
+        }
     }
 
     public function test_admin_vendor_edit_fills_name_email_and_phone(): void

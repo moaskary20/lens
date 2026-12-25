@@ -500,24 +500,30 @@ class _ClientCard extends StatelessWidget {
                           ),
                           onSelected: (value) => _menu(context, value),
                           itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'deliverables',
-                              child: Text(
-                                LensLocalizations.text('Deliverables'),
-                                style: const TextStyle(color: Colors.white),
+                            if (item.requiresDeliverables)
+                              PopupMenuItem(
+                                value: 'deliverables',
+                                child: Text(
+                                  LensLocalizations.text('Deliverables'),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
                               ),
-                            ),
-                            PopupMenuItem(
-                              value: 'request_edit',
-                              child: Text(
-                                LensLocalizations.text('Request edit'),
-                                style: const TextStyle(color: Colors.white),
+                            if (item.requiresDeliverables)
+                              PopupMenuItem(
+                                value: 'request_edit',
+                                child: Text(
+                                  LensLocalizations.text('Request edit'),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
                               ),
-                            ),
                             PopupMenuItem(
                               value: 'approve',
                               child: Text(
-                                LensLocalizations.text('Approve delivery'),
+                                LensLocalizations.text(
+                                  item.requiresDeliverables
+                                      ? 'Approve delivery'
+                                      : 'Approve',
+                                ),
                                 style: const TextStyle(color: Colors.white),
                               ),
                             ),
@@ -533,13 +539,14 @@ class _ClientCard extends StatelessWidget {
                                   style: const TextStyle(color: Colors.white),
                                 ),
                               ),
-                            PopupMenuItem(
-                              value: 'refuse',
-                              child: Text(
-                                LensLocalizations.text('Refuse'),
-                                style: const TextStyle(color: Colors.white),
+                            if (item.requiresDeliverables)
+                              PopupMenuItem(
+                                value: 'refuse',
+                                child: Text(
+                                  LensLocalizations.text('Refuse'),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ],
@@ -567,7 +574,11 @@ class _ClientCard extends StatelessWidget {
           _meta(Icons.location_on_outlined, item.location),
           const SizedBox(height: 10),
           GestureDetector(
-            onTap: () => _openProject(context),
+            onTap: () {
+              if (item.requiresDeliverables) {
+                _openProject(context);
+              }
+            },
             child: Text(
               item.displayProject,
               maxLines: 2,
@@ -586,6 +597,25 @@ class _ClientCard extends StatelessWidget {
             child: _action(context, item),
           ),
           const SizedBox(height: 12),
+          if (item.canApproveAtAttendance) ...[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _menu(context, 'approve'),
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+                label: Text(LensLocalizations.text('Approve')),
+                style: FilledButton.styleFrom(
+                  backgroundColor: LensColors.success,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(44),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -699,7 +729,13 @@ class _ClientCard extends StatelessWidget {
           _cancelBooking(context);
           return;
         }
-        _openProject(context);
+        if (item.requiresDeliverables) {
+          _openProject(context);
+          return;
+        }
+        if (item.canApproveAtAttendance) {
+          _menu(context, 'approve');
+        }
       },
       icon: Icon(
         cancel ? Icons.delete_outline_rounded : Icons.chevron_right_rounded,
@@ -708,6 +744,8 @@ class _ClientCard extends StatelessWidget {
       label: Text(
         cancel
             ? (narrow ? 'Cancel' : 'Cancel Booking')
+            : item.canApproveAtAttendance
+            ? LensLocalizations.text('Approve')
             : (narrow ? 'Details' : 'View Details'),
         style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
       ),
@@ -852,12 +890,20 @@ class _ClientCard extends StatelessWidget {
           onReload?.call();
         }
       case 'approve':
-        if (!const {
-          'delivered',
-          'in_revision',
-          'checked_in',
-        }.contains(item.status)) {
-          _toast(context, 'Approve is available after delivery.');
+        if (item.requiresDeliverables) {
+          if (!const {
+            'delivered',
+            'in_revision',
+            'checked_in',
+          }.contains(item.status)) {
+            _toast(context, 'Approve is available after delivery.');
+            return;
+          }
+        } else if (!item.canApproveAtAttendance) {
+          _toast(
+            context,
+            'Approve is available at attendance or when shooting starts.',
+          );
           return;
         }
         final ok = await showApproveDeliverySheet(
@@ -873,7 +919,9 @@ class _ClientCard extends StatelessWidget {
             context,
             '/app/bookings/${item.id}/approve',
             const {},
-            'Delivery approved. Files are unlocked.',
+            item.requiresDeliverables
+                ? 'Delivery approved. Files are unlocked.'
+                : 'Session approved. Funds are released.',
           );
         }
       case 'dispute':
@@ -894,6 +942,10 @@ class _ClientCard extends StatelessWidget {
           onReload?.call();
         }
       case 'refuse':
+        if (!item.requiresDeliverables) {
+          _toast(context, 'This booking has no delivery files.');
+          return;
+        }
         if (!const {'delivered', 'in_revision'}.contains(item.status)) {
           _toast(context, 'You can refuse only after files are delivered.');
           return;
@@ -1576,13 +1628,15 @@ class _VendorCard extends StatelessWidget {
     'checked_in',
     'in_progress',
   ].contains(item.status);
-  bool get _canDeliver => [
-    'accepted',
-    'checked_in',
-    'in_progress',
-    'in_revision',
-    'delivered',
-  ].contains(item.status);
+  bool get _canDeliver =>
+      item.requiresDeliverables &&
+      [
+        'accepted',
+        'checked_in',
+        'in_progress',
+        'in_revision',
+        'delivered',
+      ].contains(item.status);
   bool get _canComplain => ![
     'cancelled',
     'rejected',
@@ -2552,6 +2606,7 @@ class _BookingItem {
     this.durationHours,
     this.projectDetails = const {},
     this.dispute,
+    this.requiresDeliverables = true,
   });
 
   static String _projectNameOf(Map<String, dynamic> json) {
@@ -2648,6 +2703,9 @@ class _BookingItem {
           : double.tryParse('${json['duration_hours']}'),
       projectDetails: _BookingItem._detailsOf(json['project_details']),
       dispute: _BookingItem._disputeOf(json['dispute']),
+      requiresDeliverables:
+          json['requires_deliverables'] != false &&
+          json['escrow_on_checkin'] != true,
     );
   }
 
@@ -2717,6 +2775,11 @@ class _BookingItem {
   final double? durationHours;
   final Map<String, String> projectDetails;
   final Map<String, dynamic>? dispute;
+  final bool requiresDeliverables;
+
+  bool get canApproveAtAttendance =>
+      !requiresDeliverables &&
+      const {'accepted', 'checked_in', 'in_progress'}.contains(status);
 
   bool get hasRequestDetails =>
       clientBrief.trim().isNotEmpty ||

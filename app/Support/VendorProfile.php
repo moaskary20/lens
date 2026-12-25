@@ -266,6 +266,21 @@ class VendorProfile
         ], true);
     }
 
+    public static function usesLocationPortfolio(?string $slug): bool
+    {
+        return in_array($slug, ['studio', 'model'], true);
+    }
+
+    public static function portfolioTabLabel(?string $slug): string
+    {
+        return self::usesLocationPortfolio($slug) ? 'Previous locations' : 'Previous projects';
+    }
+
+    public static function projectTitleLabel(?string $slug): string
+    {
+        return self::usesLocationPortfolio($slug) ? 'Location name' : 'Project title';
+    }
+
     public static function calendarTitle(?string $slug = null): string
     {
         return 'Calendar';
@@ -796,7 +811,7 @@ class VendorProfile
                     ...self::freeTextGearFields('studio'),
                     Placeholder::make('studio_calendar_hint')
                         ->hiddenLabel()
-                        ->content('Add the studio gallery under Previous projects. After saving, set weekly open hours on the Calendar tab (multiple From → To windows per day).')
+                        ->content('Add the studio gallery under Previous locations. After saving, set weekly open hours on the Calendar tab (multiple From → To windows per day).')
                         ->columnSpanFull(),
                 ]),
 
@@ -814,7 +829,7 @@ class VendorProfile
                     TextInput::make('extras.eye_color')->label('Eye color'),
                     Placeholder::make('model_projects_hint')
                         ->hiddenLabel()
-                        ->content('Upload a polished photo portfolio under Previous projects. After saving, set weekly open hours on the Calendar tab.')
+                        ->content('Upload a polished photo portfolio under Previous locations. After saving, set weekly open hours on the Calendar tab.')
                         ->columnSpanFull(),
                 ]),
 
@@ -892,11 +907,16 @@ class VendorProfile
         );
 
         return Repeater::make('project_groups')
-            ->label('Completed projects')
-            ->addActionLabel('Add previous project')
+            ->label(fn (Get $get, ?Vendor $record = null): string => self::usesLocationPortfolio(self::slug($get, $record))
+                ? 'Previous locations'
+                : 'Completed projects')
+            ->addActionLabel(fn (Get $get, ?Vendor $record = null): string => self::usesLocationPortfolio(self::slug($get, $record))
+                ? 'Add previous location'
+                : 'Add previous project')
             ->deleteAction(fn (Action $action): Action => $action->requiresConfirmation())
-            ->itemLabel(function (array $state): HtmlString {
-                $title = trim((string) ($state['title'] ?? '')) ?: 'New project';
+            ->itemLabel(function (array $state, Get $get, ?Vendor $record = null): HtmlString {
+                $fallback = self::usesLocationPortfolio(self::slug($get, $record)) ? 'New location' : 'New project';
+                $title = trim((string) ($state['title'] ?? '')) ?: $fallback;
                 $coverUrl = is_string($state['cover_url'] ?? null) ? trim((string) $state['cover_url']) : '';
                 if ($coverUrl === '') {
                     $cover = self::firstMediaPath($state['cover'] ?? null)
@@ -917,7 +937,10 @@ class VendorProfile
             ->cloneable()
             ->reorderable()
             ->schema([
-                TextInput::make('title')->label('Project title')->required()->live(),
+                TextInput::make('title')
+                    ->label(fn (Get $get, ?Vendor $record = null): string => self::projectTitleLabel(self::slug($get, $record)))
+                    ->required()
+                    ->live(),
                 Select::make('location')
                     ->label('Location')
                     ->options(fn (): array => collect(BookProjectCatalog::studioLocationOptions())->mapWithKeys(fn (string $label): array => [$label => $label])->all())

@@ -613,7 +613,7 @@ class VendorAppProfile
 
         if (isset($pending['projects']) || isset($pending['project_groups'])) {
             $rows[] = [
-                'label' => 'Previous projects',
+                'label' => VendorProfile::portfolioTabLabel($vendor->vendorType?->slug),
                 'old' => (string) $vendor->portfolios()->count().' media item(s)',
                 'new' => 'Updated project set submitted',
             ];

@@ -177,9 +177,13 @@ class MyProfile extends Page
                         ->visible(fn (): bool => ! VendorProfile::isFollowersOnlyType($vendor->vendorType?->slug))
                         ->schema(VendorProfile::typeSections())
                         ->columns(1),
-                    Tab::make('Previous projects')->schema([
+                    Tab::make('Previous projects')
+                        ->label(fn (): string => VendorProfile::portfolioTabLabel($vendor->vendorType?->slug))
+                        ->schema([
                         VendorProfile::projectsRepeater()
-                            ->helperText('Past jobs you already delivered — photos, reels, UGC clips, or social links.')
+                            ->helperText(fn (): string => VendorProfile::usesLocationPortfolio($vendor->vendorType?->slug)
+                                ? 'Past locations you already shot — photos of each studio or set.'
+                                : 'Past jobs you already delivered — photos, reels, UGC clips, or social links.')
                             ->visible(fn (): bool => Feature::enabled('portfolio') && (bool) auth()->user()?->roleCan('build_portfolio')),
                         Placeholder::make('portfolio_desk')
                             ->hiddenLabel()

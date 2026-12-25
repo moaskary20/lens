@@ -84,10 +84,10 @@ class FinancialSettings extends Page
                         Toggle::make('keep_hold_during_revisions')->label('Keep funds on hold during revision cycles')
                             ->helperText('Photographers and videographers stay strictly on hold until the client taps Approve.'),
                         Toggle::make('release_requires_deliverables')->label('Require uploaded deliverables before Approve')
-                            ->helperText('Photographers and videographers only. Studios and models release on check-in / arrival.'),
+                            ->helperText('Photographers and videographers only. Studios and models have no delivery files — client Approve at attendance / start of shoot.'),
                     ]),
                 Section::make('4.2 Payout release conditions')
-                    ->description('Studios & models: check-in / arrival releases funds (minus 20%). Photographers & videographers: hold through the shoot and post-production; release only after deliverables + Approve. Edit the flag per type under Marketplace → Vendor types.')
+                    ->description('Studios & models: no delivery files. Client Approve at attendance / start of shoot releases funds (minus 20%). Photographers & videographers: hold through the shoot and post-production; release only after deliverables + Approve. Edit the flag per type under Marketplace → Vendor types.')
                     ->schema([
                         Placeholder::make('payout_matrix')
                             ->label('Live rules')
@@ -96,7 +96,7 @@ class FinancialSettings extends Page
                                 VendorType::query()->where('is_active', true)->orderBy('sort_order')->get()
                                     ->map(fn (VendorType $type): string => '<li><strong>'.e($type->name_en).'</strong> — '.
                                         ($type->escrow_on_checkin
-                                            ? 'Release on check-in / arrival'
+                                            ? 'Approve at attendance / start of shoot (no files)'
                                             : 'Hold until deliverables + client Approve')
                                         .'</li>')
                                     ->implode('').

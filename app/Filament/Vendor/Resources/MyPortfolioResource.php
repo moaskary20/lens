@@ -69,7 +69,9 @@ class MyPortfolioResource extends Resource
                         'video' => 'Video',
                         'link' => 'Social / external link',
                     ])->default('image')->live()->required(),
-                    TextInput::make('title')->label('Project title')->required(),
+                    TextInput::make('title')
+                        ->label(fn (): string => \App\Support\VendorProfile::projectTitleLabel(auth()->user()?->vendor?->vendorType?->slug))
+                        ->required(),
                     TextInput::make('location')->label('Location')->maxLength(120),
                     \App\Support\VendorProfile::publicMediaUpload('path')->label('Photo / video file')
                         ->directory('portfolios')
@@ -97,7 +99,11 @@ class MyPortfolioResource extends Resource
                     ->disk('public')
                     ->url(fn ($record): ?string => \App\Support\VendorAppProfile::publicUrl($record->path))
                     ->openUrlInNewTab(),
-                TextColumn::make('title')->label('Title')->searchable(),
+                TextColumn::make('title')
+                    ->label(fn (): string => \App\Support\VendorProfile::usesLocationPortfolio(auth()->user()?->vendor?->vendorType?->slug)
+                        ? 'Location name'
+                        : 'Title')
+                    ->searchable(),
                 TextColumn::make('type')->label('Type')->badge(),
                 TextColumn::make('completed_on')->label('Completed'),
                 IconColumn::make('is_featured')->label('Featured')->boolean(),

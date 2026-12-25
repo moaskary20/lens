@@ -30,7 +30,7 @@ class PortfoliosRelationManager extends RelationManager
             'videographer' => 'Video reel highlights',
             'ugc' => 'Short-form UGC samples',
             'reels' => 'Reel & social samples',
-            'studio' => 'Studio gallery',
+            'studio', 'model' => 'Previous locations',
             'food_stylist' => 'Food styling portfolio',
             default => 'Previous projects',
         };
@@ -44,7 +44,9 @@ class PortfoliosRelationManager extends RelationManager
                 'video' => 'Video',
                 'link' => 'Social / external link',
             ])->default('image')->live()->required(),
-            TextInput::make('title')->label('Project title')->required(),
+            TextInput::make('title')
+                ->label(fn (): string => \App\Support\VendorProfile::projectTitleLabel($this->getOwnerRecord()->vendorType?->slug))
+                ->required(),
             TextInput::make('location')->label('Location')->maxLength(120),
             TextInput::make('completed_on')->label('Completed on')->placeholder('2025 or Jun 2025'),
             \App\Support\VendorProfile::publicMediaUpload('path')->label('Photo / video file')
@@ -66,7 +68,11 @@ class PortfoliosRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('title')
             ->columns([
-                TextColumn::make('title')->label('Project')->searchable(),
+                TextColumn::make('title')
+                    ->label(fn (): string => \App\Support\VendorProfile::usesLocationPortfolio($this->getOwnerRecord()->vendorType?->slug)
+                        ? 'Location'
+                        : 'Project')
+                    ->searchable(),
                 TextColumn::make('type')->label('Type')->badge(),
                 TextColumn::make('completed_on')->label('Completed'),
                 IconColumn::make('is_featured')->label('Featured')->boolean(),

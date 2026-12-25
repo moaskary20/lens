@@ -65,7 +65,7 @@
                         <svg x-cloak x-show="step > {{ $i + 1 }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5L20 7"/></svg>
                     </span>
                     <span class="vj-step-copy">
-                        <strong>{{ $step['label'] }}</strong>
+                        <strong @if($i === 2) x-text="isLocationType ? 'Previous locations' : 'Previous projects'" @endif>{{ $step['label'] }}</strong>
                         <small>{{ $step['hint'] }}</small>
                     </span>
                 </button>
@@ -347,8 +347,8 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-4-4 3-3-2-4 4"/></svg>
                     </span>
                     <div>
-                        <h2>Previous projects</h2>
-                        <p>At least one project with photos or videos is required — same as the app.</p>
+                        <h2 x-text="isLocationType ? 'Previous locations' : 'Previous projects'">Previous projects</h2>
+                        <p x-text="isLocationType ? 'At least one location with photos or videos is required — same as the app.' : 'At least one project with photos or videos is required — same as the app.'">At least one project with photos or videos is required — same as the app.</p>
                     </div>
                 </header>
 
@@ -356,7 +356,7 @@
                     <template x-for="(project, index) in projects" :key="'project-' + index">
                         <article class="vj-project" data-vj-project>
                             <header class="vj-project-head">
-                                <strong x-text="'Project ' + (index + 1)"></strong>
+                                <strong x-text="(isLocationType ? 'Location ' : 'Project ') + (index + 1)"></strong>
                                 <button type="button" class="ghost-btn vj-project-remove" @click="remove(index)">Remove</button>
                             </header>
 
@@ -378,8 +378,8 @@
 
                             <div class="acc-sub-grid vj-project-grid">
                                 <label>
-                                    <span class="acc-sub-label">Project title *</span>
-                                    <input type="text" data-vj-title :name="'projects[' + index + '][title]'" x-model="project.title" placeholder="Wedding film · Brand shoot">
+                                    <span class="acc-sub-label" x-text="isLocationType ? 'Location name *' : 'Project title *'">Project title *</span>
+                                    <input type="text" data-vj-title :name="'projects[' + index + '][title]'" x-model="project.title" :placeholder="isLocationType ? 'Stanley studio · Downtown loft' : 'Wedding film · Brand shoot'">
                                 </label>
                                 <label x-show="isStudio" x-cloak>
                                     <span class="acc-sub-label">Location</span>

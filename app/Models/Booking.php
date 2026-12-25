@@ -98,6 +98,13 @@ class Booking extends Model
         return in_array($this->status, SlotService::occupyingStatuses(), true);
     }
 
+    public function requiresDeliverables(): bool
+    {
+        $this->loadMissing('vendor.vendorType');
+
+        return ! (bool) $this->vendor?->vendorType?->escrow_on_checkin;
+    }
+
     protected static function booted(): void
     {
         static::created(function (Booking $booking): void {

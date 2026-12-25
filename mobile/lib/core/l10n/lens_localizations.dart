@@ -390,6 +390,8 @@ class LensLocalizations {
         'سيؤدي ذلك إلى رفض المشروع من {vendor}. لا يمكن التراجع عن هذا الإجراء.',
     'Delivery approved. Files are unlocked.':
         'تم اعتماد التسليم وإتاحة الملفات.',
+    'Session approved. Funds are released.': 'تم اعتماد الجلسة وإفراج المبلغ.',
+    'This booking has no delivery files.': 'هذا الحجز ليس فيه ملفات تسليم.',
     'What do you want to open?': 'ما الذي تريد فتحه؟',
     'Why?': 'ما السبب؟',
     'This session is closed. Lens can no longer open a dispute on it.':
@@ -724,6 +726,11 @@ class LensLocalizations {
     'Project delivery': 'تسليم المشروع',
     'Project name': 'اسم المشروع',
     'Project title': 'عنوان المشروع',
+    'Location name': 'اسم الموقع',
+    'Add photos of your previous locations.': 'أضف صور مواقعك السابقة.',
+    'Approve': 'اعتماد',
+    'Approve is available at attendance or when shooting starts.':
+        'يمكن الاعتماد عند الحضور أو بداية التصوير.',
     'Half-day price (6 hours)': 'سعر نصف يوم (6 ساعات)',
     'Full-day price (12 hours)': 'سعر يوم كامل (12 ساعة)',
     'Select vendor type': 'اختر نوع مقدم الخدمة',

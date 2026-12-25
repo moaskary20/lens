@@ -202,9 +202,13 @@ class VendorResource extends Resource
                     ->visible(fn (Get $get, ?Vendor $record = null): bool => ! VendorProfile::isFollowersOnlyType(VendorProfile::slug($get, $record)))
                     ->schema(VendorProfile::typeSections())
                     ->columns(1),
-                Tab::make('Previous projects')->schema([
+                Tab::make('Previous projects')
+                    ->label(fn (Get $get, ?Vendor $record = null): string => VendorProfile::portfolioTabLabel(VendorProfile::slug($get, $record)))
+                    ->schema([
                     VendorProfile::projectsRepeater()
-                        ->helperText('Each project appears with its cover. Expand it to view or manage its photos, videos, and details.'),
+                        ->helperText(fn (Get $get, ?Vendor $record = null): string => VendorProfile::usesLocationPortfolio(VendorProfile::slug($get, $record))
+                            ? 'Each location appears with its cover. Expand it to view or manage its photos, videos, and details.'
+                            : 'Each project appears with its cover. Expand it to view or manage its photos, videos, and details.'),
                 ]),
                 Tab::make('Calendar')->schema([
                     VendorProfile::weeklyHoursRepeater(),

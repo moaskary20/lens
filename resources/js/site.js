@@ -557,6 +557,10 @@ document.addEventListener('alpine:init', () => {
             const form = this.joinForm();
             return form ? window.Alpine.$data(form) : null;
         },
+        get isLocationType() {
+            const type = this.joinData()?.vendorType;
+            return type === 'studio' || type === 'model';
+        },
         fail(message) {
             this.stepError = message;
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -682,6 +686,9 @@ document.addEventListener('alpine:init', () => {
         },
         get spec() {
             return this.catalog.find((item) => item.slug === this.vendorType) || null;
+        },
+        get isLocationType() {
+            return this.vendorType === 'studio' || this.vendorType === 'model';
         },
         get followersOnly() {
             if (typeof this.spec?.followers_only === 'boolean') {
@@ -1117,11 +1124,19 @@ document.addEventListener('alpine:init', () => {
             });
         })(),
         parentJoin() {
+            const form = this.$el?.closest?.('form.vendor-join-form, form.acc-sub-form');
+            if (form) {
+                return window.Alpine.$data(form);
+            }
             const root = this.$el?.closest?.('section.vendor-join');
-            return root ? window.Alpine.$data(root) : null;
+            return root ? window.Alpine.$data(root)?.joinData?.() : null;
         },
         get isStudio() {
             return this.parentJoin()?.vendorType === 'studio';
+        },
+        get isLocationType() {
+            const type = this.parentJoin()?.vendorType;
+            return type === 'studio' || type === 'model';
         },
         emptyProject() {
             return {
