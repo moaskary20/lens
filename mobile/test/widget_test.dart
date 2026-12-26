@@ -1237,12 +1237,15 @@ void main() {
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Join as User'));
-    await tester.pump();
-    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Create your account'), findsOneWidget);
-    expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Not available right now'), findsOneWidget);
+    expect(
+      find.text('Joining as a user is not available at the moment.'),
+      findsOneWidget,
+    );
+    expect(find.text('Create your account'), findsNothing);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('vendor register continues through numbered admin steps', (

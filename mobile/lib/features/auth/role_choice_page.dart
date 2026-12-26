@@ -3,9 +3,10 @@ import 'package:lens/core/l10n/lens_localizations.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
+import 'package:lens/features/auth/user_join_unavailable.dart';
 
 class RoleChoicePage extends StatefulWidget {
-  const RoleChoicePage({super.key, this.initialRole = 'user'});
+  const RoleChoicePage({super.key, this.initialRole = 'vendor'});
 
   final String initialRole;
 
@@ -19,7 +20,7 @@ class _RoleChoicePageState extends State<RoleChoicePage> {
   @override
   void initState() {
     super.initState();
-    _role = widget.initialRole == 'vendor' ? 'vendor' : 'user';
+    _role = 'vendor';
   }
 
   @override
@@ -95,7 +96,7 @@ class _RoleChoicePageState extends State<RoleChoicePage> {
                           (Icons.calendar_today_outlined, 'Book with ease'),
                           (Icons.lock_outline_rounded, 'Secure payments'),
                         ],
-                        onTap: () => setState(() => _role = 'user'),
+                        onTap: () => showUserJoinUnavailableDialog(context),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -120,7 +121,13 @@ class _RoleChoicePageState extends State<RoleChoicePage> {
                       height: 54,
                       width: double.infinity,
                       child: FilledButton(
-                        onPressed: () => Navigator.of(context).pop(_role),
+                        onPressed: () {
+                          if (_role != 'vendor') {
+                            showUserJoinUnavailableDialog(context);
+                            return;
+                          }
+                          Navigator.of(context).pop(_role);
+                        },
                         style: FilledButton.styleFrom(
                           backgroundColor: LensColors.primary,
                           foregroundColor: Colors.white,

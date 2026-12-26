@@ -4,7 +4,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/core/widgets/brand_logo.dart';
 import 'package:lens/core/widgets/support_header_button.dart';
-import 'package:lens/features/auth/user_register_page.dart';
+import 'package:lens/features/auth/user_join_unavailable.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
 import 'package:lens/features/shell/app_shell.dart';
 
@@ -20,7 +20,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final _pages = PageController();
   int _index = 0;
-  String _role = 'user';
+  String _role = 'vendor';
   String _selectedLocale = 'en';
   bool _openingAccount = false;
   bool _advancing = false;
@@ -77,19 +77,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
       if (!mounted) {
         return;
       }
+      if (_role != 'vendor') {
+        await showUserJoinUnavailableDialog(context);
+        return;
+      }
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => _role == 'vendor'
-              ? VendorRegisterPage(
-                  bootstrap: widget.bootstrap,
-                  onSuccess: _openHome,
-                  initialLocale: _selectedLocale,
-                )
-              : UserRegisterPage(
-                  bootstrap: widget.bootstrap,
-                  onSuccess: _openHome,
-                  initialLocale: _selectedLocale,
-                ),
+          builder: (_) => VendorRegisterPage(
+            bootstrap: widget.bootstrap,
+            onSuccess: _openHome,
+            initialLocale: _selectedLocale,
+          ),
         ),
       );
     } finally {
@@ -558,7 +556,7 @@ class _RoleScene extends StatelessWidget {
                 (Icons.calendar_today_outlined, 'Book with ease'),
                 (Icons.lock_outline_rounded, 'Secure payments'),
               ],
-              onTap: () => onSelect('user'),
+              onTap: () => showUserJoinUnavailableDialog(context),
             ),
           ),
           const SizedBox(height: 12),

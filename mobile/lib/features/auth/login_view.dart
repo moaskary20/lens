@@ -6,6 +6,7 @@ import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
 import 'package:lens/features/auth/forgot_password_page.dart';
 import 'package:lens/features/auth/role_choice_page.dart';
+import 'package:lens/features/auth/user_join_unavailable.dart';
 import 'package:lens/features/auth/user_register_page.dart';
 import 'package:lens/features/auth/vendor_register_page.dart';
 
@@ -44,7 +45,9 @@ class _LoginViewState extends State<LoginView> {
   @override
   void initState() {
     super.initState();
-    _role = widget.intendedRole == 'vendor' ? 'vendor' : 'client';
+    _role = widget.intendedRole == 'vendor' || widget.startInRegister
+        ? 'vendor'
+        : 'client';
     _register = widget.startInRegister;
   }
 
@@ -62,6 +65,11 @@ class _LoginViewState extends State<LoginView> {
       _error = null;
     });
     try {
+      if (_register && _role != 'vendor') {
+        setState(() => _busy = false);
+        await showUserJoinUnavailableDialog(context);
+        return;
+      }
       if (_register) {
         await SessionStore.instance.register(
           name: _name.text,
@@ -310,7 +318,7 @@ class _LoginViewState extends State<LoginView> {
                       _roleChip(
                         'Join as client',
                         _role == 'client',
-                        () => setState(() => _role = 'client'),
+                        () => showUserJoinUnavailableDialog(context),
                       ),
                       const SizedBox(width: 10),
                       _roleChip(

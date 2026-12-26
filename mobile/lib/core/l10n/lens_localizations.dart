@@ -9,6 +9,9 @@ class LensLocalizations {
     '?': '؟',
     'Choose the option that best describes you.': 'اختر الخيار الذي يصفك بشكل أفضل.',
     'Join as User': 'الانضمام كمستخدم',
+    'Not available right now': 'غير متاح في الوقت الحالي',
+    'Joining as a user is not available at the moment.':
+        'الانضمام كمستخدم غير متاح في الوقت الحالي.',
     'Finding and booking the right creative team.': 'العثور على الفريق الإبداعي المناسب وحجزه.',
     'Join as Vendor': 'الانضمام كمقدم خدمة',
     'Vendor': 'مقدم خدمة',
@@ -30,6 +33,7 @@ class LensLocalizations {
     'Forgot password?': 'هل نسيت كلمة المرور؟',
     'Or continue with': 'أو المتابعة باستخدام',
     'Continue': 'متابعة',
+    'OK': 'حسنًا',
     'Next': 'التالي',
     'Back': 'رجوع',
     'Done': 'تم',

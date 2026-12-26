@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
+import 'package:lens/features/auth/user_join_unavailable.dart';
 
 class AuthPanel extends StatefulWidget {
   const AuthPanel({
@@ -34,7 +35,9 @@ class _AuthPanelState extends State<AuthPanel> {
   @override
   void initState() {
     super.initState();
-    _role = widget.intendedRole == 'vendor' ? 'vendor' : 'client';
+    _role = widget.intendedRole == 'vendor' || widget.startInRegister
+        ? 'vendor'
+        : 'client';
     _register = widget.startInRegister;
   }
 
@@ -52,6 +55,11 @@ class _AuthPanelState extends State<AuthPanel> {
       _error = null;
     });
     try {
+      if (_register && _role != 'vendor') {
+        setState(() => _busy = false);
+        await showUserJoinUnavailableDialog(context);
+        return;
+      }
       if (_register) {
         await SessionStore.instance.register(
           name: _name.text,
@@ -134,7 +142,7 @@ class _AuthPanelState extends State<AuthPanel> {
   Widget _roleSwitch() {
     return Row(
       children: [
-        _chip('Join as client', _role == 'client', () => setState(() => _role = 'client')),
+        _chip('Join as client', _role == 'client', () => showUserJoinUnavailableDialog(context)),
         const SizedBox(width: 8),
         _chip('Join as vendor', _role == 'vendor', () => setState(() => _role = 'vendor')),
       ],
