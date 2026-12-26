@@ -543,7 +543,7 @@ class _VendorSpotlight extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
-        height: 240,
+        height: 268,
         child: GestureDetector(
           onTap: () => openVendorProfile(context, vendor, data),
           child: Stack(
@@ -583,7 +583,7 @@ class _VendorSpotlight extends StatelessWidget {
                     ),
                     const Spacer(),
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         _VendorAvatar(vendor: vendor),
                         const SizedBox(width: 10),
@@ -591,9 +591,35 @@ class _VendorSpotlight extends StatelessWidget {
                           child: _VendorMeta(vendor: vendor, data: data),
                         ),
                         const SizedBox(width: 8),
-                        _ViewProfileButton(
-                          onPressed: () =>
-                              openVendorProfile(context, vendor, data),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (vendor.startingFrom != null) ...[
+                              Text(
+                                LensLocalizations.text('Starting from'),
+                                style: const TextStyle(
+                                  color: Color(0xFFD0CBC3),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _homeMoney(vendor.startingFrom!),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.1,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                            _ViewProfileButton(
+                              onPressed: () =>
+                                  openVendorProfile(context, vendor, data),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -908,6 +934,18 @@ Future<void> _openHomeFilters(BuildContext context, HomeData data) async {
   }
   final type = _typeFor(data, result.vendorSlug ?? first.slug, first.label);
   _openCategory(context, data, type, initialFilters: result);
+}
+
+String _homeMoney(double value) {
+  final raw = value.round().toString();
+  final buffer = StringBuffer('EGP ');
+  for (var i = 0; i < raw.length; i++) {
+    if (i > 0 && (raw.length - i) % 3 == 0) {
+      buffer.write(',');
+    }
+    buffer.write(raw[i]);
+  }
+  return buffer.toString();
 }
 
 void _openCategory(

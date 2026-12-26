@@ -774,6 +774,27 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
                         ),
                     ],
                   ),
+                  if (vendor.startingFrom != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      LensLocalizations.text('Starting from'),
+                      style: const TextStyle(
+                        color: Color(0xFF8E8B84),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _money(vendor.startingFrom!),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
