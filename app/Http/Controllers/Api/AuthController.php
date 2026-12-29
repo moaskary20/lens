@@ -349,6 +349,25 @@ class AuthController extends Controller
         ]);
     }
 
+    public function checkRegisterPhone(Request $request): JsonResponse
+    {
+        $request->merge([
+            'phone' => Egypt::normalizeMobile($request->input('phone')),
+        ]);
+
+        $request->validate([
+            'phone' => ['required', 'string', Egypt::mobileRule(), Rule::unique('users', 'phone')],
+        ], [
+            'phone.required' => Egypt::mobileMessage(),
+            'phone.regex' => Egypt::mobileMessage(),
+            'phone.unique' => Egypt::mobileUniqueMessage(),
+        ]);
+
+        return response()->json([
+            'available' => true,
+        ]);
+    }
+
     public function resetPassword(Request $request): JsonResponse
     {
         $data = $request->validate([

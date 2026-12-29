@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -118,6 +119,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   bool _emailVerified = false;
   String? _emailToken;
   String _verifiedEmail = '';
+  Timer? _phoneCheckTimer;
+  int _phoneCheckSeq = 0;
+  bool _checkingPhone = false;
+  bool _phoneAvailable = false;
+  String _checkedPhone = '';
+  String? _phoneError;
   String? _error;
   String? _vendorType;
   String? _cityId;
@@ -224,6 +231,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     _weekDays = _WeekDayDraft.defaults();
     _step = widget.initialStep.clamp(0, _titles.length - 1);
     _email.addListener(_onEmailChanged);
+    _phone.addListener(_onPhoneChanged);
     if (_editing) {
       _emailVerified = true;
       _hydrateFromSession();
@@ -245,9 +253,78 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
   }
 
+  void _onPhoneChanged() {
+    if (_editing) {
+      return;
+    }
+    final digits = EgyptPhone.digits(_phone.text);
+    if (digits == _checkedPhone && (_phoneAvailable || _phoneError != null)) {
+      return;
+    }
+    _phoneCheckTimer?.cancel();
+    _phoneCheckSeq += 1;
+    if (_checkingPhone ||
+        _phoneAvailable ||
+        _phoneError != null ||
+        _checkedPhone.isNotEmpty) {
+      setState(() {
+        _checkingPhone = false;
+        _phoneAvailable = false;
+        _checkedPhone = '';
+        _phoneError = null;
+      });
+    }
+    if (!LensConfig.useNetwork || !EgyptPhone.isValid(digits, required: true)) {
+      return;
+    }
+    final seq = _phoneCheckSeq;
+    _phoneCheckTimer = Timer(const Duration(milliseconds: 300), () {
+      _checkPhoneAvailability(digits, seq);
+    });
+  }
+
+  Future<void> _checkPhoneAvailability(String digits, int seq) async {
+    if (!mounted || seq != _phoneCheckSeq) {
+      return;
+    }
+    setState(() => _checkingPhone = true);
+    try {
+      await SessionStore.instance.checkRegisterPhone(digits);
+      if (!mounted || seq != _phoneCheckSeq) {
+        return;
+      }
+      setState(() {
+        _checkingPhone = false;
+        _phoneAvailable = true;
+        _checkedPhone = digits;
+        _phoneError = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted || seq != _phoneCheckSeq) {
+        return;
+      }
+      if (error.statusCode == 422) {
+        setState(() {
+          _checkingPhone = false;
+          _phoneAvailable = false;
+          _checkedPhone = digits;
+          _phoneError = error.message;
+        });
+        return;
+      }
+      setState(() => _checkingPhone = false);
+    } catch (_) {
+      if (mounted && seq == _phoneCheckSeq) {
+        setState(() => _checkingPhone = false);
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _phoneCheckTimer?.cancel();
     _email.removeListener(_onEmailChanged);
+    _phone.removeListener(_onPhoneChanged);
     for (final controller in [
       _name,
       _email,
@@ -519,6 +596,11 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     if (!EgyptPhone.isValid(_phone.text, required: true)) {
       return EgyptPhone.message;
+    }
+    if (!_editing &&
+        _phoneError != null &&
+        _checkedPhone == EgyptPhone.digits(_phone.text)) {
+      return _phoneError;
     }
     if ((_vendorType ?? '').isEmpty) {
       return 'Choose a vendor type to load the matching Type profile.';
@@ -847,6 +929,35 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     setState(() => _step -= 1);
   }
 
+  Future<void> _showValidationError(String message) async {
+    if (!mounted) {
+      return;
+    }
+    if (_error != null) {
+      setState(() => _error = null);
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1612),
+        title: Text(
+          LensLocalizations.text('Check your data'),
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          LensLocalizations.text(message),
+          style: const TextStyle(color: Color(0xFFB0ABA3), height: 1.35),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(LensLocalizations.text('OK')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _continue() async {
     setState(() => _error = null);
     if (_editing) {
@@ -855,13 +966,72 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     if (_step == 0) {
       if (!_editing && (!_emailVerified || (_emailToken ?? '').isEmpty)) {
-        setState(() => _error = 'Verify your email before continuing.');
+        await _showValidationError('Verify your email before continuing.');
         return;
       }
       final error = _identityError(requirePassword: true);
       if (error != null) {
-        setState(() => _error = error);
+        await _showValidationError(error);
         return;
+      }
+      if (LensConfig.useNetwork) {
+        final digits = EgyptPhone.digits(_phone.text);
+        if (!(_phoneAvailable && _checkedPhone == digits)) {
+          _phoneCheckTimer?.cancel();
+          final seq = ++_phoneCheckSeq;
+          setState(() {
+            _busy = true;
+            _checkingPhone = true;
+          });
+          try {
+            await SessionStore.instance.checkRegisterPhone(digits);
+            if (!mounted) {
+              return;
+            }
+            setState(() {
+              _phoneAvailable = true;
+              _checkedPhone = digits;
+              _phoneError = null;
+            });
+          } on ApiException catch (error) {
+            if (!mounted) {
+              return;
+            }
+            if (error.statusCode == 422) {
+              setState(() {
+                _phoneAvailable = false;
+                _checkedPhone = digits;
+                _phoneError = error.message;
+              });
+              await _showValidationError(error.message);
+              return;
+            }
+            if (error.statusCode != 404) {
+              await _showValidationError(error.message);
+              return;
+            }
+          } catch (error) {
+            if (!mounted) {
+              return;
+            }
+            await _showValidationError(
+              error
+                  .toString()
+                  .replaceFirst('Exception: ', '')
+                  .replaceFirst('ApiException: ', ''),
+            );
+            return;
+          } finally {
+            if (mounted) {
+              setState(() {
+                _busy = false;
+                if (seq == _phoneCheckSeq) {
+                  _checkingPhone = false;
+                }
+              });
+            }
+          }
+        }
       }
       setState(() => _step = _skipTypeProfileStep ? 2 : 1);
       return;
@@ -873,7 +1043,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       }
       final error = _typeProfileError();
       if (error != null) {
-        setState(() => _error = error);
+        await _showValidationError(error);
         return;
       }
       setState(() => _step = 2);
@@ -882,7 +1052,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 2) {
       final error = _projectsError();
       if (error != null) {
-        setState(() => _error = error);
+        await _showValidationError(error);
         return;
       }
       setState(() => _step = 3);
@@ -891,7 +1061,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 3) {
       final error = _pricingError();
       if (error != null) {
-        setState(() => _error = error);
+        await _showValidationError(error);
         return;
       }
       setState(() => _step = 4);
@@ -900,7 +1070,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     if (_step == 4) {
       final error = _calendarError();
       if (error != null) {
-        setState(() => _error = error);
+        await _showValidationError(error);
         return;
       }
       setState(() => _step = 5);
@@ -908,7 +1078,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
     final payoutError = _payoutError();
     if (payoutError != null) {
-      setState(() => _error = payoutError);
+      await _showValidationError(payoutError);
       return;
     }
     setState(() {
@@ -963,8 +1133,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(
-        () => _error = error
+      await _showValidationError(
+        error
             .toString()
             .replaceFirst('Exception: ', '')
             .replaceFirst('ApiException: ', ''),
@@ -979,32 +1149,32 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   Future<void> _saveEdit() async {
     final identityError = _identityError(requirePassword: false);
     if (identityError != null) {
-      setState(() => _error = identityError);
+      await _showValidationError(identityError);
       return;
     }
     final typeError = _typeProfileError();
     if (typeError != null) {
-      setState(() => _error = typeError);
+      await _showValidationError(typeError);
       return;
     }
     final projectsError = _projectsError();
     if (projectsError != null) {
-      setState(() => _error = projectsError);
+      await _showValidationError(projectsError);
       return;
     }
     final pricingError = _pricingError();
     if (pricingError != null) {
-      setState(() => _error = pricingError);
+      await _showValidationError(pricingError);
       return;
     }
     final calendarError = _calendarError();
     if (calendarError != null) {
-      setState(() => _error = calendarError);
+      await _showValidationError(calendarError);
       return;
     }
     final payoutError = _payoutError();
     if (payoutError != null) {
-      setState(() => _error = payoutError);
+      await _showValidationError(payoutError);
       return;
     }
 
@@ -1118,8 +1288,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         Navigator.of(context).pop();
       }
     } catch (error) {
-      setState(
-        () => _error = error
+      await _showValidationError(
+        error
             .toString()
             .replaceFirst('Exception: ', '')
             .replaceFirst('ApiException: ', ''),
@@ -1488,7 +1658,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         step: _wizardStep,
         total: _wizardTotal,
         busy: _busy,
-        uploadProgress: _busy ? _submitProgress : null,
+        uploadProgress: _busy && _step == 5 ? _submitProgress : null,
         error: _error,
         onBack: _goBack,
         onContinue: _continue,
@@ -1586,7 +1756,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             email: _email,
             role: 'vendor',
             verified: _emailVerified,
-            onStatus: (value) => setState(() => _error = value),
+            onStatus: (value) {
+              if (value == null) {
+                setState(() => _error = null);
+              } else {
+                _showValidationError(value);
+              }
+            },
             onVerified: (token) => setState(() {
               _emailVerified = true;
               _emailToken = token;
@@ -1603,7 +1779,47 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           keyboard: TextInputType.phone,
           digitsOnly: true,
           maxLength: 11,
+          borderColor: !_editing && _phoneError != null
+              ? const Color(0xFFFF6B6B)
+              : null,
+          suffix: _editing
+              ? null
+              : (_checkingPhone
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : (_phoneError != null
+                          ? const Icon(
+                              Icons.error_outline_rounded,
+                              color: Color(0xFFFF6B6B),
+                            )
+                          : (_phoneAvailable
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: Color(0xFF7DDE92),
+                                  )
+                                : null))),
         ),
+        if (!_editing && _phoneError != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Text(
+              LensLocalizations.text(_phoneError!),
+              key: const Key('register-phone-error'),
+              style: const TextStyle(
+                color: Color(0xFFFF6B6B),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         RegisterField(
           controller: _whatsapp,

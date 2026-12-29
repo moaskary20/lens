@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/app_password.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/egypt_phone.dart';
@@ -41,6 +43,12 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
   bool _hidePassword = true;
   bool _emailVerified = false;
   String? _emailToken;
+  Timer? _phoneCheckTimer;
+  int _phoneCheckSeq = 0;
+  bool _checkingPhone = false;
+  bool _phoneAvailable = false;
+  String _checkedPhone = '';
+  String? _phoneError;
   String? _error;
   String? _cityId;
   String? _gender;
@@ -55,6 +63,71 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
     _catalog = RegisterCatalog.fromBootstrap(widget.bootstrap);
     _locale = widget.initialLocale ?? SessionStore.instance.locale;
     _email.addListener(_onEmailChanged);
+    _phone.addListener(_onPhoneChanged);
+  }
+
+  void _onPhoneChanged() {
+    final digits = EgyptPhone.digits(_phone.text);
+    if (digits == _checkedPhone && (_phoneAvailable || _phoneError != null)) {
+      return;
+    }
+    _phoneCheckTimer?.cancel();
+    _phoneCheckSeq += 1;
+    if (_checkingPhone ||
+        _phoneAvailable ||
+        _phoneError != null ||
+        _checkedPhone.isNotEmpty) {
+      setState(() {
+        _checkingPhone = false;
+        _phoneAvailable = false;
+        _checkedPhone = '';
+        _phoneError = null;
+      });
+    }
+    if (!LensConfig.useNetwork || !EgyptPhone.isValid(digits, required: true)) {
+      return;
+    }
+    final seq = _phoneCheckSeq;
+    _phoneCheckTimer = Timer(const Duration(milliseconds: 300), () {
+      _checkPhoneAvailability(digits, seq);
+    });
+  }
+
+  Future<void> _checkPhoneAvailability(String digits, int seq) async {
+    if (!mounted || seq != _phoneCheckSeq) {
+      return;
+    }
+    setState(() => _checkingPhone = true);
+    try {
+      await SessionStore.instance.checkRegisterPhone(digits);
+      if (!mounted || seq != _phoneCheckSeq) {
+        return;
+      }
+      setState(() {
+        _checkingPhone = false;
+        _phoneAvailable = true;
+        _checkedPhone = digits;
+        _phoneError = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted || seq != _phoneCheckSeq) {
+        return;
+      }
+      if (error.statusCode == 422) {
+        setState(() {
+          _checkingPhone = false;
+          _phoneAvailable = false;
+          _checkedPhone = digits;
+          _phoneError = error.message;
+        });
+        return;
+      }
+      setState(() => _checkingPhone = false);
+    } catch (_) {
+      if (mounted && seq == _phoneCheckSeq) {
+        setState(() => _checkingPhone = false);
+      }
+    }
   }
 
   void _onEmailChanged() {
@@ -70,7 +143,9 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
 
   @override
   void dispose() {
+    _phoneCheckTimer?.cancel();
     _email.removeListener(_onEmailChanged);
+    _phone.removeListener(_onPhoneChanged);
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -108,6 +183,11 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
     }
     if (!EgyptPhone.isValid(_phone.text, required: true)) {
       setState(() => _error = EgyptPhone.message);
+      return;
+    }
+    if (_phoneError != null &&
+        _checkedPhone == EgyptPhone.digits(_phone.text)) {
+      setState(() => _error = _phoneError);
       return;
     }
     if (_cityId == null || _cityId!.isEmpty) {
@@ -339,7 +419,43 @@ class _UserRegisterPageState extends State<UserRegisterPage> {
           keyboard: TextInputType.phone,
           digitsOnly: true,
           maxLength: 11,
+          borderColor: _phoneError != null ? const Color(0xFFFF6B6B) : null,
+          suffix: _checkingPhone
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : (_phoneError != null
+                    ? const Icon(
+                        Icons.error_outline_rounded,
+                        color: Color(0xFFFF6B6B),
+                      )
+                    : (_phoneAvailable
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: Color(0xFF7DDE92),
+                            )
+                          : null)),
         ),
+        if (_phoneError != null) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Text(
+              LensLocalizations.text(_phoneError!),
+              key: const Key('register-phone-error'),
+              style: const TextStyle(
+                color: Color(0xFFFF6B6B),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         RegisterDropdown(
           value: _cityId,

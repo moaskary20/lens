@@ -608,4 +608,31 @@ class AppAuthTest extends TestCase
             'whatsapp' => $phone,
         ]))->assertCreated()->assertJsonPath('role', 'vendor');
     }
+
+    public function test_register_phone_endpoint_detects_registered_and_invalid_numbers(): void
+    {
+        $existing = User::query()->where('email', 'client@lens.app')->firstOrFail();
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => $existing->phone,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('phone')
+            ->assertJsonPath('errors.phone.0', 'This mobile number is already registered.');
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => '+2'.$existing->phone,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('phone')
+            ->assertJsonPath('errors.phone.0', 'This mobile number is already registered.');
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => '01912345678',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('phone');
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => '01098765432',
+        ])->assertOk()
+            ->assertJsonPath('available', true);
+    }
 }

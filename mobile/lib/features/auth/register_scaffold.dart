@@ -258,6 +258,7 @@ class RegisterField extends StatelessWidget {
     this.maxLines = 1,
     this.maxLength,
     this.digitsOnly = false,
+    this.borderColor,
   });
 
   final TextEditingController controller;
@@ -269,6 +270,7 @@ class RegisterField extends StatelessWidget {
   final int maxLines;
   final int? maxLength;
   final bool digitsOnly;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -300,11 +302,11 @@ class RegisterField extends StatelessWidget {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 22 : 99),
-          borderSide: const BorderSide(color: Color(0xFF2A2A2E)),
+          borderSide: BorderSide(color: borderColor ?? const Color(0xFF2A2A2E)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(maxLines > 1 ? 22 : 99),
-          borderSide: const BorderSide(color: LensColors.primary),
+          borderSide: BorderSide(color: borderColor ?? LensColors.primary),
         ),
       ),
     );

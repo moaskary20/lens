@@ -25,7 +25,10 @@ class ApiClient {
         )
         .timeout(const Duration(minutes: 10));
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(_errorMessage(response, path));
+      throw ApiException(
+        _errorMessage(response, path),
+        statusCode: response.statusCode,
+      );
     }
     return (
       bytes: response.bodyBytes,
@@ -191,7 +194,10 @@ class ApiClient {
 
   Map<String, dynamic> _decode(http.Response response, String path) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(_errorMessage(response, path));
+      throw ApiException(
+        _errorMessage(response, path),
+        statusCode: response.statusCode,
+      );
     }
 
     if (response.body.isEmpty) {
@@ -235,9 +241,10 @@ class _ProgressMultipartRequest extends http.MultipartRequest {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(this.message, {this.statusCode});
 
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;

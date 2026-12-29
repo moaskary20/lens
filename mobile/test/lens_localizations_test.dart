@@ -7,6 +7,13 @@ void main() {
     expect(LensLocalizations.text('Vendor', locale: 'ar'), 'مقدم خدمة');
     expect(LensLocalizations.text('User', locale: 'ar'), 'مستخدم');
     expect(LensLocalizations.text('vendor', locale: 'ar'), 'مقدم خدمة');
+    expect(
+      LensLocalizations.text(
+        'This mobile number is already registered.',
+        locale: 'ar',
+      ),
+      'رقم الهاتف هذا مسجل بالفعل.',
+    );
   });
 
   test('translates field labels and retains required marker', () {

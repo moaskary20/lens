@@ -295,6 +295,15 @@ class SessionStore extends ChangeNotifier {
     return token;
   }
 
+  Future<void> checkRegisterPhone(String phone) async {
+    if (!LensConfig.useNetwork) {
+      return;
+    }
+    await _api.postJson('/app/auth/register-phone', {
+      'phone': phone.trim(),
+    });
+  }
+
   Future<void> register({
     required String name,
     required String email,
@@ -475,6 +484,11 @@ class SessionStore extends ChangeNotifier {
       );
     }
     return null;
+  }
+
+  @visibleForTesting
+  void setApiClient(ApiClient client) {
+    _api = client;
   }
 
   @visibleForTesting

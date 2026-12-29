@@ -23,6 +23,8 @@ Route::post('app/auth/register-email', [AuthController::class, 'sendRegisterEmai
     ->middleware('throttle:30,1');
 Route::post('app/auth/register-email/verify', [AuthController::class, 'verifyRegisterEmail'])
     ->middleware('throttle:60,1');
+Route::post('app/auth/register-phone', [AuthController::class, 'checkRegisterPhone'])
+    ->middleware('throttle:60,1');
 Route::post('app/auth/register', [AuthController::class, 'register']);
 Route::post('app/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('app/auth/reset-password', [AuthController::class, 'resetPassword']);

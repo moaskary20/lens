@@ -801,6 +801,7 @@ class LensLocalizations {
     'OTP code': 'رمز التحقق',
     'Confirm code': 'تأكيد الرمز',
     'Email verified': 'تم التحقق من البريد',
+    'Check your data': 'تحقق من بياناتك',
     'Verify your email before continuing.': 'تحقق من بريدك الإلكتروني قبل المتابعة.',
     'We sent a 6-digit code to your email.': 'أرسلنا رمزًا مكونًا من 6 أرقام إلى بريدك.',
     'Enter the 6-digit code from your email.': 'أدخل الرمز المكون من 6 أرقام من بريدك.',
@@ -810,6 +811,8 @@ class LensLocalizations {
     'This email is already registered as a client.':
         'هذا البريد مسجل بالفعل كعميل.',
     'This email is already registered.': 'هذا البريد مسجل بالفعل.',
+    'This mobile number is already registered.':
+        'رقم الهاتف هذا مسجل بالفعل.',
     'Password': 'كلمة المرور',
     'Confirm password': 'تأكيد كلمة المرور',
     'Current password': 'كلمة المرور الحالية',
