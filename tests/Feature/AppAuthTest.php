@@ -609,6 +609,76 @@ class AppAuthTest extends TestCase
         ]))->assertCreated()->assertJsonPath('role', 'vendor');
     }
 
+    public function test_deleted_vendor_passes_early_email_and_phone_checks_and_reregisters_cleanly(): void
+    {
+        Storage::fake('public');
+        Notification::fake();
+
+        $email = 'rejoin.vendor@lens.app';
+        $phone = '01088887766';
+
+        // 1. Register a brand-new vendor through the full flow
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => $email,
+            'phone' => $phone,
+            'whatsapp' => $phone,
+            'wallet_phone' => $phone,
+        ]))->assertCreated()->assertJsonPath('role', 'vendor');
+
+        // Confirm duplicate checks reject while active
+        $this->postJson('/api/app/auth/register-email', [
+            'email' => $email,
+            'role' => 'vendor',
+        ])->assertStatus(422)->assertJsonValidationErrors('email');
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => $phone,
+        ])->assertStatus(422)->assertJsonValidationErrors('phone');
+
+        // 2. Delete the Vendor record (same path as Filament Admin Vendors -> Delete)
+        $vendor = Vendor::query()->where('contact_email', $email)->firstOrFail();
+        $vendor->delete();
+
+        $this->assertDatabaseMissing('vendors', ['id' => $vendor->id]);
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->assertDatabaseMissing('users', ['phone' => $phone]);
+        $this->assertDatabaseMissing('register_email_otps', ['email' => $email]);
+
+        // 3. Early checks & full re-registration with the exact same data succeed without errors
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => $phone,
+        ])->assertOk()->assertJsonPath('available', true);
+
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => $email,
+            'phone' => $phone,
+            'whatsapp' => $phone,
+            'wallet_phone' => $phone,
+        ]))->assertCreated()
+            ->assertJsonPath('role', 'vendor')
+            ->assertJsonPath('email', $email)
+            ->assertJsonPath('phone', $phone);
+
+        // 4. Delete from the mobile app (DELETE /api/app/account) and re-register again
+        $this->withHeaders(['X-Lens-Client' => $email])
+            ->deleteJson('/api/app/account')
+            ->assertOk();
+
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->assertDatabaseMissing('vendors', ['contact_email' => $email]);
+
+        $this->postJson('/api/app/auth/register-phone', [
+            'phone' => $phone,
+        ])->assertOk()->assertJsonPath('available', true);
+
+        $this->post('/api/app/auth/register', $this->vendorRegisterPayload([
+            'email' => $email,
+            'phone' => $phone,
+            'whatsapp' => $phone,
+            'wallet_phone' => $phone,
+        ]))->assertCreated()->assertJsonPath('role', 'vendor');
+    }
+
     public function test_register_phone_endpoint_detects_registered_and_invalid_numbers(): void
     {
         $existing = User::query()->where('email', 'client@lens.app')->firstOrFail();
