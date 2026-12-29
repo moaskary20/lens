@@ -10,7 +10,19 @@ use App\Http\Controllers\Site\InboxController;
 use App\Http\Controllers\Site\MapsController;
 use App\Http\Controllers\Site\VendorOnboardingController;
 use App\Http\Middleware\RedirectIfComingSoon;
+use App\Support\DatabaseBackup;
+use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth')->get('/admin/backups/{filename}/download', function (string $filename) {
+    abort_unless(Roles::staffCan(auth()->user(), 'manage_settings'), 403);
+    abort_unless(DatabaseBackup::isValidFilename($filename), 404);
+
+    $path = DatabaseBackup::resolvePath($filename);
+    abort_unless(is_file($path), 404);
+
+    return response()->download($path, $filename);
+})->where('filename', '[A-Za-z0-9._-]+')->name('admin.backups.download');
 
 Route::middleware(RedirectIfComingSoon::class)->group(function (): void {
     Route::get('/', [HomeController::class, 'home'])->name('site.home');

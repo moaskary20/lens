@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('lens:purge-expired-project-files')->daily();
 Schedule::command('lens:send-booking-reminders')->everyFifteenMinutes();
+Schedule::command('lens:backup-database --scheduled')->everyFiveMinutes()->withoutOverlapping();
