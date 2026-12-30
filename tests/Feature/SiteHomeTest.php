@@ -171,4 +171,23 @@ class SiteHomeTest extends TestCase
         $this->post('/bookings/logout')->assertRedirect('/bookings');
         $this->get('/bookings')->assertOk()->assertSee('Sign in to continue');
     }
+
+    public function test_site_includes_meta_pixel_code(): void
+    {
+        config(['lens.coming_soon' => false]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('https://connect.facebook.net/en_US/fbevents.js', false)
+            ->assertSee("fbq('init', '1722592929399010');", false)
+            ->assertSee("fbq('track', 'PageView');", false)
+            ->assertSee('https://www.facebook.com/tr?id=1722592929399010&ev=PageView&noscript=1', false);
+
+        config(['lens.coming_soon' => true]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee("fbq('init', '1722592929399010');", false)
+            ->assertSee('https://www.facebook.com/tr?id=1722592929399010&ev=PageView&noscript=1', false);
+    }
 }

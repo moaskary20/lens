@@ -10,6 +10,7 @@
     <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800|caveat:600,700" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/lens-site.css') }}?v={{ @filemtime(public_path('css/lens-site.css')) }}">
     @vite(['resources/css/site.css', 'resources/js/site.js'])
+    @include('site.partials.meta-pixel')
     @stack('head')
 </head>
 <body>

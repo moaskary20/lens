@@ -51,6 +51,7 @@ return [
         // Meta app id — used when verifying access tokens from the mobile SDK.
         'app_id' => env('FACEBOOK_APP_ID', ''),
         'app_secret' => env('FACEBOOK_APP_SECRET', ''),
+        'pixel_id' => env('FACEBOOK_PIXEL_ID', '1722592929399010'),
     ],
 
     'slack' => [
