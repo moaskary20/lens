@@ -1077,6 +1077,12 @@ class LensLocalizations {
         'فشل رفع فيديو. اضغط عليه لإعادة المحاولة أو احذفه.',
     'A file failed to upload. Tap it to retry, or remove it.':
         'فشل رفع ملف. اضغط عليه لإعادة المحاولة أو احذفه.',
+    'A file failed to upload. Remove it to continue.':
+        'فشل رفع ملف. احذفه للمتابعة.',
+    'Could not upload {file}: {reason}': 'تعذر رفع {file}: {reason}',
+    'Upload a video, photo, or audio file.':
+        'ارفع ملف فيديو أو صورة أو صوت.',
+    'Upload failed': 'فشل الرفع',
     'Uploading {percent}%': 'جارٍ الرفع {percent}%',
     'Admin-defined price fields for the selected vendor type.':
         'حقول الأسعار المحددة من الإدارة لنوع مقدم الخدمة المحدد.',

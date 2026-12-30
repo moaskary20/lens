@@ -30,6 +30,8 @@ class VendorRegisterPage extends StatefulWidget {
     this.editing = false,
     this.initialLocale,
     this.initialStep = 0,
+    this.apiClient,
+    this.pickProjectMedia,
   });
 
   final Map<String, dynamic> bootstrap;
@@ -39,6 +41,8 @@ class VendorRegisterPage extends StatefulWidget {
 
   /// 0 Identity · 1 Type profile · 2 Previous projects · 3 Pricing · 4 Calendar · 5 Bank
   final int initialStep;
+  final ApiClient? apiClient;
+  final Future<List<XFile>> Function()? pickProjectMedia;
 
   @override
   State<VendorRegisterPage> createState() => _VendorRegisterPageState();
@@ -110,7 +114,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   late final List<_WeekDayDraft> _weekDays;
   static const _weeksAhead = 4;
   late final RegisterCatalog _catalog;
-  final _api = ApiClient();
+  late final ApiClient _api = widget.apiClient ?? ApiClient();
   int _step = 0;
   bool _busy = false;
   double _submitProgress = 0;
@@ -711,7 +715,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         return 'Wait for files to finish uploading on this screen.';
       }
       if (project.files.any((file) => file.error != null)) {
-        return 'A file failed to upload. Tap it to retry, or remove it.';
+        return 'A file failed to upload. Remove it to continue.';
       }
       if (project.files.isEmpty &&
           project.ids.isEmpty &&
@@ -1465,6 +1469,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       if (coverIndex != null &&
           coverIndex >= 0 &&
           coverIndex < project.files.length &&
+          project.files[coverIndex].error == null &&
+          !project.files[coverIndex].cancelled &&
           _isImageFile(project.files[coverIndex].file)) {
         final cover = project.files[coverIndex].file;
         final bytes = await cover.readAsBytes();
@@ -1496,7 +1502,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           continue;
         }
         final staged = project.files[index];
-        if (staged.token != null) {
+        if (staged.token != null || staged.error != null || staged.cancelled) {
           continue;
         }
         files.add(
@@ -2296,7 +2302,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
 
   bool _hasProjectCoverChoices(_ProjectDraft project) {
     return project.existing.any((file) => file.kind == 'image') ||
-        project.files.any((file) => _isImageFile(file.file));
+        project.files.any(
+          (file) => file.error == null && _isImageFile(file.file),
+        );
   }
 
   Widget _projectCoverChoices(_ProjectDraft project) {
@@ -2305,7 +2313,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         .toList();
     final newPhotoIndexes = [
       for (var index = 0; index < project.files.length; index++)
-        if (_isImageFile(project.files[index].file)) index,
+        if (project.files[index].error == null &&
+            _isImageFile(project.files[index].file))
+          index,
     ];
 
     return Column(
@@ -2435,13 +2445,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   Widget _fileChip(_ProjectDraft project, int index) {
     final staged = project.files[index];
     return GestureDetector(
-      onTap: () {
-        if (staged.error != null) {
-          _uploadStaged(project, staged);
-          return;
-        }
-        _removeProjectFile(project, index);
-      },
+      onTap: () => _removeProjectFile(project, index),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -2491,9 +2495,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
                         '{percent}',
                         '${(staged.progress * 100).clamp(0, 100).floor()}',
                       )
-                    : (staged.error != null
-                          ? 'Tap to retry ${staged.name}'
-                          : staged.name),
+                    : staged.name,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: staged.error != null
@@ -2505,12 +2507,21 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
               ),
             ),
             const SizedBox(width: 6),
-            if (!staged.uploading)
-              const Icon(
-                Icons.close_rounded,
-                color: LensColors.primary,
-                size: 14,
+            GestureDetector(
+              key: Key('remove-project-file-$index'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _removeProjectFile(project, index),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Icon(
+                  Icons.close_rounded,
+                  color: staged.error != null
+                      ? const Color(0xFFFF6B6B)
+                      : LensColors.primary,
+                  size: 14,
+                ),
               ),
+            ),
           ],
         ),
       ),
@@ -2574,12 +2585,15 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   Future<void> _pickProjectFiles(_ProjectDraft project) async {
-    final picked = await _pickMultipleProjectMedia();
+    final picked = widget.pickProjectMedia != null
+        ? await widget.pickProjectMedia!()
+        : await _pickMultipleProjectMedia();
     if (picked.isEmpty) {
       return;
     }
 
     setState(() => _error = null);
+    final failures = <String>[];
     for (final file in picked) {
       final staged = _StagedMedia(file);
       setState(() {
@@ -2591,7 +2605,17 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         }
         _syncProjectType(project);
       });
-      await _uploadStaged(project, staged);
+      final failure = await _uploadStaged(project, staged);
+      if (failure != null) {
+        failures.add(
+          LensLocalizations.text('Could not upload {file}: {reason}')
+              .replaceAll('{file}', staged.name)
+              .replaceAll('{reason}', LensLocalizations.text(failure)),
+        );
+      }
+    }
+    if (failures.isNotEmpty && mounted) {
+      await _showValidationError(failures.join('\n'));
     }
   }
 
@@ -2660,8 +2684,12 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
   }
 
   void _removeProjectFile(_ProjectDraft project, int index) {
+    if (index < 0 || index >= project.files.length) {
+      return;
+    }
     setState(() {
-      project.files.removeAt(index);
+      final removed = project.files.removeAt(index);
+      removed.cancelled = true;
       final coverIndex = project.coverFileIndex;
       if (coverIndex == index) {
         project.coverFileIndex = null;
@@ -2671,6 +2699,13 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       }
       _syncProjectType(project);
     });
+  }
+
+  void _removeStagedFile(_ProjectDraft project, _StagedMedia staged) {
+    final index = project.files.indexOf(staged);
+    if (index >= 0) {
+      _removeProjectFile(project, index);
+    }
   }
 
   void _selectFirstProjectCover(_ProjectDraft project) {
@@ -2683,7 +2718,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     }
 
     final imageIndex = project.files.indexWhere(
-      (file) => _isImageFile(file.file),
+      (file) => file.error == null && _isImageFile(file.file),
     );
     project.coverId = null;
     project.coverFileIndex = imageIndex >= 0 ? imageIndex : null;
@@ -2726,7 +2761,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     );
   }
 
-  Future<void> _uploadStaged(_ProjectDraft project, _StagedMedia staged) async {
+  Future<String?> _uploadStaged(
+    _ProjectDraft project,
+    _StagedMedia staged,
+  ) async {
     if (!LensConfig.useNetwork) {
       setState(() {
         staged.uploading = true;
@@ -2735,17 +2773,20 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       });
       for (var step = 1; step <= 10; step++) {
         await Future<void>.delayed(const Duration(milliseconds: 40));
-        if (!mounted) {
-          return;
+        if (!mounted || staged.cancelled || !project.files.contains(staged)) {
+          return null;
         }
         setState(() => staged.progress = step / 10);
+      }
+      if (!mounted || staged.cancelled || !project.files.contains(staged)) {
+        return null;
       }
       setState(() {
         staged.uploading = false;
         staged.progress = 1;
         staged.error = null;
       });
-      return;
+      return null;
     }
     setState(() {
       staged.uploading = true;
@@ -2757,7 +2798,8 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       var path = staged.file.path;
       if (path.isEmpty || !File(path).existsSync()) {
         final dir = await Directory.systemTemp.createTemp('lens-up');
-        path = '${dir.path}/${staged.name}';
+        final safeName = staged.name.split(RegExp(r'[/\\]')).last.trim();
+        path = '${dir.path}/${safeName.isEmpty ? 'upload' : safeName}';
         await staged.file.saveTo(path);
       }
       final result = await _api.uploadFile(
@@ -2766,7 +2808,10 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         filename: staged.name,
         fields: {'kind': _detectedProjectType(project)},
         onProgress: (sent, total) {
-          if (!mounted || total <= 0) {
+          if (!mounted ||
+              staged.cancelled ||
+              !project.files.contains(staged) ||
+              total <= 0) {
             return;
           }
           final percent = ((sent / total) * 100).floor();
@@ -2777,28 +2822,37 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           setState(() => staged.progress = (sent / total).clamp(0, 1));
         },
       );
-      if (!mounted) {
-        return;
+      if (!mounted || staged.cancelled || !project.files.contains(staged)) {
+        return null;
+      }
+      final token = result['token']?.toString();
+      if (token == null || token.isEmpty) {
+        staged.uploading = false;
+        staged.error = 'Upload failed';
+        _removeStagedFile(project, staged);
+        return 'Upload failed';
       }
       setState(() {
-        staged.token = result['token']?.toString();
+        staged.token = token;
         staged.uploading = false;
         staged.progress = 1;
-        staged.error = staged.token == null || staged.token!.isEmpty
-            ? 'Upload failed'
-            : null;
+        staged.error = null;
       });
+      return null;
     } catch (error) {
-      if (!mounted) {
-        return;
+      if (!mounted || staged.cancelled || !project.files.contains(staged)) {
+        return null;
       }
-      setState(() {
-        staged.uploading = false;
-        staged.error = error
-            .toString()
-            .replaceFirst('Exception: ', '')
-            .replaceFirst('ApiException: ', '');
-      });
+      final message = error
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('ApiException: ', '')
+          .trim();
+      final reason = message.isEmpty ? 'Upload failed' : message;
+      staged.uploading = false;
+      staged.error = reason;
+      _removeStagedFile(project, staged);
+      return reason;
     }
   }
 
@@ -3786,6 +3840,7 @@ class _StagedMedia {
   final XFile file;
   String? token;
   bool uploading = false;
+  bool cancelled = false;
   double progress = 0;
   String? error;
 
