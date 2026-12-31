@@ -124,6 +124,7 @@ class BookingResource extends Resource
                             'full_day' => 'Full-day price (12 hours)',
                             'hourly' => 'Price per hour per location',
                             'per_video' => 'Price per video',
+                            'per_minute' => 'Price per minute',
                         ];
                     })
                     ->live()

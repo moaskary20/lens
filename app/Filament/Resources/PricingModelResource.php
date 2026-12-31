@@ -66,7 +66,7 @@ class PricingModelResource extends Resource
                     Textarea::make('description')->label('Description')->columnSpanFull(),
                 ])->columns(2),
             Section::make('Price fields vendors will fill')
-                ->description('Add Half day / Full day, hourly per location, per video, or a new custom package.')
+                ->description('Add Half day / Full day, hourly per location, per video, per minute, or a new custom package.')
                 ->schema([
                     Repeater::make('fields')
                         ->relationship()
@@ -89,11 +89,12 @@ class PricingModelResource extends Resource
                                 }),
                             TextInput::make('label')->label('Label shown to vendor')->required(),
                             TextInput::make('package_type')->label('Package key')->required()
-                                ->helperText('Used on bookings (half_day, full_day, hourly, per_video, or a new key you invent).'),
+                                ->helperText('Used on bookings (half_day, full_day, hourly, per_video, per_minute, or a new key you invent).'),
                             Select::make('unit')->label('Unit')->options([
                                 'session' => 'Fixed package / session',
                                 'hour' => 'Per hour (multiplied by booked hours)',
                                 'video' => 'Per video',
+                                'minute' => 'Per minute',
                                 'location' => 'Per location',
                             ])->required(),
                             TextInput::make('duration_hours')->label('Default hours')->numeric(),

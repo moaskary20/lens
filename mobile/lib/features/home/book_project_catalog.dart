@@ -182,6 +182,12 @@ class BookProjectCatalog {
           label: 'Price per video',
           price: vendor.perVideoPrice!,
         ),
+      if ((vendor.perMinutePrice ?? 0) > 0)
+        BookPriceOption(
+          key: 'per_minute',
+          label: 'Price per minute',
+          price: vendor.perMinutePrice!,
+        ),
     ];
     return fromBackend;
   }

@@ -51,6 +51,7 @@ class MyPricing extends Page
             'full_day_price' => $vendor->full_day_price,
             'hourly_price' => $vendor->hourly_price,
             'per_video_price' => $vendor->per_video_price,
+            'per_minute_price' => $vendor->per_minute_price,
             'extras' => $vendor->extras,
         ]);
     }
@@ -100,6 +101,7 @@ class MyPricing extends Page
             'full_day_price' => $state['full_day_price'] ?? $vendor->full_day_price,
             'hourly_price' => $state['hourly_price'] ?? $vendor->hourly_price,
             'per_video_price' => $state['per_video_price'] ?? $vendor->per_video_price,
+            'per_minute_price' => $state['per_minute_price'] ?? $vendor->per_minute_price,
             'extras' => $extras,
         ]);
 

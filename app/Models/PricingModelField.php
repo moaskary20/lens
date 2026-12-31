@@ -12,6 +12,7 @@ class PricingModelField extends Model
         'full_day_price',
         'hourly_price',
         'per_video_price',
+        'per_minute_price',
     ];
 
     protected $fillable = [

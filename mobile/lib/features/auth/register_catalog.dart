@@ -521,6 +521,23 @@ class RegisterCatalog {
           ),
         ],
       ),
+      'voice' => const VendorTypeSpec(
+        slug: 'voice',
+        label: 'Voice Over',
+        profileTitle: 'Voice Over profile',
+        profileDescription: '',
+        pricingModelName: 'Per minute',
+        fields: [],
+        pricing: [
+          RegisterFieldSpec(
+            key: 'per_minute_price',
+            type: 'number',
+            label: 'Price per minute',
+            prefix: 'EGP',
+            helper: 'Your rate for one minute of voice over.',
+          ),
+        ],
+      ),
       'food_stylist' => const VendorTypeSpec(
         slug: 'food_stylist',
         label: 'Food Stylist',
@@ -661,6 +678,7 @@ class RegisterCatalog {
     CatalogOption(id: 'model', label: 'Model'),
     CatalogOption(id: 'ugc', label: 'UGC Creator'),
     CatalogOption(id: 'food_stylist', label: 'Food Stylist'),
+    CatalogOption(id: 'voice', label: 'Voice Over'),
     CatalogOption(id: 'bloggers', label: 'Influencers'),
     CatalogOption(id: 'instructor', label: 'Instructor'),
   ];

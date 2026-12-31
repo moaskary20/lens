@@ -9,6 +9,16 @@ void main() {
     expect(RegisterCatalog.skipsTypeProfileStep('bloggers'), isTrue);
   });
 
+  test('voice over uses Price per minute pricing', () {
+    final spec = const RegisterCatalog().specFor('voice');
+
+    expect(spec.pricingModelName, 'Per minute');
+    expect(spec.pricing, hasLength(1));
+    expect(spec.pricing.first.key, 'per_minute_price');
+    expect(spec.pricing.first.label, 'Price per minute');
+    expect(spec.resolvedModels.single.name, 'Per minute');
+  });
+
   test('mobile reels profile does not include a standalone TikTok link', () {
     final fields = const RegisterCatalog().specFor('reels').fields;
 

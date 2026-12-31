@@ -77,6 +77,7 @@ class VendorAppProfile
             'full_day_price' => ['nullable', 'numeric', 'min:0'],
             'hourly_price' => ['nullable', 'numeric', 'min:0'],
             'per_video_price' => ['nullable', 'numeric', 'min:0'],
+            'per_minute_price' => ['nullable', 'numeric', 'min:0'],
             'turnaround_hours' => ['nullable', 'numeric', 'min:1'],
             'pricing_model_id' => ['nullable', 'integer', 'exists:pricing_models,id'],
             'projects' => ['nullable', 'array', 'max:20'],
@@ -169,6 +170,7 @@ class VendorAppProfile
             'full_day_price' => self::number($value('full_day_price', $vendor->full_day_price)),
             'hourly_price' => self::number($value('hourly_price', $vendor->hourly_price)),
             'per_video_price' => self::number($value('per_video_price', $vendor->per_video_price)),
+            'per_minute_price' => self::number($value('per_minute_price', $vendor->per_minute_price)),
             'turnaround_hours' => self::number($value('turnaround_hours', $vendor->turnaround_hours)),
             'pricing_model_id' => $value('pricing_model_id', $extras['pricing_model_id'] ?? $vendor->vendorType?->pricing_model_id),
             'payout_method' => $value('payout_method', $vendor->payout_method),
@@ -251,6 +253,7 @@ class VendorAppProfile
             'full_day_price' => $data['full_day_price'] ?? $vendor->full_day_price,
             'hourly_price' => $data['hourly_price'] ?? $vendor->hourly_price,
             'per_video_price' => $data['per_video_price'] ?? $vendor->per_video_price,
+            'per_minute_price' => $data['per_minute_price'] ?? $vendor->per_minute_price,
             'turnaround_hours' => $data['turnaround_hours'] ?? $vendor->turnaround_hours,
             'payout_method' => $data['payout_method'] ?? $vendor->payout_method,
             'bank_name' => $data['bank_name'] ?? $vendor->bank_name,
@@ -344,7 +347,7 @@ class VendorAppProfile
             'contact_phone', 'contact_email', 'whatsapp', 'instagram', 'instagram_followers',
             'tiktok_url', 'tiktok_followers', 'facebook_url', 'facebook_followers',
             'address', 'latitude', 'longitude', 'city_id', 'specialties', 'delivery_formats',
-            'half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'turnaround_hours',
+            'half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'per_minute_price', 'turnaround_hours',
             'payout_method', 'bank_name', 'bank_account_holder', 'bank_account_number', 'bank_iban',
             'bank_swift', 'bank_branch', 'bank_branch_code', 'bank_account_type',
             'wallet_network_type', 'wallet_telecom', 'wallet_bank_name', 'wallet_phone',
@@ -441,7 +444,7 @@ class VendorAppProfile
         foreach ([
             'years_experience', 'instagram_followers', 'tiktok_followers', 'facebook_followers',
             'city_id', 'latitude', 'longitude', 'half_day_price', 'full_day_price', 'hourly_price',
-            'per_video_price', 'turnaround_hours', 'pricing_model_id',
+            'per_video_price', 'per_minute_price', 'turnaround_hours', 'pricing_model_id',
         ] as $key) {
             if (array_key_exists($key, $data)) {
                 $pending[$key] = $data[$key];
@@ -547,6 +550,7 @@ class VendorAppProfile
             'full_day_price' => 'Full-day price',
             'hourly_price' => 'Hourly price',
             'per_video_price' => 'Per-video price',
+            'per_minute_price' => 'Price per minute',
             'payout_method' => 'Payout method',
             'bank_name' => 'Bank',
             'bank_account_holder' => 'Account holder',

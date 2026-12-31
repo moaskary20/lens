@@ -1097,7 +1097,9 @@ class _Turn {
             'starting_from':
                 item['half_day_price'] ??
                 item['hourly_price'] ??
-                item['full_day_price'],
+                item['full_day_price'] ??
+                item['per_video_price'] ??
+                item['per_minute_price'],
             'initials': (item['display_name']?.toString() ?? 'L')
                 .substring(0, 1)
                 .toUpperCase(),

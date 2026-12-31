@@ -46,6 +46,14 @@ class Pricing
                 'storage_key' => 'per_video_price',
                 'helper_text' => 'Vendor sets the rate for one delivered video.',
             ],
+            'per_minute_price' => [
+                'label' => 'Price per minute',
+                'package_type' => 'per_minute',
+                'unit' => 'minute',
+                'duration_hours' => null,
+                'storage_key' => 'per_minute_price',
+                'helper_text' => 'Vendor sets the rate per minute of voice over.',
+            ],
             'custom' => [
                 'label' => 'Custom package',
                 'package_type' => 'custom',

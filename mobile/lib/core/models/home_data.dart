@@ -296,6 +296,7 @@ class VendorCard {
     this.fullDayPrice,
     this.hourlyPrice,
     this.perVideoPrice,
+    this.perMinutePrice,
     this.instagramFollowers,
     this.tiktokFollowers,
     this.facebookFollowers,
@@ -351,6 +352,7 @@ class VendorCard {
       fullDayPrice: json['full_day_price'] == null ? null : _asDouble(json['full_day_price']),
       hourlyPrice: json['hourly_price'] == null ? null : _asDouble(json['hourly_price']),
       perVideoPrice: json['per_video_price'] == null ? null : _asDouble(json['per_video_price']),
+      perMinutePrice: json['per_minute_price'] == null ? null : _asDouble(json['per_minute_price']),
       instagramFollowers: _followersForType(json, socialFollowers, 'instagram'),
       tiktokFollowers: _followersForType(json, socialFollowers, 'tiktok'),
       facebookFollowers: _followersForType(json, socialFollowers, 'facebook'),
@@ -406,6 +408,7 @@ class VendorCard {
   final double? fullDayPrice;
   final double? hourlyPrice;
   final double? perVideoPrice;
+  final double? perMinutePrice;
   final int? instagramFollowers;
   final int? tiktokFollowers;
   final int? facebookFollowers;
@@ -442,6 +445,7 @@ class VendorCard {
       fullDayPrice: fullDayPrice,
       hourlyPrice: hourlyPrice,
       perVideoPrice: perVideoPrice,
+      perMinutePrice: perMinutePrice,
       instagramFollowers: instagramFollowers,
       tiktokFollowers: tiktokFollowers,
       facebookFollowers: facebookFollowers,

@@ -103,7 +103,7 @@ class VendorOnboardingController extends Controller
                 }
             }
         }
-        foreach (['half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'turnaround_hours'] as $column) {
+        foreach (['half_day_price', 'full_day_price', 'hourly_price', 'per_video_price', 'per_minute_price', 'turnaround_hours'] as $column) {
             if (isset($vendor[$column]) && $vendor[$column] !== null && $vendor[$column] !== '') {
                 $texts[$column] = (string) $vendor[$column];
             }

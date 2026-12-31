@@ -89,6 +89,7 @@ class Booking extends Model
             'hourly' => 1,
             'full_day' => 12,
             'per_video' => 2,
+            'per_minute' => 1,
             default => 6,
         };
     }

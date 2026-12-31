@@ -270,6 +270,8 @@ class AiAssistant
             $package = 'full_day';
         } elseif (str_contains($text, 'per hour') || str_contains($text, 'بالساعة')) {
             $package = 'hourly';
+        } elseif (str_contains($text, 'per minute') || str_contains($text, 'بالدقيقة') || str_contains($text, 'voice over') || str_contains($text, 'فويس')) {
+            $package = 'per_minute';
         } elseif (str_contains($text, 'ugc') || str_contains($text, 'video')) {
             $package = str_contains($text, 'ugc') ? 'per_video' : $package;
         }
@@ -320,7 +322,7 @@ class AiAssistant
                 })
                 ->all(),
             'governorates' => City::query()->where('is_active', true)->orderBy('sort_order')->pluck('name_en')->all(),
-            'packages' => ['half_day', 'full_day', 'hourly', 'per_video'],
+            'packages' => ['half_day', 'full_day', 'hourly', 'per_video', 'per_minute'],
         ];
     }
 
@@ -549,7 +551,7 @@ class AiAssistant
     protected function compare(array $vendors): array
     {
         return collect($vendors)->take(4)->map(function (array $vendor, int $index): array {
-            $price = $vendor['half_day_price'] ?? $vendor['hourly_price'] ?? $vendor['full_day_price'] ?? $vendor['per_video_price'];
+            $price = $vendor['half_day_price'] ?? $vendor['hourly_price'] ?? $vendor['full_day_price'] ?? $vendor['per_video_price'] ?? $vendor['per_minute_price'] ?? null;
 
             return [
                 'rank' => $index + 1,

@@ -222,6 +222,26 @@ class LensSeeder extends Seeder
             'sort_order' => 0,
         ]);
 
+        $perMinute = PricingModel::query()->updateOrCreate(
+            ['slug' => 'per_minute'],
+            [
+                'name_en' => 'Per minute',
+                'name_ar' => 'لكل دقيقة',
+                'description' => 'Vendor sets the price per minute of voice over.',
+                'is_active' => true,
+                'sort_order' => 3,
+            ],
+        );
+        $perMinute->fields()->updateOrCreate(['package_type' => 'per_minute'], [
+            'key' => 'per_minute_price',
+            'storage_key' => 'per_minute_price',
+            'label' => 'Price per minute',
+            'unit' => 'minute',
+            'duration_hours' => null,
+            'helper_text' => 'Your rate for one minute of voice over.',
+            'sort_order' => 0,
+        ]);
+
         $types = [
             ['slug' => 'photographer', 'name_ar' => 'مصور', 'name_en' => 'Photographer', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
             ['slug' => 'videographer', 'name_ar' => 'مصور فيديو', 'name_en' => 'Videographer', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
@@ -230,7 +250,7 @@ class LensSeeder extends Seeder
             ['slug' => 'studio', 'name_ar' => 'استوديو', 'name_en' => 'Studio', 'pricing_model' => 'hourly', 'pricing_model_id' => $hourly->id, 'escrow_on_checkin' => true],
             ['slug' => 'ugc', 'name_ar' => 'صانع UGC', 'name_en' => 'UGC Creator', 'pricing_model' => 'per_video', 'pricing_model_id' => $perVideo->id, 'escrow_on_checkin' => false],
             ['slug' => 'food_stylist', 'name_ar' => 'منسق طعام', 'name_en' => 'Food Stylist', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
-            ['slug' => 'voice', 'name_ar' => 'فويس أوفر', 'name_en' => 'Voice Over', 'icon' => 'record_voice_over', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
+            ['slug' => 'voice', 'name_ar' => 'فويس أوفر', 'name_en' => 'Voice Over', 'icon' => 'record_voice_over', 'pricing_model' => 'per_minute', 'pricing_model_id' => $perMinute->id, 'escrow_on_checkin' => false],
             ['slug' => 'ai_motion', 'name_ar' => 'فيديو بالذكاء الاصطناعي', 'name_en' => 'AI Videos & Motion', 'icon' => 'auto_awesome_motion', 'pricing_model' => 'per_video', 'pricing_model_id' => $perVideo->id, 'escrow_on_checkin' => false],
             ['slug' => 'bloggers', 'name_ar' => 'المؤثرون', 'name_en' => 'Influencers', 'icon' => 'campaign', 'pricing_model' => 'half_full_day', 'pricing_model_id' => $halfFull->id, 'escrow_on_checkin' => false],
         ];
@@ -245,6 +265,7 @@ class LensSeeder extends Seeder
         $halfFull->update(['vendor_type_id' => VendorType::query()->where('slug', 'photographer')->value('id')]);
         $hourly->update(['vendor_type_id' => VendorType::query()->where('slug', 'studio')->value('id')]);
         $perVideo->update(['vendor_type_id' => VendorType::query()->where('slug', 'ugc')->value('id')]);
+        $perMinute->update(['vendor_type_id' => VendorType::query()->where('slug', 'voice')->value('id')]);
 
         $categories = [
             ['slug' => 'fnb', 'name_ar' => 'طعام ومشروبات', 'name_en' => 'Food & Drinks'],
@@ -1498,7 +1519,7 @@ class LensSeeder extends Seeder
             ['email' => 'food.mariam@lens.app', 'phone' => '01055550036', 'name' => 'Chef Mariam', 'slug' => 'food_stylist', 'display' => 'Chef Mariam', 'city' => $alexandriaId, 'rating' => 4.9, 'count' => 23, 'half' => 1600, 'full' => 2800],
             ['email' => 'food.bassem@lens.app', 'phone' => '01055550037', 'name' => 'Bassem Table', 'slug' => 'food_stylist', 'display' => 'Bassem Table', 'city' => $alexandriaId, 'rating' => 4.6, 'count' => 11, 'half' => 1400, 'full' => 2400],
             ['email' => 'food.sara@lens.app', 'phone' => '01055550038', 'name' => 'Sara Styling', 'slug' => 'food_stylist', 'display' => 'Sara Styling', 'city' => $cairoId, 'rating' => 4.7, 'count' => 15, 'half' => 1450, 'full' => 2500],
-            ['email' => 'voice.layla@lens.app', 'phone' => '01055550041', 'name' => 'Layla Voice', 'slug' => 'voice', 'display' => 'Layla Voice', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'half' => 1200, 'full' => 2200],
+            ['email' => 'voice.layla@lens.app', 'phone' => '01055550041', 'name' => 'Layla Voice', 'slug' => 'voice', 'display' => 'Layla Voice', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'per_minute' => 300],
             ['email' => 'ai.motion@lens.app', 'phone' => '01055550042', 'name' => 'Nova Motion', 'slug' => 'ai_motion', 'display' => 'Nova Motion', 'city' => $cairoId, 'rating' => 4.8, 'count' => 18, 'per_video' => 1500],
         ];
 
@@ -1539,6 +1560,7 @@ class LensSeeder extends Seeder
                     'full_day_price' => $row['full'] ?? null,
                     'hourly_price' => $row['hourly'] ?? null,
                     'per_video_price' => $row['per_video'] ?? null,
+                    'per_minute_price' => $row['per_minute'] ?? null,
                     'years_experience' => 3 + ($index % 8),
                     'completed_sessions' => 12 + $index,
                     'assisted_sessions' => 2 + ($index % 5),

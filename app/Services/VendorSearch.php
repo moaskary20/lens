@@ -80,6 +80,7 @@ class VendorSearch
             'full_day_price' => $vendor->full_day_price,
             'hourly_price' => $vendor->hourly_price,
             'per_video_price' => $vendor->per_video_price,
+            'per_minute_price' => $vendor->per_minute_price,
             'score' => $row['score'],
             'matched_tags' => $row['matched_tags'] ?? [],
             'reasons' => $row['reasons'] ?? [],
@@ -271,6 +272,7 @@ class VendorSearch
             'full_day' => $vendor->full_day_price,
             'hourly' => $vendor->hourly_price,
             'per_video' => $vendor->per_video_price,
+            'per_minute' => $vendor->per_minute_price,
         ];
 
         if ($packageType && array_key_exists($packageType, $map) && $map[$packageType] !== null) {
@@ -282,6 +284,7 @@ class VendorSearch
             $vendor->full_day_price,
             $vendor->hourly_price,
             $vendor->per_video_price,
+            $vendor->per_minute_price,
         ], fn ($value) => $value !== null);
 
         return $prices === [] ? null : (float) min($prices);

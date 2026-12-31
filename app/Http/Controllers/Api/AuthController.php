@@ -641,6 +641,7 @@ class AuthController extends Controller
                 'full_day_price' => $data['full_day_price'] ?? null,
                 'hourly_price' => $data['hourly_price'] ?? null,
                 'per_video_price' => $data['per_video_price'] ?? null,
+                'per_minute_price' => $data['per_minute_price'] ?? null,
                 'turnaround_hours' => $data['turnaround_hours'] ?? null,
                 'payout_method' => $data['payout_method'] ?? null,
                 'bank_name' => $data['bank_name'] ?? null,

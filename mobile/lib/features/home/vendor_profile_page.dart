@@ -193,6 +193,8 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
           ),
         if ((vendor.perVideoPrice ?? 0) > 0)
           _Package(label: 'Price per video', price: vendor.perVideoPrice!),
+        if ((vendor.perMinutePrice ?? 0) > 0)
+          _Package(label: 'Price per minute', price: vendor.perMinutePrice!),
         if (_packagesEmptyFallback(vendor))
           _Package(label: 'Starting from', price: vendor.startingFrom!),
       ];
@@ -222,6 +224,7 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
         (vendor.halfDayPrice ?? 0) <= 0 &&
         (vendor.fullDayPrice ?? 0) <= 0 &&
         (vendor.perVideoPrice ?? 0) <= 0 &&
+        (vendor.perMinutePrice ?? 0) <= 0 &&
         vendor.startingFrom != null;
   }
 

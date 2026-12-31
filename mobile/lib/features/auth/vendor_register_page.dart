@@ -2287,7 +2287,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
             if ((field.helper ?? '').isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
-                field.helper!,
+                LensLocalizations.text(field.helper!),
                 style: const TextStyle(color: Color(0xFF8E8B84), fontSize: 13),
               ),
             ],

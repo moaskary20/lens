@@ -96,6 +96,7 @@ class MyProfile extends Page
             'full_day_price' => $vendor->full_day_price,
             'hourly_price' => $vendor->hourly_price,
             'per_video_price' => $vendor->per_video_price,
+            'per_minute_price' => $vendor->per_minute_price,
             'extras' => $vendor->extras,
             'payout_method' => $vendor->payout_method,
             'bank_name' => $vendor->bank_name,

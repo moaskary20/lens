@@ -543,6 +543,7 @@ class AppController extends Controller
             $vendor->half_day_price,
             $vendor->hourly_price,
             $vendor->per_video_price,
+            $vendor->per_minute_price,
             $vendor->full_day_price,
         ], fn ($price) => $price !== null && (float) $price > 0));
         $starting = $prices === [] ? null : min(array_map(fn ($price) => (float) $price, $prices));

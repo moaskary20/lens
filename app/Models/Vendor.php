@@ -23,7 +23,7 @@ class Vendor extends Model
         'wallet_network_type', 'wallet_telecom', 'wallet_bank_name', 'wallet_phone',
         'paypal_email', 'paypal_name',
         'half_day_price', 'full_day_price', 'hourly_price',
-        'per_video_price', 'turnaround_hours', 'delivery_formats', 'equipment',
+        'per_video_price', 'per_minute_price', 'turnaround_hours', 'delivery_formats', 'equipment',
         'specialties', 'extras', 'pending_profile', 'pending_submitted_at',
         'booked_sessions', 'completed_sessions', 'assisted_sessions',
         'accepted_sessions', 'rejected_sessions', 'failed_sessions', 'penalty_total',
@@ -48,6 +48,7 @@ class Vendor extends Model
             'full_day_price' => 'decimal:2',
             'hourly_price' => 'decimal:2',
             'per_video_price' => 'decimal:2',
+            'per_minute_price' => 'decimal:2',
             'penalty_total' => 'decimal:2',
             'rating_avg' => 'decimal:2',
             'latitude' => 'decimal:7',
@@ -311,6 +312,7 @@ class Vendor extends Model
             ['half_day', 'Half-day price (6 hours)', $this->half_day_price, 6],
             ['full_day', 'Full-day price (12 hours)', $this->full_day_price, 12],
             ['per_video', 'Price per video', $this->per_video_price, null],
+            ['per_minute', 'Price per minute', $this->per_minute_price, null],
         ] as [$key, $label, $price, $hours]) {
             if ($price === null || (float) $price <= 0) {
                 continue;

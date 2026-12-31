@@ -52,6 +52,7 @@ class VendorRequestStats extends StatsOverviewWidget
                 $vendor?->full_day_price,
                 $vendor?->hourly_price,
                 $vendor?->per_video_price,
+                $vendor?->per_minute_price,
             ])->filter()->map(fn ($amount) => number_format((float) $amount, 0).' '.Finance::currency())->implode(' · ') ?: 'Set prices')
                 ->description($vendor?->vendorType?->pricingModel?->name_en ?: 'Pricing model')
                 ->color('primary'),

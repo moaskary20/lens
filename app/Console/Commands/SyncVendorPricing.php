@@ -29,6 +29,7 @@ class SyncVendorPricing extends Command
         'food_stylist' => 'half_full_day',
         'studio' => 'hourly',
         'ugc' => 'per_video',
+        'voice' => 'per_minute',
     ];
 
     /**
@@ -38,6 +39,7 @@ class SyncVendorPricing extends Command
         'half_full_day' => ['half_day_price', 'full_day_price'],
         'hourly' => ['hourly_price'],
         'per_video' => ['per_video_price'],
+        'per_minute' => ['per_minute_price'],
     ];
 
     public function handle(): int
@@ -73,6 +75,7 @@ class SyncVendorPricing extends Command
                     'half_full_day' => 'Half day / full day',
                     'hourly' => 'Per hour per location',
                     'per_video' => 'Per video',
+                    'per_minute' => 'Per minute',
                     default => Str::headline($slug),
                 },
                 'is_active' => true,
@@ -80,6 +83,7 @@ class SyncVendorPricing extends Command
                     'half_full_day' => 0,
                     'hourly' => 1,
                     'per_video' => 2,
+                    'per_minute' => 3,
                     default => 99,
                 },
             ]);
@@ -181,6 +185,7 @@ class SyncVendorPricing extends Command
             $ownerSlug = match ($model->slug) {
                 'hourly' => 'studio',
                 'per_video' => 'ugc',
+                'per_minute' => 'voice',
                 default => 'photographer',
             };
             $ownerId = VendorType::query()->where('slug', $ownerSlug)->value('id');
@@ -282,12 +287,14 @@ class SyncVendorPricing extends Command
         $full = $vendor->full_day_price !== null ? (float) $vendor->full_day_price : null;
         $hourly = $vendor->hourly_price !== null ? (float) $vendor->hourly_price : null;
         $video = $vendor->per_video_price !== null ? (float) $vendor->per_video_price : null;
+        $minute = $vendor->per_minute_price !== null ? (float) $vendor->per_minute_price : null;
 
         return match ($column) {
             'half_day_price' => $half ?: ($full ? round($full / 1.7, 2) : ($starting ?: ($hourly ? round($hourly * 6, 2) : 1500.0))),
             'full_day_price' => $full ?: ($half ? round($half * 1.7, 2) : ($starting ? round($starting * 1.7, 2) : ($hourly ? round($hourly * 12, 2) : 2550.0))),
             'hourly_price' => $hourly ?: ($half ? round($half / 6, 2) : 250.0),
             'per_video_price' => $video ?: 800.0,
+            'per_minute_price' => $minute ?: 300.0,
             default => null,
         };
     }
@@ -314,6 +321,7 @@ class SyncVendorPricing extends Command
             'full_day' => 'full_day_price',
             'hourly' => 'hourly_price',
             'per_video' => 'per_video_price',
+            'per_minute' => 'per_minute_price',
             default => null,
         };
     }

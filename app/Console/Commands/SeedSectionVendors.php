@@ -248,18 +248,28 @@ class SeedSectionVendors extends Command
                 'half_day_price' => null,
                 'full_day_price' => null,
                 'per_video_price' => null,
+                'per_minute_price' => null,
             ],
             'ugc', 'reels', 'ai_motion', 'ai_video' => [
                 'hourly_price' => null,
                 'half_day_price' => null,
                 'full_day_price' => null,
                 'per_video_price' => 750 + $bump,
+                'per_minute_price' => null,
+            ],
+            'voice' => [
+                'hourly_price' => null,
+                'half_day_price' => null,
+                'full_day_price' => null,
+                'per_video_price' => null,
+                'per_minute_price' => 300 + $bump,
             ],
             default => [
                 'hourly_price' => null,
                 'half_day_price' => 1400 + $bump,
                 'full_day_price' => 2500 + $bump,
                 'per_video_price' => null,
+                'per_minute_price' => null,
             ],
         };
     }
