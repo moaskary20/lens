@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
+import 'package:lens/core/meta_events.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -46,6 +48,13 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
   void initState() {
     super.initState();
     _promo.text = draft.promoCode ?? '';
+    unawaited(
+      MetaEvents.instance.logInitiatedCheckout(
+        vendorId: vendor.id,
+        vendorType: vendor.vendorType,
+        amount: _total,
+      ),
+    );
   }
 
   @override
@@ -871,6 +880,16 @@ class _BookCheckoutPageState extends State<BookCheckoutPage> {
     final bookingId = await _persistBooking();
     if (!mounted) {
       return;
+    }
+    if (_payError == null) {
+      unawaited(
+        MetaEvents.instance.logBookingPurchase(
+          amount: _total,
+          bookingId: bookingId,
+          vendorId: vendor.id,
+          vendorType: vendor.vendorType,
+        ),
+      );
     }
     Navigator.of(context).push(
       MaterialPageRoute<void>(

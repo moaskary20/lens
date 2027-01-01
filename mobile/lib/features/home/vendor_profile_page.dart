@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/config.dart';
 import 'package:lens/core/contact_launch.dart';
 import 'package:lens/core/l10n/lens_localizations.dart';
+import 'package:lens/core/meta_events.dart';
 import 'package:lens/core/models/home_data.dart';
 import 'package:lens/core/session_store.dart';
 import 'package:lens/core/theme/lens_colors.dart';
@@ -125,6 +128,13 @@ class _VendorProfilePageState extends State<VendorProfilePage> {
     super.initState();
     _profile = widget.vendor;
     _tab = 'Portfolio';
+    unawaited(
+      MetaEvents.instance.logViewVendor(
+        vendorId: widget.vendor.id,
+        vendorType: widget.vendor.vendorType,
+        price: widget.vendor.startingFrom,
+      ),
+    );
     // Online: only paint listing-card fields. Invented bio/tagline/equipment/stock
     // photos caused a visible flash before GET /app/vendors/:id replaced them.
     _hydrateFromCard(inventPlaceholders: !LensConfig.useNetwork);

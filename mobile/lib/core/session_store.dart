@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:lens/core/api/api_client.dart';
 import 'package:lens/core/booked_vendors_store.dart';
 import 'package:lens/core/config.dart';
+import 'package:lens/core/meta_events.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SessionAccount {
@@ -339,6 +340,7 @@ class SessionStore extends ChangeNotifier {
       _account = SessionAccount.fromJson(payload);
       _onboardingDone = true;
       await _persist();
+      unawaited(MetaEvents.instance.logRegistration(role: role));
       notifyListeners();
     } on ApiException {
       // Surface API validation/network errors to the register screen — do not fake success.
@@ -350,6 +352,7 @@ class SessionStore extends ChangeNotifier {
     _account = null;
     // Keep onboardingDone so relaunch shows Login, not the intro slides again.
     BookedVendorsStore.instance.clear();
+    unawaited(MetaEvents.instance.clearUser());
     await _persist();
     notifyListeners();
   }

@@ -49,7 +49,7 @@ return [
 
     'facebook' => [
         // Meta app id — used when verifying access tokens from the mobile SDK.
-        'app_id' => env('FACEBOOK_APP_ID', ''),
+        'app_id' => env('FACEBOOK_APP_ID', '1106017755821888'),
         'app_secret' => env('FACEBOOK_APP_SECRET', ''),
         'pixel_id' => env('FACEBOOK_PIXEL_ID', '1722592929399010'),
     ],

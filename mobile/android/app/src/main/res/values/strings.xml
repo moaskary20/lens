@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">lens.app</string>
+    <string name="facebook_app_id">1106017755821888</string>
+    <string name="facebook_client_token">78b4ceae45db79d0a65a516b3247661d</string>
+    <string name="fb_login_protocol_scheme">fb1106017755821888</string>
 </resources>
