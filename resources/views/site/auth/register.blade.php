@@ -32,93 +32,28 @@
         <div class="acc-sub-card">
             <header class="acc-sub-card-head">
                 <span class="acc-sub-card-ico" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                 </span>
                 <div>
-                    <h2>Your details</h2>
-                    <p>We’ll use this to verify bookings and send updates.</p>
+                    <h2>Coming soon</h2>
+                    <p dir="rtl" lang="ar">قريبًا سوف يكون متاح</p>
                 </div>
             </header>
 
-            <form method="post" action="{{ route('site.register.submit') }}" class="acc-sub-form" enctype="multipart/form-data">
-                @csrf
-                <input type="hidden" name="role" value="client">
-
-                <div class="acc-sub-grid">
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c1.8-3.4 4-5 6.5-5s4.7 1.6 6.5 5"/></svg>
-                            Full name
-                        </span>
-                        <input name="name" value="{{ old('name') }}" required autocomplete="name">
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
-                            Email
-                        </span>
-                        <input type="email" name="email" value="{{ old('email') }}" required autocomplete="email">
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg>
-                            Password
-                        </span>
-                        <input type="password" name="password" required autocomplete="new-password">
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">Personal photo</span>
-                        <input type="file" name="avatar" accept="image/*" required>
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">Gender</span>
-                        <select name="gender" required>
-                            <option value="">Choose…</option>
-                            <option value="male" @selected(old('gender') === 'male')>Man</option>
-                            <option value="female" @selected(old('gender') === 'female')>Woman</option>
-                        </select>
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6.5 4.5h3l1.5 4-2 1.2a12 12 0 0 0 5.3 5.3l1.2-2 4 1.5v3A2 2 0 0 1 17.5 19.5 13 13 0 0 1 4.5 6.5a2 2 0 0 1 2-2z"/></svg>
-                            Phone
-                        </span>
-                        <input name="phone" value="{{ old('phone') }}" required placeholder="01xxxxxxxxx" inputmode="numeric" autocomplete="tel">
-                        <small class="client-register-hint">Egyptian mobile only — each number can be used once.</small>
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-                            Governorate
-                        </span>
-                        <select name="city_id" required>
-                            <option value="">Choose…</option>
-                            @foreach($cities as $city)
-                                <option value="{{ $city->id }}" @selected(old('city_id') == $city->id)>{{ $city->name_en }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label>
-                        <span class="acc-sub-label">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>
-                            Language
-                        </span>
-                        <select name="locale">
-                            <option value="en" @selected(old('locale', 'en') === 'en')>English</option>
-                            <option value="ar" @selected(old('locale') === 'ar')>العربية</option>
-                        </select>
-                    </label>
-                </div>
-
-                @foreach($errors->all() as $error)
-                    <em class="bookings-error">{{ $error }}</em>
-                @endforeach
+            <div class="client-register-coming-soon" style="padding:12px 0 4px">
+                <p style="margin:0 0 10px; font-size:1.05rem; line-height:1.65; color:var(--text, #f5f2eb)" dir="rtl" lang="ar">
+                    تسجيل حساب العميل على الموقع الإلكتروني غير متاح حاليًا — <strong>قريبًا سوف يكون متاح</strong>.
+                </p>
+                <p style="margin:0 0 22px; color:var(--muted); line-height:1.6">
+                    Client account registration on the website is paused for now and will be available soon.
+                </p>
 
                 <div class="client-register-actions">
-                    <button class="ai-btn" type="submit">Create account</button>
+                    <a class="ai-btn" href="{{ route('site.vendors.join') }}">Join as a vendor</a>
                     <a class="ghost-btn" href="{{ route('site.login') }}">Already have an account?</a>
+                    <a class="ghost-btn" href="{{ route('site.home') }}">Back to home</a>
                 </div>
-            </form>
+            </div>
         </div>
 
         <div class="client-register-perks">

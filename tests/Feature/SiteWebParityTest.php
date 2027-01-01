@@ -46,6 +46,29 @@ class SiteWebParityTest extends TestCase
         $this->get('/ai')->assertOk()->assertSee('AI creative match');
     }
 
+    public function test_web_client_registration_shows_coming_soon_and_blocks_submit(): void
+    {
+        $this->get('/join')
+            ->assertOk()
+            ->assertSee('Coming soon');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Create your client account')
+            ->assertSee('Coming soon')
+            ->assertSee('قريبًا سوف يكون متاح')
+            ->assertDontSee('name="password"', false);
+
+        $this->post('/register', [
+            'name' => 'Blocked Client',
+            'email' => 'blocked.client@lens.app',
+            'password' => 'Password1!',
+            'role' => 'client',
+        ])->assertRedirect('/register');
+
+        $this->assertDatabaseMissing('users', ['email' => 'blocked.client@lens.app']);
+    }
+
     public function test_web_login_uses_same_credentials_as_api_auth(): void
     {
         $api = $this->postJson('/api/app/auth/login', [

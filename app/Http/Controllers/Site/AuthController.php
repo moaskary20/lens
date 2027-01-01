@@ -72,18 +72,9 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
-        $api = app(ApiAuthController::class);
-        $response = $api->register($request);
-        if ($response->getStatusCode() >= 400) {
-            $payload = $this->jsonData($response);
-            throw ValidationException::withMessages($payload['errors'] ?? ['email' => [$payload['message'] ?? 'Registration failed.']]);
-        }
-
-        $payload = $this->jsonData($response);
-        $user = User::query()->with('vendor.vendorType')->findOrFail($payload['id'] ?? 0);
-        SiteAuth::login($user, $request);
-
-        return redirect()->route('site.account')->with('status', 'Welcome to Lens.');
+        return redirect()
+            ->route('site.register')
+            ->with('status', 'قريبًا سوف يكون متاح — Client account registration will be available soon.');
     }
 
     public function google(Request $request): RedirectResponse
