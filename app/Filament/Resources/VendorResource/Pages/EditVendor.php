@@ -123,6 +123,11 @@ class EditVendor extends EditRecord
             $data['user_phone'],
         );
 
+        $typeId = $data['vendor_type_id'] ?? $this->record->vendor_type_id;
+        $type = $typeId ? \App\Models\VendorType::query()->find($typeId) : $this->record->vendorType;
+        $selectedModelId = (int) data_get($data, 'extras.pricing_model_id', 0);
+        \App\Support\Pricing::pruneOtherModelPrices($data, $type, $selectedModelId ?: null);
+
         return VendorAppProfile::scrubIdentityMedia($data, $this->record);
     }
 

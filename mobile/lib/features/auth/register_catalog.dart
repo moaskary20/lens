@@ -537,6 +537,34 @@ class RegisterCatalog {
             helper: 'Your rate for one minute of voice over.',
           ),
         ],
+        pricingModels: [
+          PricingModelSpec(
+            id: 'per_minute',
+            name: 'Per minute',
+            fields: [
+              RegisterFieldSpec(
+                key: 'per_minute_price',
+                type: 'number',
+                label: 'Price per minute',
+                prefix: 'EGP',
+                helper: 'Your rate for one minute of voice over.',
+              ),
+            ],
+          ),
+          PricingModelSpec(
+            id: 'per_video',
+            name: 'Per video',
+            fields: [
+              RegisterFieldSpec(
+                key: 'per_video_price',
+                type: 'number',
+                label: 'Price per video',
+                prefix: 'EGP',
+                helper: 'Your rate for one delivered video.',
+              ),
+            ],
+          ),
+        ],
       ),
       'food_stylist' => const VendorTypeSpec(
         slug: 'food_stylist',

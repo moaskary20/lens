@@ -9,14 +9,21 @@ void main() {
     expect(RegisterCatalog.skipsTypeProfileStep('bloggers'), isTrue);
   });
 
-  test('voice over uses Price per minute pricing', () {
+  test('voice over supports choosing between Per minute and Per video', () {
     final spec = const RegisterCatalog().specFor('voice');
 
     expect(spec.pricingModelName, 'Per minute');
     expect(spec.pricing, hasLength(1));
     expect(spec.pricing.first.key, 'per_minute_price');
     expect(spec.pricing.first.label, 'Price per minute');
-    expect(spec.resolvedModels.single.name, 'Per minute');
+    expect(spec.resolvedModels.map((model) => model.name).toList(), [
+      'Per minute',
+      'Per video',
+    ]);
+    expect(spec.resolvedModels[0].fields.single.key, 'per_minute_price');
+    expect(spec.resolvedModels[0].fields.single.label, 'Price per minute');
+    expect(spec.resolvedModels[1].fields.single.key, 'per_video_price');
+    expect(spec.resolvedModels[1].fields.single.label, 'Price per video');
   });
 
   test('mobile reels profile does not include a standalone TikTok link', () {

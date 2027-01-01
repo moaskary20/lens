@@ -287,6 +287,11 @@ class MyProfile extends Page
         $incomingExtras = is_array($state['extras'] ?? null) ? $state['extras'] : [];
         $existingExtras = $vendor->extras ?? [];
         $state['extras'] = array_replace_recursive($existingExtras, $incomingExtras);
+        \App\Support\Pricing::pruneOtherModelPrices(
+            $state,
+            $vendor->vendorType,
+            isset($state['extras']['pricing_model_id']) ? (int) $state['extras']['pricing_model_id'] : null,
+        );
 
         if (auth()->user()?->roleCan('set_availability')) {
             try {

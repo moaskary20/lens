@@ -159,7 +159,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
         return model;
       }
     }
-    return _pricingModels.length == 1 ? _pricingModels.first : null;
+    return _pricingModels.isNotEmpty ? _pricingModels.first : null;
   }
 
   bool get _editing => widget.editing;
@@ -555,7 +555,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
       );
     _hydrateWeekDaysFromAvailabilities(availabilityMaps);
     final models = _spec.resolvedModels;
-    if (_pricingModelId == null && models.length == 1) {
+    if (_pricingModelId == null && models.isNotEmpty) {
       _pricingModelId = models.first.id;
     }
   }
@@ -1878,7 +1878,7 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
           onChanged: (value) => setState(() {
             _vendorType = value;
             final models = _catalog.specFor(value).resolvedModels;
-            _pricingModelId = models.length == 1 ? models.first.id : null;
+            _pricingModelId = models.isNotEmpty ? models.first.id : null;
           }),
         ),
         if (!_followersOnlyType) ...[
@@ -2252,9 +2252,9 @@ class _VendorRegisterPageState extends State<VendorRegisterPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Pricing model',
-          style: TextStyle(
+        Text(
+          LensLocalizations.text('Pricing model'),
+          style: const TextStyle(
             color: Color(0xFFB0ABA3),
             fontWeight: FontWeight.w600,
           ),

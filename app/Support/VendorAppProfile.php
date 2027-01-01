@@ -225,7 +225,7 @@ class VendorAppProfile
             $extras['pricing_model_id'] = (int) $data['pricing_model_id'];
         }
 
-        $vendor->fill([
+        $fill = [
             'display_name' => ($data['display_name'] ?? null) ?: $vendor->display_name,
             'date_of_birth' => $data['date_of_birth'] ?? $vendor->date_of_birth,
             'profession' => $data['profession'] ?? $vendor->profession,
@@ -271,7 +271,10 @@ class VendorAppProfile
             'paypal_email' => $data['paypal_email'] ?? $vendor->paypal_email,
             'paypal_name' => $data['paypal_name'] ?? $vendor->paypal_name,
             'transfer_notes' => $data['transfer_notes'] ?? $vendor->transfer_notes,
-        ]);
+        ];
+        $resolvedType = $vendor->vendor_type_id ? VendorType::query()->find($vendor->vendor_type_id) : $vendor->vendorType;
+        Pricing::pruneOtherModelPrices($fill, $resolvedType, isset($extras['pricing_model_id']) ? (int) $extras['pricing_model_id'] : null);
+        $vendor->fill($fill);
         self::storeIdentityFiles($request, $vendor);
         $vendor->save();
 
@@ -359,6 +362,8 @@ class VendorAppProfile
             }
         }
         $fill['extras'] = $extras;
+        $resolvedType = $vendor->vendor_type_id ? VendorType::query()->find($vendor->vendor_type_id) : $vendor->vendorType;
+        Pricing::pruneOtherModelPrices($fill, $resolvedType, isset($extras['pricing_model_id']) ? (int) $extras['pricing_model_id'] : null);
         $vendor->fill($fill);
 
         if ($vendor->isDirty('profile_photo') && filled($vendor->profile_photo)) {

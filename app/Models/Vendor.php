@@ -269,6 +269,19 @@ class Vendor extends Model
     {
         $this->loadMissing('vendorType.pricingModel.fields');
 
+        $selectedId = (int) data_get($this->extras, 'pricing_model_id', 0);
+        if ($selectedId > 0 && $this->vendorType) {
+            if ((int) $this->vendorType->pricing_model_id === $selectedId && $this->vendorType->pricingModel) {
+                return $this->vendorType->pricingModel;
+            }
+
+            $allowed = \App\Support\Pricing::modelsForVendorType($this->vendorType)
+                ->firstWhere('id', $selectedId);
+            if ($allowed) {
+                return $allowed;
+            }
+        }
+
         return $this->vendorType?->pricingModel;
     }
 

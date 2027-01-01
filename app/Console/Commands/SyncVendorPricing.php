@@ -217,7 +217,10 @@ class SyncVendorPricing extends Command
                 }
 
                 $typeSlug = $vendor->vendorType?->slug;
-                $protected = $this->expectedColumnsForVendorType($typeSlug);
+                $selectableSlugs = Pricing::selectableModelSlugsFor($typeSlug);
+                $protected = ($selectableSlugs !== [] && in_array($model->slug, $selectableSlugs, true))
+                    ? ($this->modelFieldKeys[$model->slug] ?? [])
+                    : $this->expectedColumnsForVendorType($typeSlug);
                 $allowed = $model->fields
                     ->map(fn (PricingModelField $field): ?string => $this->vendorColumnForField($field))
                     ->filter()

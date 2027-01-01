@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\PricingModel;
 use App\Models\PricingModelField;
 use App\Models\Vendor;
+use App\Models\VendorType;
+use Illuminate\Support\Collection;
 
 class Pricing
 {
@@ -102,5 +104,98 @@ class Pricing
         }
 
         return $base;
+    }
+
+    /**
+     * Pricing model slugs selectable by a vendor type (in display order).
+     *
+     * @return list<string>
+     */
+    public static function selectableModelSlugsFor(?string $vendorTypeSlug): array
+    {
+        return match ($vendorTypeSlug) {
+            'voice' => ['per_minute', 'per_video'],
+            default => [],
+        };
+    }
+
+    /**
+     * Active pricing models allowed for a vendor type, ordered with preferred choices first.
+     *
+     * @return Collection<int, PricingModel>
+     */
+    public static function modelsForVendorType(?VendorType $type): Collection
+    {
+        if (! $type) {
+            return collect();
+        }
+
+        $extraSlugs = self::selectableModelSlugsFor($type->slug);
+
+        $models = PricingModel::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($type, $extraSlugs): void {
+                $query->where('vendor_type_id', $type->id)
+                    ->orWhere('id', $type->pricing_model_id);
+                if ($extraSlugs !== []) {
+                    $query->orWhereIn('slug', $extraSlugs);
+                }
+            })
+            ->with(['fields' => fn ($query) => $query->orderBy('sort_order')])
+            ->orderBy('sort_order')
+            ->get();
+
+        if ($extraSlugs !== []) {
+            $order = array_flip($extraSlugs);
+            $models = $models->sortBy(fn (PricingModel $model): array => [
+                $order[$model->slug] ?? 999,
+                (int) $model->sort_order,
+                (int) $model->id,
+            ])->values();
+        }
+
+        return $models;
+    }
+
+    /**
+     * Clear price columns that belong exclusively to other selectable models
+     * when a vendor type supports choosing between multiple pricing models.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function pruneOtherModelPrices(array &$attributes, ?VendorType $type, ?int $selectedModelId): void
+    {
+        if (! $type || ! $selectedModelId) {
+            return;
+        }
+
+        $models = self::modelsForVendorType($type);
+        if ($models->count() <= 1) {
+            return;
+        }
+
+        $selected = $models->firstWhere('id', $selectedModelId);
+        if (! $selected) {
+            return;
+        }
+
+        $keepColumns = $selected->fields
+            ->map(fn (PricingModelField $field): string => $field->storageColumn())
+            ->filter(fn (string $column): bool => in_array($column, PricingModelField::VENDOR_COLUMNS, true))
+            ->values()
+            ->all();
+
+        $otherColumns = $models
+            ->reject(fn (PricingModel $model): bool => (int) $model->id === (int) $selected->id)
+            ->flatMap(fn (PricingModel $model) => $model->fields->map(fn (PricingModelField $field): string => $field->storageColumn()))
+            ->filter(fn (string $column): bool => in_array($column, PricingModelField::VENDOR_COLUMNS, true)
+                && ! in_array($column, $keepColumns, true))
+            ->unique()
+            ->values()
+            ->all();
+
+        foreach ($otherColumns as $column) {
+            $attributes[$column] = null;
+        }
     }
 }

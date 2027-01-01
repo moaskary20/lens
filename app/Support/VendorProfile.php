@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\City;
 use App\Models\FilterGroup;
+use App\Models\PricingModel;
 use App\Models\PricingModelField;
 use App\Models\Vendor;
 use App\Models\VendorType;
@@ -856,15 +857,35 @@ class VendorProfile
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public static function pricingModelOptions(Get $get, ?Vendor $record = null): array
+    {
+        $typeId = $get('vendor_type_id') ?: $record?->vendor_type_id;
+        $type = $typeId ? VendorType::query()->find($typeId) : $record?->vendorType;
+
+        return Pricing::modelsForVendorType($type)
+            ->mapWithKeys(fn (PricingModel $model): array => [(string) $model->id => $model->name_en])
+            ->all();
+    }
+
     public static function pricingModelId(Get $get, ?Vendor $record = null): ?int
     {
         $typeId = $get('vendor_type_id') ?: $record?->vendor_type_id;
+        $type = $typeId ? VendorType::query()->find($typeId) : $record?->vendorType;
 
-        if (! $typeId) {
+        if (! $type) {
             return $record?->vendorType?->pricing_model_id;
         }
 
-        return VendorType::query()->whereKey($typeId)->value('pricing_model_id');
+        $allowed = Pricing::modelsForVendorType($type);
+        $selected = (int) ($get('extras.pricing_model_id') ?: data_get($record?->extras, 'pricing_model_id', 0));
+        if ($selected > 0 && $allowed->contains('id', $selected)) {
+            return $selected;
+        }
+
+        return $type->pricing_model_id ?: $allowed->first()?->id;
     }
 
     /**
@@ -877,6 +898,18 @@ class VendorProfile
                 ->hiddenLabel()
                 ->content('Choose a vendor type first. The admin-defined price fields for that type will appear here. You set the amounts; admin sets the logic.')
                 ->visible(fn (Get $get, ?Vendor $record = null): bool => ! self::pricingModelId($get, $record)),
+            Select::make('extras.pricing_model_id')
+                ->label('Pricing model')
+                ->options(fn (Get $get, ?Vendor $record = null): array => self::pricingModelOptions($get, $record))
+                ->default(fn (Get $get, ?Vendor $record = null): ?string => ($id = self::pricingModelId($get, $record)) ? (string) $id : null)
+                ->formatStateUsing(fn ($state, Get $get, ?Vendor $record = null): ?string => ($id = self::pricingModelId($get, $record)) ? (string) $id : (filled($state) ? (string) $state : null))
+                ->dehydrateStateUsing(fn ($state): ?int => filled($state) ? (int) $state : null)
+                ->live()
+                ->native(false)
+                ->required(fn (Get $get, ?Vendor $record = null): bool => count(self::pricingModelOptions($get, $record)) > 1)
+                ->visible(fn (Get $get, ?Vendor $record = null): bool => count(self::pricingModelOptions($get, $record)) > 1)
+                ->helperText('Choose how this vendor is priced (for example Per minute or Per video). Matching price fields appear below.')
+                ->columnSpanFull(),
         ];
 
         foreach (PricingModelField::query()->orderBy('pricing_model_id')->orderBy('sort_order')->get() as $field) {

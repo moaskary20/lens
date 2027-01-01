@@ -95,15 +95,25 @@ class MyPricing extends Page
         if (isset($state['extras']['prices']) && is_array($state['extras']['prices'])) {
             $extras['prices'] = $state['extras']['prices'];
         }
+        if (isset($state['extras']['pricing_model_id']) && filled($state['extras']['pricing_model_id'])) {
+            $extras['pricing_model_id'] = (int) $state['extras']['pricing_model_id'];
+        }
 
-        $vendor->update([
+        $attributes = [
             'half_day_price' => $state['half_day_price'] ?? $vendor->half_day_price,
             'full_day_price' => $state['full_day_price'] ?? $vendor->full_day_price,
             'hourly_price' => $state['hourly_price'] ?? $vendor->hourly_price,
             'per_video_price' => $state['per_video_price'] ?? $vendor->per_video_price,
             'per_minute_price' => $state['per_minute_price'] ?? $vendor->per_minute_price,
             'extras' => $extras,
-        ]);
+        ];
+        \App\Support\Pricing::pruneOtherModelPrices(
+            $attributes,
+            $vendor->vendorType,
+            isset($extras['pricing_model_id']) ? (int) $extras['pricing_model_id'] : null,
+        );
+
+        $vendor->update($attributes);
 
         Notification::make()->title('Prices updated in '.Finance::currency())->success()->send();
     }

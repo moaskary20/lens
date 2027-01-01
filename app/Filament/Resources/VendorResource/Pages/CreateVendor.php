@@ -61,6 +61,10 @@ class CreateVendor extends CreateRecord
         unset($data['profile_filters'], $data['project_groups'], $data['weekDays'],
             $data['user_name'], $data['user_email'], $data['user_password'], $data['user_phone']);
 
+        $type = isset($data['vendor_type_id']) ? \App\Models\VendorType::query()->find($data['vendor_type_id']) : null;
+        $selectedModelId = (int) data_get($data, 'extras.pricing_model_id', 0);
+        \App\Support\Pricing::pruneOtherModelPrices($data, $type, $selectedModelId ?: null);
+
         return VendorAppProfile::scrubIdentityMedia($data);
     }
 

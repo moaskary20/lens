@@ -197,15 +197,7 @@ class VendorRegisterCatalog
      */
     public static function modelsFor(VendorType $type): array
     {
-        return PricingModel::query()
-            ->where('is_active', true)
-            ->where(function ($query) use ($type): void {
-                $query->where('vendor_type_id', $type->id)
-                    ->orWhere('id', $type->pricing_model_id);
-            })
-            ->with(['fields' => fn ($query) => $query->orderBy('sort_order')])
-            ->orderBy('sort_order')
-            ->get()
+        return Pricing::modelsForVendorType($type)
             ->map(fn (PricingModel $model): array => [
                 'id' => $model->id,
                 'slug' => $model->slug,

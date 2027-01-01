@@ -199,6 +199,14 @@ class VendorPricingTest extends TestCase
         $this->assertSame('Per minute', $voice['pricing_model']);
         $this->assertSame('per_minute_price', $voice['pricing'][0]['key'] ?? null);
         $this->assertSame('Price per minute', $voice['pricing'][0]['label'] ?? null);
+        $this->assertSame(
+            ['per_minute', 'per_video'],
+            collect($voice['pricing_models'] ?? [])->pluck('slug')->all(),
+        );
+        $this->assertSame(
+            ['Per minute', 'Per video'],
+            collect($voice['pricing_models'] ?? [])->pluck('name')->all(),
+        );
 
         $vendor = Vendor::query()->where('display_name', 'Layla Voice')->firstOrFail();
         $this->assertEquals(300.0, Pricing::sessionAmount($vendor, 'per_minute'));
@@ -215,7 +223,34 @@ class VendorPricingTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/vendors/'.$vendor->id.'/edit')
             ->assertOk()
+            ->assertSee('Pricing model')
+            ->assertSee('Per minute')
+            ->assertSee('Per video')
             ->assertSee('Price per minute');
+
+        $perVideoModelId = (int) PricingModel::query()->where('slug', 'per_video')->value('id');
+        $vendor->update([
+            'per_video_price' => 900,
+            'per_minute_price' => null,
+            'extras' => array_merge($vendor->extras ?? [], ['pricing_model_id' => $perVideoModelId]),
+        ]);
+        $vendor->refresh();
+        $this->assertSame('per_video', $vendor->resolvedPricingModel()?->slug);
+        $this->assertEquals(900.0, Pricing::sessionAmount($vendor, 'per_video'));
+        $this->assertSame([
+            [
+                'key' => 'per_video',
+                'label' => 'Price per video',
+                'price' => 900.0,
+                'duration_hours' => null,
+            ],
+        ], $vendor->bookablePackages());
+
+        $this->artisan('lens:sync-vendor-pricing')->assertSuccessful();
+        $vendor->refresh();
+        $this->assertSame($perVideoModelId, (int) data_get($vendor->extras, 'pricing_model_id'));
+        $this->assertEquals(900.0, (float) $vendor->per_video_price);
+        $this->assertNull($vendor->per_minute_price);
 
         $cityId = \App\Models\City::query()->value('id');
         $email = 'new.voiceover@lens.app';
